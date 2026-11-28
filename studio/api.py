@@ -14,7 +14,8 @@ import music
 import recorder
 from common import (CLAUDE, DATA, HIGHLIGHTS_ROOT, NO_WINDOW, PIPE, PYTHON, RECORDINGS_ROOT, SETTINGS,
                     is_inside, ledger, merged_root, music_root, run, save_settings, work_root)
-from jobs import Jobs
+import usage_guard
+from jobs import Jobs, scripted_game
 from media_server import TOKEN
 
 STYLES = ("auto", "punchy", "clean", "hype", "cinematic", "glitch")  # merge_highlights.STYLES
@@ -395,14 +396,71 @@ class Api:
             return {"ok": False, "error": "The old shorts were removed, but the run couldn't be queued. Use Make highlights."}
         return {"ok": True, "removed": info["shorts"]}
 
-    def make_highlights(self, paths):
-        n = 0
+    def _hl_items(self, paths):
+        items = []
         for p in paths:
             pp = Path(p)
             if is_inside(pp, [RECORDINGS_ROOT]) and pp.exists():
-                if self._jobs.add_highlight(str(pp), pp.parent.name):
-                    n += 1
+                light = scripted_game(pp.parent.name) and SETTINGS.get("valorant_model", "sonnet") == "sonnet"
+                fam = "sonnet" if light else usage_guard.default_family()
+                items.append({"path": str(pp), "game": pp.parent.name, "family": fam})
+        return items
+
+    def highlight_preflight(self, paths):
+        """Estimate the selected recordings against what is left, before anything starts.
+        {use, label, fits, blocked, each, reason, resets, state, alt}"""
+        items = self._hl_items(paths)
+        use = ai.mode()
+        try:
+            env, info = ai.run_env(use)
+        except RuntimeError as e:
+            return {"ok": False, "error": str(e)}
+        acc = info.get("account")
+        g = usage_guard.check(items, use, acc, env)
+        g.update(ok=True, label=info["label"], thb_per_usd=SETTINGS.get("thb_per_usd") or 34)
+        if g["blocked"] and use == "signin" and ai.get_key():
+            alt = usage_guard.check([i for i in items if i["path"] in g["blocked"]], "key")
+            g["alt"] = {"use": "key", "fits": alt["fits"], "each": alt["each"], "reason": alt["reason"],
+                        "auto": bool(SETTINGS.get("ai_key_fallback"))}
+        return g
+
+    def make_highlights(self, paths, opts=None):
+        """opts: {use: "key"|"signin", hold: [paths to queue until the limit resets], until}"""
+        opts = opts or {}
+        hold = {str(x).lower() for x in opts.get("hold") or []}
+        n = 0
+        for it in self._hl_items(paths):
+            jid = self._jobs.add_highlight(it["path"], it["game"], ai_use=opts.get("use"))
+            if jid:
+                n += 1
+                if it["path"].lower() in hold:
+                    self._jobs.hold(jid, opts.get("reason") or "Waiting for your usage limit to reset", opts.get("until"))
         return n
+
+    def release_job(self, jid, use=None):
+        return self._jobs.release(jid, use)
+
+    def usage_now(self):
+        """For the top bar: the sign-in's last known 5-hour / weekly use, or this month's API spend.
+        Never makes a call (no refresh)."""
+        use = ai.mode()
+        if use == "key":
+            return {"use": "key", "spent_usd": usage_guard.month_spend(usage_guard.history(refresh=False)),
+                    "budget_thb": SETTINGS.get("guard_budget_thb") or 0, "thb_per_usd": SETTINGS.get("thb_per_usd") or 34}
+        cur = usage_guard.current(ai.account()["id"], allow_refresh=False)
+        return {"use": "signin", "now": cur}
+
+    def guard_set(self, patch):
+        """Usage guard settings: monthly budget (THB), credit left (USD, or None), refresh calls."""
+        for k, v in (patch or {}).items():
+            if k == "guard_budget_thb":
+                SETTINGS[k] = max(0, int(v or 0))
+            elif k == "guard_credit_usd":
+                SETTINGS[k] = None if v in (None, "") else max(0.0, float(v))
+            elif k in ("guard_refresh",):
+                SETTINGS[k] = bool(v)
+        save_settings(SETTINGS)
+        return {k: SETTINGS.get(k) for k in ("guard_budget_thb", "guard_credit_usd", "guard_refresh")}
 
     def cancel_job(self, jid):
         return self._jobs.cancel(jid)

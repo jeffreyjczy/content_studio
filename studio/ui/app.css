@@ -50,6 +50,15 @@ button{cursor:pointer}
 .disk .bar{width:90px;height:4px;border-radius:2px;background:var(--muted-soft);overflow:hidden}
 .disk .bar i{display:block;height:100%;background:var(--fg2)}
 .disk.low .bar i{background:var(--bad)}
+.inl{display:inline-flex;align-items:center;gap:6px;color:var(--fg2);font-size:13px}
+.usage{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--fg2);white-space:nowrap;padding-right:12px;margin-right:4px;border-right:1px solid var(--stroke)}
+.usage[hidden]{display:none}
+.usage.low{color:var(--bad)}
+.gtable{display:grid;grid-template-columns:1fr auto auto;gap:6px 14px;font-size:13px;margin:10px 0;max-height:260px;overflow:auto}
+.gtable .gn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gtable .gok{color:var(--ok)}.gtable .gno{color:var(--bad)}
+.dlg-foot.gfoot{flex-wrap:wrap}
+.dlg-foot.gfoot .btn{min-width:0}
 .tb-btn{display:flex;align-items:center;gap:6px;height:32px;padding:0 10px;border:1px solid transparent;border-radius:var(--r-sm);background:transparent;font-size:13px;white-space:nowrap}
 .tb-btn:hover{background:var(--hover)}
 .tb-btn[aria-pressed="true"]{background:var(--card);border-color:var(--stroke)}

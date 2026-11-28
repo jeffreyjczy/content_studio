@@ -43,7 +43,12 @@ const P = {
  expand:'<path d="M3 7.5V3h4.5M17 7.5V3h-4.5M3 12.5V17h4.5M17 12.5V17h-4.5"/>',
  star:'<path d="M10 2.8l2.2 4.6 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5L2.8 8.1l5-.7z"/>',
  book:'<path d="M3.5 4.5c2-1 4.5-1 6.5.5 2-1.5 4.5-1.5 6.5-.5v11c-2-1-4.5-1-6.5.5-2-1.5-4.5-1.5-6.5-.5z"/><path d="M10 5v11"/>',
+ clock:'<circle cx="10" cy="10" r="7.5"/><path d="M10 5.5V10l3 2"/>',
+ gauge:'<path d="M3.5 14a7 7 0 1113 0"/><path d="M10 14l3.5-4.5"/>',
 };
+/* "18:40" (or "Mon 18:40" when it isn't today) for an epoch-seconds time */
+const clockTime = (s, day = false) => { const d = new Date(s * 1000), t = d.toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'});
+  return day || d.toDateString() !== new Date().toDateString() ? `${d.toLocaleDateString([], {weekday: 'short'})} ${t}` : t; };
 const ic = (n, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 20 20" aria-hidden="true">${P[n]}</svg>`;
 
 /* ---------- state ---------- */
@@ -192,6 +197,21 @@ function renderTop() {
     const tip = rec ? `About ${hm(rec.secs)} of recording fits (between ${hm(rec.secs_low)} and ${hm(rec.secs_high)}, depending on the game), at your current settings: ${rec.h}p ${rec.fps} fps, ${(rec.bps * 3600 / 1073741824).toFixed(1)} GB per hour, measured from your last ${plural(rec.files, 'recording')}. 2 GB is kept free.` : 'Free space on the recordings drive';
     if ($('#disk').title !== tip) $('#disk').title = tip;
   }
+  { const u = D.usage, el = $('#usage');
+    if (el) {
+      let html = '', tip = '';
+      if (u && u.use === 'signin' && u.now) {
+        const f = u.now.five_hour, w = u.now.seven_day, pc = x => x ? `${Math.round(x.used * 100)} %` : '?';
+        html = `${ic('gauge')}<span>5 h ${pc(f)} · week ${pc(w)}</span>`;
+        tip = `Claude usage (${u.now.stale ? 'last seen' : 'now'}): 5-hour limit ${pc(f)}${f && f.resets ? `, resets ${clockTime(f.resets)}` : ''}; weekly ${pc(w)}${w && w.resets ? `, resets ${clockTime(w.resets, true)}` : ''}. A highlight run only starts if its estimate fits.`;
+        el.className = 'usage num' + ((f && f.used > 0.85) || (w && w.used > 0.85) ? ' low' : '');
+      } else if (u && u.use === 'key') {
+        html = `${ic('gauge')}<span>${thb(u.spent_usd)}${u.budget_thb ? ` of THB ${u.budget_thb.toLocaleString()}` : ''} this month</span>`;
+        tip = 'Spent on your Anthropic API key by Highlight Studio this month.';
+        el.className = 'usage num' + (u.budget_thb && u.spent_usd * (u.thb_per_usd || 34) > u.budget_thb * 0.85 ? ' low' : '');
+      }
+      setHTML(el, html); el.hidden = !html; if (el.title !== tip) el.title = tip;
+    } }
   const active = D.jobs.filter(j => j.state === 'running' || j.state === 'queued').length;
   setHTML($('#jBtn'), `${active ? ic('loader', 'spin') : ic('activity')}<span>Jobs</span><span class="count num ${active ? '' : 'zero'}">${active}</span>`);
   setAttr($('#jBtn'), 'aria-pressed', S.jobsOpen);
@@ -1021,6 +1041,15 @@ function pageSettings() {
        h += row('Use the API key when the sign-in can’t', 'If your plan’s limit is too close for a recording, or the sign-in has expired, run it with your API key instead.',
          `<button class="switch" data-action="ai-fallback" role="switch" aria-checked="${!!a.fallback}" aria-label="Use the API key as a fallback" ${a.key.set ? '' : 'disabled title="Save an API key first"'}></button>`);
      }
+     if (a.mode === 'key' || a.fallback) {
+       h += row('Monthly AI budget', 'Highlight runs stop starting once this month’s spend on the API key would pass it (10 % is kept free). 0 = no budget.',
+         `<span class="inl">THB <input type="number" min="0" step="100" class="setin num" id="gBudget" style="width:110px" value="${+(st.guard_budget_thb || 0)}" aria-label="Monthly budget in THB"></span>`);
+       h += row('Credit left on Anthropic', 'Optional. Type what the Anthropic Console shows under Billing (in USD); the app lowers it after each run. Normal API keys can’t read it themselves.',
+         `<span class="inl">USD <input type="number" min="0" step="1" class="setin num" id="gCredit" style="width:110px" value="${st.guard_credit_usd ?? ''}" placeholder="not set" aria-label="Credit left in USD"></span>`);
+     }
+     if (a.mode === 'signin')
+       h += row('Check usage before a run', 'Before starting, the app reads your current 5-hour and weekly use with one tiny reply (uses a sliver of usage). Off: it uses the last reading it saw.',
+         `<button class="switch" data-action="g-refresh" role="switch" aria-checked="${st.guard_refresh !== false}" aria-label="Check usage before a run"></button>`);
      return h; })()}
    ${row('Model for scripted games', 'Games whose playbook says Scripted: yes (Valorant, Counter-Strike 2) are mostly scripts, so a lighter model is enough. Other games use your default model.',
      `<select class="select" id="setModel"><option value="sonnet" ${st.valorant_model === 'sonnet' ? 'selected' : ''}>Sonnet</option><option value="default" ${st.valorant_model === 'default' ? 'selected' : ''}>Same as other games</option></select>`)}
@@ -1203,6 +1232,8 @@ function jobCard(j) {
   const name = j.kind === 'merge' ? `Merge: ${esc(j.title)}` : j.kind === 'thumb' ? `Thumbnail: ${esc(j.title)}` : esc(j.title);
   const sub = j.kind === 'merge' ? `${plural((j.clips || []).length, 'short')}${j.music ? ', ' + esc(base(j.music)) : ''}` : j.kind === 'thumb' ? 'Thumbnail (older app version)' : `Model: ${esc(j.model_used || j.model)}`;
   const el = dur(j.elapsed);
+  if (j.state === 'queued' && j.hold) return `<div class="job"><div class="top">${ic('clock')}<div class="grow"><b>${name}</b><span>Held so it doesn't run out of usage partway.${j.hold.until ? ` Starts by itself after ${clockTime(j.hold.until)}.` : ''}</span></div><button class="btn sm" data-action="release" data-id="${j.id}" title="Checks your usage again, then starts if it fits">Try now</button><button class="btn sm ghost" data-action="cancel" data-id="${j.id}">Cancel</button></div>
+    ${j.hold.reason ? `<div class="report">${esc(j.hold.reason)}</div>` : ''}</div>`;
   if (j.state === 'queued') return `<div class="job"><div class="top">${ic('activity')}<div class="grow"><b>${name}</b><span>${sub}. Waiting for the current job.</span></div><button class="btn sm ghost" data-action="cancel" data-id="${j.id}">Cancel</button></div></div>`;
   if (j.state === 'running') return `<div class="job"><div class="top">${ic('loader', 'spin')}<div class="grow"><b>${name}</b><span>${sub}, <span class="num" data-el="${j.id}">${el}</span> so far</span></div><button class="btn sm ghost" data-action="cancel" data-id="${j.id}">Cancel</button></div>
     <div class="steps">${steps.map((s, i) => `<i class="${i < si ? 'done' : i === si ? 'now' : ''}"></i>`).join('')}</div>
@@ -1363,6 +1394,45 @@ function descDialog(m) {
 }
 /* ---------- YouTube upload ---------- */
 async function refreshYt() { D.yt = await API().yt_status(); return D.yt; }
+async function loadUsage() { try { D.usage = await API().usage_now(); } catch { D.usage = null; } renderTop(); }
+/* Usage guard: estimate first; start only what fits, or ask what to do with the rest */
+const pct = x => x < 0.005 ? '<1 %' : `${Math.max(1, Math.round(x * 100))} %`;
+function estText(g, p) {
+  const e = g.each[p] || {};
+  if (g.use === 'key') return `≈ ${thb(e.usd || 0)} (up to ${thb(e.usd_p90 || 0)})`;
+  return e.need ? `≈ ${pct(e.need.five_hour)} of 5-hour, ${pct(e.need.seven_day)} of weekly` : '';
+}
+async function startHighlights(paths, okMsg) {
+  if (!paths.length) return 0;
+  toast('Checking your usage…', 'Estimating what these recordings need.');
+  const g = await API().highlight_preflight(paths);
+  if (!g.ok) { toast("Can't start", g.error); return 0; }
+  if (!g.blocked.length) {
+    const n = await API().make_highlights(g.fits, {use: g.use});
+    const tot = g.fits.reduce((s, p) => s + ((g.each[p] || {}).usd || 0), 0);
+    const sub = g.use === 'key' ? `Estimated ${thb(tot)} on your API key.`
+      : (() => { const w = g.state.windows.five_hour; const after = g.each[g.fits.at(-1)].after.five_hour; return `Estimated to take your 5-hour limit from ${pct(w ? w.used : 0)} to about ${pct(after)}.`; })();
+    toast(n ? (okMsg || `Started ${plural(n, 'highlight job')}`) : 'Nothing new to start', n ? sub : 'It may already be queued.');
+    await pollJobs(); return n;
+  }
+  guardDialog(g); return 0;
+}
+function guardDialog(g) {
+  S.guard = g;
+  const rows = Object.keys(g.each).map(p => { const ok = g.fits.includes(p);
+    return `<span class="gn" title="${esc(p)}">${esc(base(p))}</span><span class="num">${esc(estText(g, p))}</span><span class="${ok ? 'gok' : 'gno'}">${ok ? 'Fits' : "Doesn't fit"}</span>`; }).join('');
+  const alt = g.alt && g.alt.fits.length;
+  const when = g.resets ? clockTime(g.resets) : '';
+  openDialog(`<div class="dlg-body"><h2>Not enough usage left</h2>
+    <p>${esc(g.reason || '')} A run is never started if it could stop halfway.</p>
+    <div class="gtable">${rows}</div>
+    ${g.use === 'signin' ? `<p class="note">Estimates are on the safe side (90 % of past runs used less).${when ? ` Your limit resets at ${esc(when)}.` : ''}</p>` : ''}</div>
+   <div class="dlg-foot gfoot">
+    ${g.fits.length ? `<button class="btn primary" data-action="guard-fits">Start ${g.fits.length} that fit${g.fits.length === 1 ? 's' : ''}</button>` : ''}
+    ${when ? `<button class="btn ${g.fits.length ? '' : 'primary'}" data-action="guard-hold" title="${g.fits.length ? 'Starts the ones that fit now; the rest start by themselves after the reset' : 'They start by themselves after the reset'}">${g.fits.length ? `Start ${g.fits.length}, queue the rest` : 'Queue'} until ${esc(when)}</button>` : ''}
+    ${alt ? `<button class="btn" data-action="guard-key" title="Starts the ones that fit, and the rest on your API key">Rest on API key</button>` : ''}
+    <button class="btn" data-action="dlg-close" autofocus>Cancel</button></div>`);
+}
 /* AI: payment mode, key and sign-in accounts; login states load one by one (claude auth status) */
 async function loadAi(checkAuth = true) {
   D.ai = await API().ai_status();
@@ -1499,7 +1569,7 @@ async function pollJobs() {
   for (const j of D.jobs) {
     const prev = prevJobState.get(j.id);
     if (prev && prev !== j.state) {
-      if (['done', 'failed', 'cancelled'].includes(j.state)) jobEnded = true;
+      if (['done', 'failed', 'cancelled'].includes(j.state)) { jobEnded = true; if (j.kind === 'highlight') loadUsage(); }
       if (j.state === 'running' && j.kind === 'highlight') reloadF = true;
       if (j.kind === 'thumb' && S.page === 'merged') reloadM = true;
       if (j.state === 'done') {
@@ -1614,7 +1684,7 @@ document.addEventListener('click', async e => {
     case 'view-set': { const set = D.sets.find(s => s.id === id); if (!set) break;
       S.page = 'shorts'; S.detailRec = null; S.q = ''; S.minScore = 0; S.collapsed.delete('s:' + set.game); S.collapsed.delete('r:' + set.id); lsSet('collapsed', [...S.collapsed]);
       render(); const el = document.querySelector(`[data-set-id="${set.id}"]`); if (el) el.scrollIntoView({block: 'start'}); break; }
-    case 'make-one': { const n = await API().make_highlights([t.dataset.p]); toast(n ? 'Started a highlight job' : 'Nothing to start', n ? 'Follow it here or under Jobs.' : 'It may already be queued.'); await pollJobs(); render(); break; }
+    case 'make-one': { await startHighlights([t.dataset.p], 'Started a highlight job'); render(); break; }
     case 'del-rec-one': deleteDialog('footage', [recById.get(id)].filter(Boolean)); break;
     case 'collapse-sets': { const sets = D.sets.filter(s => s.game === t.dataset.g);
       sets.forEach(s => t.dataset.mode === 'collapse' ? S.collapsed.add('r:' + s.id) : S.collapsed.delete('r:' + s.id)); lsSet('collapsed', [...S.collapsed]); render(); break; }
@@ -1632,8 +1702,9 @@ document.addEventListener('click', async e => {
       toast(r.ok && D.yt.signed_in ? `Signed in as ${D.yt.channel.title}` : "Sign-in didn't finish", r.ok ? (D.yt.error || '') : r.error);
       if (dlg.open) ytGuide(); render(); break; }
     case 'yt-signout': await API().yt_sign_out(); await refreshYt(); toast('Signed out of YouTube'); render(); break;
-    case 'ai-mode': D.ai = await API().ai_set({ai_mode: t.dataset.v}); render(); break;
+    case 'ai-mode': D.ai = await API().ai_set({ai_mode: t.dataset.v}); loadUsage(); render(); break;
     case 'ai-account': D.ai = await API().ai_set({ai_account: t.dataset.id}); render(); break;
+    case 'g-refresh': { const on = S.settings.guard_refresh === false; S.settings.guard_refresh = on; await API().guard_set({guard_refresh: on}); render(); break; }
     case 'ai-fallback': D.ai = await API().ai_set({ai_key_fallback: !D.ai.fallback}); render(); break;
     case 'ai-key-save': { const v = ($('#aiKey') || {}).value || ''; if (!v.trim()) { toast('Paste a key first'); break; }
       t.disabled = true; const r = await API().ai_set_key(v); t.disabled = false;
@@ -1679,9 +1750,8 @@ document.addEventListener('click', async e => {
     case 'sel-set': { const s = D.sets.find(x => x.id === id); if (!s) break; const all = s.clips.every(c => S.sel.shorts.has(c.id)); s.clips.forEach(c => all ? S.sel.shorts.delete(c.id) : S.sel.shorts.add(c.id)); render(); break; }
     case 'clear': S.sel[kind].clear(); render(); break;
     case 'make': { const rs = [...S.sel.footage].map(i => recById.get(i)).filter(r => r && runnable(r));
-      const n = await API().make_highlights(rs.map(r => r.path)); S.sel.footage.clear();
-      toast(n ? `Started ${plural(n, 'highlight job')}` : 'Nothing new to start', n ? 'Each recording gets its own agent, one at a time.' : '');
-      S.jobsOpen = !!n; await pollJobs(); render(); break; }
+      const n = await startHighlights(rs.map(r => r.path)); S.sel.footage.clear();
+      S.jobsOpen = !!n; render(); break; }
     case 'rerun': {
       const info = await API().rerun_info(t.dataset.p);
       if (!info.ok) { toast("Can't rerun", info.error); break; }
@@ -1699,7 +1769,15 @@ document.addEventListener('click', async e => {
       if (!r.ok) { toast("Can't rerun", r.error); break; }
       toast('Rerunning highlights', `${plural(r.removed, 'old short')} moved to the Recycle Bin. Follow the new run under Jobs.`, ['Show jobs', 'show-jobs']);
       await Promise.all([loadShorts(), loadFootage()]); await pollJobs(); render(); break; }
-    case 'retry': { const n = await API().make_highlights([t.dataset.p]); toast(n ? 'Retrying' : "Couldn't retry", n ? 'The recording is reset and runs again.' : 'It may already be queued.'); await pollJobs(); render(); break; }
+    case 'retry': { await startHighlights([t.dataset.p], 'Retrying'); render(); break; }
+    case 'release': { await API().release_job(t.dataset.id); toast('Checking again', 'It starts if the estimate now fits.'); await pollJobs(); render(); break; }
+    case 'guard-fits': case 'guard-hold': case 'guard-key': { const g = S.guard; if (!g) break; closeDialog();
+      let n = 0;
+      if (g.fits.length) n += await API().make_highlights(g.fits, {use: g.use});
+      if (a === 'guard-hold') n += await API().make_highlights(g.blocked, {use: g.use, hold: g.blocked, until: g.resets, reason: g.reason});
+      if (a === 'guard-key') n += await API().make_highlights(g.alt.fits, {use: 'key'});
+      toast(n ? `Queued ${plural(n, 'highlight job')}` : 'Nothing new to start', a === 'guard-hold' ? `The rest start by themselves after ${clockTime(g.resets)}.` : '');
+      S.jobsOpen = !!n; await pollJobs(); render(); break; }
     case 'cancel': await API().cancel_job(id); toast('Stopping the job', 'A stopped highlight run is marked failed. Use Retry to run it again.'); await pollJobs(); render(); break;
     case 'del-footage': deleteDialog('footage', [...S.sel.footage].map(i => recById.get(i)).filter(Boolean)); break;
     case 'del-shorts': deleteDialog('shorts', [...S.sel.shorts].map(i => clipById.get(i)).filter(Boolean)); break;
@@ -1885,6 +1963,8 @@ document.addEventListener('change', e => {
   if (id === 'mixSel') { S.merge.mix = e.target.value; saveMergeOpts(); renderQueue(); }
   if (id === 'mvol' || id === 'ovol') saveMergeOpts();
   if (id === 'genreSel') { S.genre = e.target.value; render(); }
+  if (id === 'gBudget') { const v = Math.max(0, Math.round(+e.target.value || 0)); S.settings.guard_budget_thb = v; API().guard_set({guard_budget_thb: v}).then(loadUsage); }
+  if (id === 'gCredit') { const v = e.target.value === '' ? null : Math.max(0, +e.target.value); S.settings.guard_credit_usd = v; API().guard_set({guard_credit_usd: v}); }
   if (id === 'setModel') { S.settings.valorant_model = e.target.value; API().settings_set({valorant_model: e.target.value}); }
   if (id === 'setJobs') { S.settings.jobs_at_once = +e.target.value; API().settings_set({jobs_at_once: +e.target.value}); }
   if (id === 'setYtTitle') { const v = e.target.value.trim() || '{title} | {game}'; S.settings.yt_title_fmt = v; e.target.value = v; API().settings_set({yt_title_fmt: v}); }
@@ -1930,6 +2010,7 @@ async function boot() {
   if (open && open[2] === 'thumb') { const m = D.merged[0]; if (m) thumbDialog(m); }
   if (open && open[2] === 'ytguide') { await refreshYt(); ytGuide(); }
   if (open && open[2] === 'autofill') afOpen();
+  if (open && open[2] === 'guard') { const g = await API().highlight_preflight([]); if (g.ok && g.blocked.length) guardDialog(g); }  // dev: the usage guard dialog
   if (DEMO) {
     const long = D.sets.flatMap(s => s.clips).sort((a, b) => b.title.length - a.title.length).slice(0, 4);
     S.queue = long.map(c => c.path); S.merge.name = 'A very long merged video name for the weekend Valorant and Arena Breakout montage';
@@ -1939,7 +2020,7 @@ async function boot() {
     const r = D.footage.find(x => x.status === 'done') || D.footage[0]; if (r) { S.detailRec = r.id; render(); }
   }
   refreshYt().then(() => { if (S.page === 'settings') render(); });
-  loadAi();
+  loadAi(); loadUsage();
   API().rec_info().then(ri => { D.recInfo = ri; if (S.page === 'settings') render(); });
   // polling: jobs every second while something runs, every 4 s when idle; nothing but
   // a slow jobs check while the window is minimised or hidden

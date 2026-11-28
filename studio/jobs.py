@@ -11,6 +11,7 @@ from pathlib import Path
 
 import ai
 import library
+import usage_guard
 from common import CLAUDE, DATA, NO_WINDOW, PIPE, PYTHON, SETTINGS, agent_file, child_env, ledger, paths
 
 HISTORY = DATA / "jobs.json"   # finished jobs are kept here so they show again after a restart
@@ -39,6 +40,23 @@ def _child_env():
     env = child_env()
     env.pop("ANTHROPIC_API_KEY", None)  # always use the logged-in Claude account, never API billing
     return env
+
+
+def _held(j):
+    """A queued highlight run held back by the usage guard. A hold with a reset time ends by
+    itself 30 s after that time (the run is then checked again before it starts)."""
+    h = j.get("hold")
+    if not h:
+        return False
+    if h.get("until") and time.time() >= h["until"] + 30:
+        j.pop("hold", None)
+        return False
+    return True
+
+
+def _guard_item(j):
+    return {"path": j["path"], "game": j.get("game"),
+            "family": "sonnet" if j.get("model") == "sonnet" else usage_guard.default_family()}
 
 
 def _hl_step(tool, inp, cur):
@@ -117,6 +135,28 @@ class Jobs:
             self.jobs.insert(0, j)
         self._save()
         return j["id"]
+
+    def hold(self, jid, reason, until=None):
+        """Keep a queued run from starting until `until` (epoch seconds), or until released."""
+        with self.lock:
+            j = self._find(jid)
+            if j and j["state"] == "queued":
+                j["hold"] = {"reason": reason, "until": until}
+                j["activity"] = "Held: not enough usage left"
+        self._save()
+
+    def release(self, jid, use=None):
+        """Start a held run now (it is checked again before it starts)."""
+        with self.lock:
+            j = self._find(jid)
+            if not j or j["state"] != "queued":
+                return False
+            j.pop("hold", None)
+            if use in ("key", "signin"):
+                j["ai_use"] = use
+            j["activity"] = "Waiting"
+        self._save()
+        return True
 
     def cancel(self, jid):
         with self.lock:
@@ -223,7 +263,7 @@ class Jobs:
                 hl_running = sum(1 for x in self.jobs if x["kind"] == "highlight" and x["state"] == "running")
                 busy = {x["kind"] for x in self.jobs if x["state"] == "running"}
                 # highlight runs obey the limit; one merge and one upload can run beside them
-                nxt = next((x for x in reversed(self.jobs) if x["state"] == "queued" and
+                nxt = next((x for x in reversed(self.jobs) if x["state"] == "queued" and not _held(x) and
                             ((x["kind"] == "highlight" and hl_running < limit) or
                              (x["kind"] in ("merge", "upload") and x["kind"] not in busy))), None)
                 if not nxt:
@@ -261,6 +301,30 @@ class Jobs:
         if status != "new":
             return self._finish(j, "failed", error=f"Can't start: the recording's status is '{status}'.")
 
+        # usage guard: never start a run that wouldn't fit in what is left (checked again here,
+        # right before starting, because other usage may have happened since it was queued)
+        if not j.get("guard_skip"):
+            with self.lock:
+                j["activity"] = "Checking your usage"
+            use = j.get("ai_use") or ai.mode()
+            try:
+                env0, _ = ai.run_env(use, j.get("ai_account"))
+            except RuntimeError as e:
+                return self._finish(j, "failed", error=str(e))
+            g = usage_guard.check([_guard_item(j)], use, j.get("ai_account") or ai.account()["id"], env0)
+            if g["blocked"] and use == "signin" and SETTINGS.get("ai_key_fallback") and ai.get_key():
+                g2 = usage_guard.check([_guard_item(j)], "key")
+                if not g2["blocked"]:
+                    use, g = "key", g2
+            if g["blocked"]:
+                with self.lock:
+                    j.update(state="queued", started=None, activity="Held: not enough usage left",
+                             hold={"reason": g["reason"], "until": g.get("resets"), "use": use})
+                self._save()
+                return
+            j["ai_use"] = use
+            j["estimate"] = {k: v for k, v in g["each"][j["path"]].items() if k in ("usd", "usd_p90", "need", "minutes")}
+
         prompt = (f"Make highlights from this recording:\n{rec}\n\n"
                   "This run was started by the user from Highlight Studio. Process only this one recording. "
                   "Do not run cleanup or trash, and do not delete anything. "
@@ -295,6 +359,14 @@ class Jobs:
                     raw_tail = (raw_tail + [line])[-20:]
                     continue
                 t = ev.get("type")
+                if t == "rate_limit_event":
+                    info = ev.get("rate_limit_info") or {}
+                    usage_guard.note_limits((j.get("ai") or {}).get("account"), info)
+                    wins = info.get("unifiedWindows") or {}
+                    near = any((w.get("utilization") or 0) >= 0.98 for w in wins.values())
+                    if info.get("status") not in (None, "allowed", "allowed_warning") or near:
+                        j["limit_hit"] = True
+                    continue
                 if t == "system" and ev.get("subtype") == "init":
                     with self.lock:
                         j["model_used"] = ev.get("model")
@@ -321,6 +393,8 @@ class Jobs:
                                                                  "cache_creation_input_tokens", "cache_read_input_tokens")),
                      "output_tokens": u.get("output_tokens"),
                      "cost_usd": result.get("total_cost_usd")}
+        if usage:
+            usage_guard.after_run(usage.get("cost_usd"), (j.get("ai") or {}).get("mode"))
         # the ledger is the truth about how it ended
         led = ledger.load()
         e = led["recordings"].get(ledger.key_of(rec)) or {}
@@ -336,7 +410,10 @@ class Jobs:
             return self._finish(j, "done", step=len(HL_STEPS) - 1, report=text, usage=usage,
                                 clips=e.get("clip_count"), clips_dir=e.get("clips_dir"))
         auth_fail = re.search(r"log ?in|/login|authenticat|invalid api key|oauth", blob, re.I) and not result
-        if re.search(r"credit balance is too low", blob, re.I):
+        if j.get("limit_hit"):
+            err = ("Stopped: your Claude usage limit was reached during the run (the estimate was too low). "
+                   "Run it again after the limit resets; the recording is ready to retry.")
+        elif re.search(r"credit balance is too low", blob, re.I):
             err = ("Your Anthropic credit balance is too low. Add credits in the Anthropic Console, "
                    "or switch to your Claude sign-in in Settings → AI.")
         elif auth_fail and (j.get("ai") or {}).get("mode") == "key":
