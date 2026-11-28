@@ -55,6 +55,33 @@ def main():
             except Exception as e:
                 (DATA / "logs" / "icon_error.txt").write_text(repr(e), encoding="utf-8")
 
+    def set_asleep(asleep):
+        """Minimised (e.g. while gaming): suspend the page (no scripts, timers or painting) and
+        let WebView2 trim its memory. Restored: wake it; its pollers catch up on their own.
+        Jobs and recordings keep running in Python either way. A page that is playing audio
+        refuses to suspend, which is fine."""
+        try:
+            from System import Action
+            from Microsoft.Web.WebView2.Core import CoreWebView2MemoryUsageTargetLevel as Level
+            form = window.native
+            wv = form.browser.webview
+
+            def go():
+                core = wv.CoreWebView2
+                if core is None:
+                    return
+                core.MemoryUsageTargetLevel = Level.Low if asleep else Level.Normal
+                if asleep:
+                    wv.Visible = False   # WebView2 only suspends a hidden view
+                    core.TrySuspendAsync()
+                else:
+                    wv.Visible = True
+                    if core.IsSuspended:
+                        core.Resume()
+            form.Invoke(Action(go))
+        except Exception as e:
+            (DATA / "logs" / "sleep_error.txt").write_text(repr(e), encoding="utf-8")
+
     def on_resized(w, h):
         SETTINGS["window"] = {"w": w, "h": h}
 
@@ -71,6 +98,9 @@ def main():
 
     window.events.shown += on_shown
     window.events.resized += on_resized
+    window.events.minimized += lambda: set_asleep(True)
+    window.events.restored += lambda: set_asleep(False)
+    window.events.maximized += lambda: set_asleep(False)
     window.events.closing += on_closing
     webview.start(gui="edgechromium", private_mode=False, storage_path=str(DATA / "webview"))
 

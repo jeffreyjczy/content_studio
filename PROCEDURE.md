@@ -18,7 +18,8 @@ video without re-encoding (exact recording quality, AV1). Never re-encode clips 
 | Recordings (input, read-only for you) | `E:\Recordings\<Game>\*.mp4`. One folder per game, created by the recorder |
 | Highlights (output) | `E:\Highlights\<Game>\<recording file name without extension>\` |
 | Ledger (state) | `E:\Highlights\_ledger.json`. Only ever change it through `ledger.py` |
-| Pipeline scripts | `C:\Work\highlight-pipeline\` (`ledger.py`, `sheets.py`, `transcribe.py`, `render_clip.py`, `merge_highlights.py`, `valorant_killfeed.py`, `valorant_plan.py`) |
+| Pipeline scripts | `C:\Work\highlight-pipeline\` (`ledger.py`, `sheets.py`, `transcribe.py`, `render_clip.py`, `merge_highlights.py`, `valorant_killfeed.py`, `valorant_plan.py`, `cs2_killfeed.py`, `cs2_plan.py`, `wardogs_killfeed.py`, `wardogs_plan.py`, `tap_check.py`, `defuse_check.py`, `prep.py`) |
+| Run cards (scripted games) | `C:\Work\highlight-pipeline\cards\<Game>.md`: the short version of this file plus the playbook, for a normal run |
 | **Game playbooks** | `C:\Work\highlight-pipeline\games\<Game folder name>.md`, with `_default.md` as the fallback |
 | Detector templates | `C:\Work\highlight-pipeline\templates\<game>\` |
 | Python for Whisper | `C:\Work\highlight-pipeline\.venv\Scripts\python.exe`. Use plain `python` for the other scripts |
@@ -43,18 +44,28 @@ Recording sources:
 
 # Saving tokens
 
-Viewing images is most of the cost of a run (a contact sheet is about 1,200 tokens, and every
-image stays in your context for the rest of the run). So:
-- Prefer the playbook's detector and scripts over looking at frames.
-- View each image once and note what you learned in `<work>\timeline.json` as you go.
+**Every turn re-reads everything in your context** (these instructions, every command
+output, every image so far). Measured on real runs, that re-reading is about 80% of the cost,
+so the number of turns matters most:
+- Chain commands that don't need a look in between into one call (`a; b; c`).
+- View images that are independent of each other in one message (parallel Read calls).
+- Prefer the playbook's detector and scripts over looking at frames. Each image is 1-8k
+  tokens and stays in context for the rest of the run.
 - Use the check images `render_clip.py` makes (6 clips per image), not a sheet per clip.
-- Never view full 1920x1080 frames when a crop or a sheet answers the question.
+- Never view full-resolution frames when a crop or a sheet answers the question.
+- **Don't debug the pipeline:** never read the scripts' source code or write your own scripts
+  to fix or redo their work. If a script fails or its output looks wrong, use the playbook's
+  guidance; otherwise report the exact output.
+
+Scripted games (Valorant, Counter-Strike 2, Wardogs) have a short **run card** in `cards\<Game>.md`
+for a normal run of one recording: `prep.py` does the claim, probe, detector, first pass and
+every check image in one call. The highlight-maker reads the card instead of this file.
 
 # Processing one recording
 
 1. **Claim:** run `ledger.py scan`, pick the target, then `ledger.py claim "<path>"`. If claim fails, don't continue with that file.
 2. **Probe:** use ffprobe to get duration, resolution, fps and the number of audio tracks.
-3. **Read the playbook:** `games\<Game folder name>.md`, or `_default.md` if there isn't one. It defines how the game's phases look, which kinds of short to make, and how to cut them. **Follow it.** If the playbook gives its own step-by-step flow (Valorant does), follow that flow instead of steps 4-9 below, and come back for steps 10-12. If the folder is `Desktop` or the footage shows several different games, identify the game for each part and use the matching playbook for each.
+3. **Read the playbook:** `games\<Game folder name>.md`, or `_default.md` if there isn't one. It defines how the game's phases look, which kinds of short to make, and how to cut them. **Follow it.** If the playbook gives its own step-by-step flow (Valorant, Counter-Strike 2 and Wardogs do), follow that flow instead of steps 4-9 below, and come back for steps 10-12. If the folder is `Desktop` or the footage shows several different games, identify the game for each part and use the matching playbook for each.
 4. **Audio signals** (run from the work folder, which must be the current directory):
    - Loudness per second for each audio track (takes seconds):
      ```
@@ -124,7 +135,7 @@ image stays in your context for the rest of the run). So:
    - Use `"mic_track": null` when there is no mic track.
    - `events` are **source** times of the user's kills/deaths inside the clip (from the game's detector if it has one, else your best estimate of the key action moments, type `action`). `merge_highlights.py` uses them for tight cuts and kill effects in compilations.
    - A single clip can still be rendered from a spec file (`{"source", "out", "segments", "youtube", "mic_track"}`) with `python render_clip.py spec.json`; then copy the printed "segments as cut" into clips.json yourself.
-9. **Verify:** `render_clip.py` checks every clip itself (codec, the source's exact resolution and frame rate, audio, length) and prints `FAILED` for any problem. Then view the check images (`<work>\checks\check_NN.jpg`: first, middle and last frame of 6 clips each) to confirm each clip starts and ends where intended. Fix a flawed clip by editing `plan.json` and running `render_clip.py "<work>\plan.json" --check-dir "<work>\checks" --redo NN`.
+9. **Verify:** `render_clip.py` checks every clip itself (codec, the source's exact resolution and frame rate, audio, length) and prints `FAILED` for any problem. Then view the check images (`<work>\checks\check_NN.jpg`: first, middle and last frame of 6 clips each) to confirm each clip starts and ends where intended. Fix a flawed clip by editing `plan.json` and running `render_clip.py "<work>\plan.json" --check-dir "<work>\checks" --redo NN`. If re-planning changed which clips exist (a skip, a dropped clip), the numbering shifts: use `--redo all`, which re-renders every clip and sends files left under the old numbers to the Recycle Bin.
 10. Make sure `clips.json` is in the highlights folder (`render_clip.py` writes it in plan mode).
 11. `ledger.py complete "<path>" "<highlights folder>"`, then delete the work folder on C:.
 12. If anything fails: `ledger.py fail "<path>" "<reason>"`, leave any shorts that were already rendered in place, and report what happened.

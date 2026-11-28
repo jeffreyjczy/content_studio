@@ -67,6 +67,118 @@ def press(text):
         time.sleep(0.03)
 
 
+# ---------------------------------------------------------------- game focus
+# Adrenalin with "Record Desktop" on records the display that holds the FOCUSED window.
+# Clicking Record in Studio focuses Studio, so with Studio on a second monitor Adrenalin
+# recorded that monitor instead of the game. Before starting, hand focus to the game.
+_SKIP_CLASSES = {"Progman", "WorkerW", "Shell_TrayWnd", "Shell_SecondaryTrayWnd",
+                 "Windows.UI.Core.CoreWindow", "ApplicationFrameWindow"}
+
+
+class _MONITORINFO(ctypes.Structure):
+    _fields_ = [("cbSize", wintypes.DWORD), ("rcMonitor", wintypes.RECT),
+                ("rcWork", wintypes.RECT), ("dwFlags", wintypes.DWORD)]
+
+
+def _fullscreen_windows():
+    """Visible top-level windows of other processes that cover a whole monitor
+    (fullscreen or borderless games), topmost first. -> [(hwnd, title)]"""
+    u32, dwm = ctypes.windll.user32, ctypes.windll.dwmapi
+    me, found = ctypes.windll.kernel32.GetCurrentProcessId(), []
+
+    def visit(hwnd, _):
+        if not u32.IsWindowVisible(hwnd) or u32.IsIconic(hwnd):
+            return True
+        pid = wintypes.DWORD()
+        u32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+        if pid.value == me:
+            return True
+        if u32.GetWindowLongW(hwnd, -20) & 0x80:  # GWL_EXSTYLE / WS_EX_TOOLWINDOW
+            return True
+        cloaked = wintypes.DWORD()
+        if dwm.DwmGetWindowAttribute(hwnd, 14, ctypes.byref(cloaked), 4) == 0 and cloaked.value:
+            return True  # DWMWA_CLOAKED: on another virtual desktop / hidden UWP
+        cls = ctypes.create_unicode_buffer(256)
+        u32.GetClassNameW(hwnd, cls, 256)
+        if cls.value in _SKIP_CLASSES:
+            return True
+        r = wintypes.RECT()
+        u32.GetWindowRect(hwnd, ctypes.byref(r))
+        mon = u32.MonitorFromWindow(hwnd, 0)
+        mi = _MONITORINFO(cbSize=ctypes.sizeof(_MONITORINFO))
+        if not mon or not u32.GetMonitorInfoW(mon, ctypes.byref(mi)):
+            return True
+        m = mi.rcMonitor
+        if r.left <= m.left and r.top <= m.top and r.right >= m.right and r.bottom >= m.bottom:
+            title = ctypes.create_unicode_buffer(256)
+            u32.GetWindowTextW(hwnd, title, 256)
+            found.append((hwnd, title.value))
+        return True
+
+    proc = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)(visit)
+    u32.EnumWindows(proc, 0)  # EnumWindows walks in Z-order, topmost first
+    return found
+
+
+def focus_game():
+    """Give focus to the topmost fullscreen window of another app (the game).
+    Returns its title, or None if there was none / it couldn't be focused."""
+    u32 = ctypes.windll.user32
+    wins = _fullscreen_windows()
+    if not wins:
+        _log("no fullscreen game window found")
+        return None
+    hwnd, title = wins[0]
+    if u32.GetForegroundWindow() == hwnd:
+        return title
+
+    def landed():
+        for _ in range(10):  # wait up to ~0.5 s for the switch to land
+            if u32.GetForegroundWindow() == hwnd:
+                return True
+            time.sleep(0.05)
+        return False
+
+    for attempt in range(3):
+        if attempt == 1:
+            # Windows refuses SetForegroundWindow unless this process sent the last input.
+            # The click went to the WebView2 child process, so send a lone Alt tap ourselves:
+            # it unlocks the switch (the standard workaround) and does nothing in Studio.
+            for flags in (0, KEYEVENTF_KEYUP):
+                inp = _INPUT(type=1)
+                inp.ki = _KEYBDINPUT(0x12, 0, flags, 0, 0)
+                u32.SendInput(1, ctypes.byref(inp), ctypes.sizeof(_INPUT))
+        fg = u32.GetForegroundWindow()
+        me_t = ctypes.windll.kernel32.GetCurrentThreadId()
+        fg_t = u32.GetWindowThreadProcessId(fg, None) if fg else 0
+        attached = bool(fg_t and fg_t != me_t and u32.AttachThreadInput(me_t, fg_t, True))
+        try:
+            if attempt == 2:
+                u32.SwitchToThisWindow(hwnd, True)
+            u32.BringWindowToTop(hwnd)
+            u32.SetForegroundWindow(hwnd)
+        finally:
+            if attached:
+                u32.AttachThreadInput(me_t, fg_t, False)
+        if landed():
+            _log(f"focused '{title}' on attempt {attempt + 1}")
+            time.sleep(0.2)  # let Adrenalin see the new foreground before the hotkey
+            return title
+    _log(f"could not focus '{title}' (foreground stayed {u32.GetForegroundWindow()})")
+    return None
+
+
+def _log(msg):
+    try:
+        from common import DATA
+        p = DATA / "logs" / "recorder.txt"
+        p.parent.mkdir(parents=True, exist_ok=True)
+        with open(p, "a", encoding="utf-8") as f:
+            f.write(time.strftime("%Y-%m-%d %H:%M:%S ") + msg + "\n")
+    except Exception:
+        pass
+
+
 # ---------------------------------------------------------------- Adrenalin
 _run_cache = [0.0, False]
 
@@ -173,6 +285,20 @@ class Recorder:
         with self._lock:
             self._cache = (0.0, self._cache[1])  # re-check right away
         recording = self.status()["recording"]
+        if not recording:
+            # With Record Desktop off, pressing the hotkey while the game isn't focused makes
+            # Adrenalin start an empty, game-less recording and its toggle falls out of step
+            # with Studio (every later press stops that phantom instead of starting). So only
+            # press when the game really has focus.
+            try:
+                game = focus_game()
+            except Exception as e:
+                _log(f"focus_game failed: {e!r}")
+                game = None
+            if not game:
+                return {"ok": False, "error": "Couldn't switch to the game window, so recording wasn't started "
+                        "(Adrenalin would record nothing). Make sure the game is running fullscreen or "
+                        f"borderless, or click into the game and press {hk}."}
         press(hk)
         with self._lock:
             self._phase, self._phase_at, self._error = ("stopping" if recording else "starting"), time.time(), ""

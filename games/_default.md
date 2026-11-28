@@ -3,6 +3,11 @@
 Used when `games\<Game folder name>.md` doesn't exist. The user will add game-specific
 playbooks over time. Copy `Arena Breakout Infinite.md` as a template.
 
+When a game gets its own detector and planner scripts (as Valorant, Counter-Strike 2 and Wardogs have),
+put the line `**Scripted: yes.**` right under its playbook title. Highlight Studio and the
+highlight-maker then run that game on the lighter model (Sonnet). Leave it out while the agent
+still has to find the action by looking at contact sheets.
+
 ## Phases
 From the contact sheets, work out where the gameplay is versus menus, loading, lobby
 and spectating, and split the session into rounds or matches if the game has them
@@ -10,7 +15,7 @@ and spectating, and split the session into rounds or matches if the game has the
 
 ## Moment shorts: 15–60 s (the only type unless a playbook says otherwise)
 - Fights, multi-kills and clutches (win or lose), funny moments, close calls, big wins.
-- Start 3–5 s before the action. End 2–3 s after it, or on the death.
+- Start about 6 s before the first action (the merger's cold/riser intro uses up to 6 s; later segments inside a clip stay tight, 3 s). End 2–3 s after it, or on the death.
 - Waiting time can be trimmed out with multiple segments.
 
 ## Skip

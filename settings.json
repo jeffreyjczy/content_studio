@@ -3,6 +3,9 @@
   "youtube_language": "en",
   "hook_overlay": false,
   "hook_duration_seconds": 2.5,
-  "always_hashtags": ["#gaming"],
-  "_notes": "Languages: \"en\" (English), \"th\" (Thai) or \"both\" (Thai hook with an English title, etc.). Read by the highlight-maker agent."
+  "always_hashtags": [
+    "#gaming"
+  ],
+  "kill_tail_seconds": 4.0,
+  "_notes": "Languages: \"en\" (English), \"th\" (Thai) or \"both\" (Thai hook with an English title, etc.). Read by the highlight-maker agent. kill_tail_seconds: screen time kept after a kill before the clip cuts away (Valorant/CS2 planner)."
 }

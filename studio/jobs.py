@@ -9,16 +9,29 @@ import time
 import uuid
 from pathlib import Path
 
+import library
 from common import CLAUDE, DATA, NO_WINDOW, PIPE, PYTHON, SETTINGS, ledger
 
 HISTORY = DATA / "jobs.json"   # finished jobs are kept here so they show again after a restart
-HISTORY_MAX = 100
+HISTORY_MAX = 300   # finished jobs kept; the Jobs panel shows them a day at a time
+KEEP_DAYS = 14      # finished jobs and log files this old or older are removed when the app opens
 
 AGENT_TOOLS = "PowerShell,Bash,Read,Write,Edit,Glob,Grep"  # the highlight-maker's own tool list
 HL_STEPS = ["Claim", "Probe", "Analyze", "Plan clips", "Render", "Check", "Finish"]
 MERGE_STEPS = ["Read clips", "Beat-sync", "Plan cuts", "Encode", "Finish"]
-THUMB_STEPS = ["Grab frames", "Claude picks", "Render"]
 LOGIN_HINT = "Claude Code isn't logged in. Open a terminal, run `claude`, log in, then try again."
+
+
+def scripted_game(game):
+    """True if the game's playbook is marked **Scripted: yes.** (scripts do the detection,
+    cutting and scoring, so a lighter model is enough). Read on every job, so a playbook
+    edit applies to the next run."""
+    pb = PIPE / "games" / f"{game}.md"
+    try:
+        head = pb.read_text(encoding="utf-8")[:1500]
+    except OSError:
+        return False
+    return re.search(r"^\*\*Scripted:\s*yes", head, re.I | re.M) is not None
 
 
 def _child_env():
@@ -29,11 +42,12 @@ def _child_env():
 
 
 def _hl_step(tool, inp, cur):
-    """Map an agent tool call to a PROCEDURE.md step (only ever moves forward)."""
+    """Map an agent tool call to a PROCEDURE.md / run card step (only ever moves forward)."""
     text = json.dumps(inp, ensure_ascii=False).lower() if isinstance(inp, dict) else str(inp).lower()
     rules = [(6, ("ledger.py complete",)), (4, ("render_clip.py",)),
-             (3, ("valorant_plan.py", "plan.json", "timeline.json")),
-             (2, ("astats", "transcribe.py", "sheets.py", "valorant_killfeed.py", "ebur128", "silencedetect")),
+             (3, ("valorant_plan.py", "cs2_plan.py", "plan.json", "timeline.json")),
+             (2, ("prep.py", "astats", "transcribe.py", "sheets.py", "valorant_killfeed.py", "cs2_killfeed.py",
+                  "ebur128", "silencedetect")),
              (1, ("ffprobe",)), (0, ("ledger.py scan", "ledger.py claim"))]
     for step, keys in rules:
         if any(k in text for k in keys):
@@ -75,7 +89,8 @@ class Jobs:
             return out
 
     def add_highlight(self, rec_path, game):
-        model = SETTINGS.get("valorant_model", "sonnet") if game.lower() == "valorant" else None
+        # "valorant_model" is the setting's old key, kept so saved settings still apply
+        model = SETTINGS.get("valorant_model", "sonnet") if scripted_game(game) else None
         with self.lock:
             if any(j["kind"] == "highlight" and j["path"].lower() == rec_path.lower()
                    and j["state"] in ("queued", "running") for j in self.jobs):
@@ -94,15 +109,6 @@ class Jobs:
         self._save()
         return j["id"]
 
-    def add_thumb(self, merged, title):
-        with self.lock:
-            if any(j["kind"] == "thumb" and j["path"].lower() == str(merged).lower()
-                   and j["state"] in ("queued", "running") for j in self.jobs):
-                return None
-            j = self._new("thumb", path=str(merged), title=title, steps=THUMB_STEPS)
-            self.jobs.insert(0, j)
-        self._save()
-        return j["id"]
 
     def add_upload(self, path, meta):
         with self.lock:
@@ -135,12 +141,28 @@ class Jobs:
         self._save()
 
     # ------------------------------------------------------------ history (survives closing the app)
+    @staticmethod
+    def _prune_logs(cutoff):
+        """Delete job logs (and other files in the logs folder) last written before the cutoff."""
+        for f in (DATA / "logs").iterdir():
+            try:
+                if f.is_file() and f.stat().st_mtime <= cutoff:
+                    f.unlink()
+            except OSError:
+                pass  # e.g. a log still open elsewhere; it goes on a later start
+
     def _load(self):
+        cutoff = time.time() - KEEP_DAYS * 86400
+        self._prune_logs(cutoff)
         try:
             saved = json.loads(HISTORY.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             return
+        pruned = False
         for j in saved:
+            if j.get("state") not in ("queued", "running") and                     (j.get("ended") or j.get("started") or 0) <= cutoff:
+                pruned = True
+                continue
             if j.get("state") == "running" and j.get("kind") == "highlight":
                 self._release(j["path"], "Stopped because Highlight Studio was closed")
             if j.get("state") in ("queued", "running"):  # the app was closed while it ran
@@ -148,6 +170,8 @@ class Jobs:
                          ended=j.get("ended") or j.get("started") or time.time(),
                          error=j.get("error") or "Stopped because the app was closed")
             self.jobs.append(j)
+        if pruned:
+            self._save()
 
     @staticmethod
     def _release(path, reason):
@@ -201,13 +225,12 @@ class Jobs:
                 # highlight runs obey the limit; one merge and one upload can run beside them
                 nxt = next((x for x in reversed(self.jobs) if x["state"] == "queued" and
                             ((x["kind"] == "highlight" and hl_running < limit) or
-                             (x["kind"] in ("merge", "upload", "thumb") and x["kind"] not in busy))), None)
+                             (x["kind"] in ("merge", "upload") and x["kind"] not in busy))), None)
                 if not nxt:
                     continue
                 nxt.update(state="running", started=time.time(), activity="Starting")
             self._save()
-            target = {"highlight": self._run_highlight, "merge": self._run_merge, "upload": self._run_upload,
-                      "thumb": self._run_thumb}[nxt["kind"]]
+            target = {"highlight": self._run_highlight, "merge": self._run_merge, "upload": self._run_upload}[nxt["kind"]]
             threading.Thread(target=self._guard, args=(target, nxt), daemon=True).start()
 
     def _guard(self, fn, j):
@@ -241,7 +264,7 @@ class Jobs:
         prompt = (f"Make highlights from this recording:\n{rec}\n\n"
                   "This run was started by the user from Highlight Studio. Process only this one recording. "
                   "Do not run cleanup or trash, and do not delete anything. "
-                  "Finish with the report described in PROCEDURE.md.")
+                  "Finish with the report described in your instructions.")
         cmd = [CLAUDE, "-p", "--agent", "highlight-maker", "--allowedTools", AGENT_TOOLS,
                "--output-format", "stream-json", "--verbose"]
         if j["model"] != "default":
@@ -271,7 +294,7 @@ class Jobs:
                 if t == "system" and ev.get("subtype") == "init":
                     with self.lock:
                         j["model_used"] = ev.get("model")
-                        j["activity"] = "Reading PROCEDURE.md"
+                        j["activity"] = "Reading instructions"
                 elif t == "assistant":
                     for c in (ev.get("message") or {}).get("content") or []:
                         if c.get("type") == "tool_use":
@@ -352,49 +375,6 @@ class Jobs:
                      f"Uploaded as {res['privacy_requested']}: {res['url']}"
                      + (f" Thumbnail {res['thumbnail']}" if res.get("thumbnail") else ""))
 
-    # ------------------------------------------------------------ thumbnail
-    def _run_thumb(self, j):
-        import thumbs
-        merged = Path(j["path"])
-        if not merged.exists():
-            return self._finish(j, "failed", error="The merged video no longer exists.")
-        log = DATA / "logs" / f"{time.strftime('%Y%m%d-%H%M%S')}-{j['id']}-thumb.log"
-        j["log"] = str(log)
-        with open(log, "w", encoding="utf-8") as lf:
-            def w(s):
-                lf.write(s or "")
-                lf.flush()
-            with self.lock:
-                j["activity"] = "Grabbing frames at the kill moments"
-            try:
-                info = thumbs.candidates(merged, w)
-            except Exception as e:
-                return self._finish(j, "failed", error=f"Couldn't grab frames: {e}")
-            if not info["candidates"]:
-                return self._finish(j, "failed", error="No usable frames in the clips.")
-            if j.get("_cancel"):
-                return self._finish(j, "cancelled", error="Cancelled")
-            with self.lock:
-                j["step"], j["activity"] = 1, f"Claude is picking from {len(info['candidates'])} frames"
-            note = ""
-            try:
-                def keep(p):
-                    with self.lock:
-                        self.procs[j["id"]] = p
-                choice = thumbs.ask_claude(info, thumbs.paths(merged)["work"], w, keep)
-            except Exception as e:
-                if j.get("_cancel"):
-                    return self._finish(j, "cancelled", error="Cancelled")
-                choice, note = thumbs.fallback(info), f" Claude wasn't available ({e}), so the best-scored frame was used."
-            with self.lock:
-                j["step"], j["activity"] = 2, "Rendering the layouts"
-            try:
-                thumbs.render(merged, choice, w)
-            except Exception as e:
-                return self._finish(j, "failed", error=f"Couldn't render the thumbnail: {e}")
-        self._finish(j, "done", step=2, out=str(thumbs.paths(merged)["use"]),
-                     report=f"Frame {choice['pick']}, {choice['layout']} style. Title idea: \"{choice.get('title', '')}\". "
-                            f"{choice.get('why', '')}{note}")
 
     # ------------------------------------------------------------ merge
     def _run_merge(self, j):
@@ -431,8 +411,13 @@ class Jobs:
                 f.unlink(missing_ok=True)
             return self._finish(j, "cancelled", error="Cancelled")
         if p.returncode == 0 and out_path:
+            try:
+                a = j.get("_args") or []
+                fmt = a[a.index("--format") + 1] if "--format" in a[:-1] else None
+                library.record_usage(j.get("clips") or [], out_path, fmt, j.get("music"))
+            except OSError:
+                pass  # the merge itself worked; only the usage history wasn't written
             self._finish(j, "done", step=len(MERGE_STEPS) - 1, out=out_path,
                          report=next((t for t in reversed(tail) if t.startswith("merged")), ""))
-            self.add_thumb(out_path, Path(out_path).stem)  # every merge gets a thumbnail
             return
         self._finish(j, "failed", error="\n".join(t for t in tail if t)[-600:] or f"exit code {p.returncode}")

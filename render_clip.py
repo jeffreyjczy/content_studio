@@ -19,6 +19,8 @@ Usage:
   python render_clip.py <spec.json>                       one clip
   python render_clip.py <plan.json> [--check-dir DIR]     every clip in a plan
                         [--redo 03,07]                    re-render these numbers in place
+                        [--redo all]                      re-render all (after a re-plan changed numbering)
+                        [--end 11=1908.8]                 end clip 11 at that source time, save plan.json, re-render it
 
 spec.json (one clip):
 {
@@ -143,13 +145,44 @@ def write_youtube_txt(out, yt):
     out.with_suffix(".txt").write_text(body, encoding="utf-8")
 
 
+def probe_part(path):
+    """(file duration, video start, video duration) of a rendered piece. The concat demuxer
+    places each piece after the previous pieces' FILE durations, and the piece's video starts
+    a little after 0 (AAC priming), so these give where its video really sits in the clip."""
+    r = subprocess.run([FFPROBE, "-v", "error", "-show_entries",
+                        "format=duration:stream=codec_type,start_time,duration",
+                        "-of", "json", str(path)], capture_output=True, text=True, check=True)
+    d = json.loads(r.stdout)
+    v = next(s for s in d["streams"] if s["codec_type"] == "video")
+    num = lambda x: float(x) if x not in (None, "N/A") else 0.0
+    return num(d["format"].get("duration")), num(v.get("start_time")), num(v.get("duration"))
+
+
+def place_segments(actual, part_of, parts):
+    """Write clip_start / clip_end on each segment: where its footage really is in the
+    rendered clip (seconds). Stream-copied pieces come out a few frames longer than planned,
+    so summing the planned lengths drifts ~0.05 s per hard cut; the merger uses these instead."""
+    offset, runs = 0.0, []
+    for p in parts:
+        fdur, vstart, vdur = probe_part(p)
+        runs.append((offset + vstart, offset + vstart + vdur))
+        offset += fdur
+    for a, i in zip(actual, part_of):
+        first = next(k for k, x in enumerate(part_of) if x == i)    # first segment of this piece
+        a["clip_start"] = round(runs[i][0] + float(a["start"]) - float(actual[first]["start"]), 3)
+    for j, a in enumerate(actual):
+        nxt = j + 1 < len(actual)
+        a["clip_end"] = actual[j + 1]["clip_start"] if nxt else round(runs[part_of[j]][1], 3)
+
+
 def render(src, out, segs, mic, info):
-    """Render one clip. Returns (segments as actually cut, mode)."""
+    """Render one clip. Returns (segments as actually cut, mode). Each returned segment has
+    clip_start / clip_end: its real position in the rendered clip."""
     for s in segs:
         if float(s["end"]) <= float(s["start"]):
             raise ValueError(f"bad segment {s}")
     copy = not any(float(s.get("hold", 0)) for s in segs)
-    actual = []
+    actual, part_of = [], []         # part_of[j]: index of the piece segment j is in
     out.parent.mkdir(parents=True, exist_ok=True)
     tmp = Path(tempfile.mkdtemp(prefix="clip_", dir=Path.home()))
     try:
@@ -171,6 +204,7 @@ def render(src, out, segs, mic, info):
                     a["start"] = k
                     runs.append({"start": k, "end": float(s["end"])})
                 actual.append(a)
+                part_of.append(len(runs) - 1)
             for i, r in enumerate(runs):
                 part = tmp / f"part_{i:02d}.mp4"
                 # seek just past the keyframe so the demuxer lands exactly on it
@@ -195,6 +229,8 @@ def render(src, out, segs, mic, info):
                      "-c:a", "aac", "-b:a", "192k", "-ac", "2", str(part)])
                 parts.append(part)
                 actual.append(dict(s))
+                part_of.append(i)
+        place_segments(actual, part_of, parts)
         listfile = tmp / "list.txt"
         listfile.write_text("".join(f"file '{p.as_posix()}'\n" for p in parts), encoding="utf-8")
         run([FFMPEG, "-v", "error", "-y", "-f", "concat", "-safe", "0",
@@ -280,6 +316,20 @@ def free_path(p):
     return cand
 
 
+def sweep_stale(out_dir, names):
+    """Recycle numbered clips (and their .txt / sidecars) that aren't in this plan: left over
+    from an earlier render of the same recording whose numbering has since changed."""
+    keep = {Path(n).stem for n in names}
+    stale = [f for f in out_dir.glob("*.mp4") if re.match(r"\d\d - ", f.name) and f.stem not in keep]
+    if not stale:
+        return
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from ledger import recycle
+    for f in stale:
+        for x in [y for y in out_dir.iterdir() if y.name == f.name or y.name.startswith(f.stem + ".")]:
+            print(f"stale (not in this plan), to the Recycle Bin: {x.name}" + ("" if recycle(x) else "  FAILED"))
+
+
 def run_plan(plan_path, check_dir, redo):
     plan = json.loads(Path(plan_path).read_text(encoding="utf-8-sig"))
     src, out_dir = plan["source"], Path(plan["out_dir"])
@@ -296,11 +346,21 @@ def run_plan(plan_path, check_dir, redo):
         done = {c["file"]: c for c in json.loads(manifest.read_text(encoding="utf-8")).get("clips", [])}
     elif manifest.exists():
         sys.exit(f"{manifest} already exists: use a new folder, or --redo NN to re-render clips")
+    names = [f"{n:02d} - {safe_title(c['title'])}.mp4" for n, c in enumerate(clips, 1)]
+    if redo == "all":
+        redo = {n[:2] for n in names}
+    elif redo:
+        # a clip kept from the earlier render must still have its old name; if the plan's
+        # numbering changed (a clip skipped or added), only a full re-render stays consistent
+        moved = [n for n in names if n[:2] not in redo and n not in done]
+        if moved:
+            sys.exit("the plan's numbering no longer matches the rendered clips (" + ", ".join(moved[:3])
+                     + (" ..." if len(moved) > 3 else "") + "): re-render everything with --redo all")
     out_dir.mkdir(parents=True, exist_ok=True)
 
     entries, failed, checks = [], [], []
     for n, c in enumerate(clips, 1):
-        name = f"{n:02d} - {safe_title(c['title'])}.mp4"
+        name = names[n - 1]
         if redo and f"{n:02d}" not in redo:
             if name in done:
                 entries.append(done[name])
@@ -330,6 +390,7 @@ def run_plan(plan_path, check_dir, redo):
         entries.append(e)
         checks.append((out.stem, out, dur or 1.0))
 
+    sweep_stale(out_dir, names)
     meta = {k: v for k, v in plan.items() if k not in ("clips", "out_dir", "mic_track")}
     meta["processed_at"] = datetime.now().isoformat(timespec="seconds")
     meta["clips"] = entries
@@ -365,16 +426,63 @@ def run_spec(spec_path):
     return 0
 
 
+def set_ends(plan_path, plan, ends):
+    """--end NN=T: move the end of clip NN's last segment (numbered like the rendered files)."""
+    clips = [c for c in plan["clips"] if not c.get("skip")]
+    clips.sort(key=lambda c: (-c.get("score", 0), min(float(s["start"]) for s in c["segments"])))
+    for x in ends:
+        nn, _, t = x.partition("=")
+        n, t = int(nn), float(t)
+        if not 1 <= n <= len(clips):
+            sys.exit(f"--end {x}: there is no clip {n:02d}")
+        c = clips[n - 1]
+        seg = c["segments"][-1]
+        if not seg["start"] < t:
+            sys.exit(f"--end {x}: the last segment starts at {seg['start']}, the end must be after that")
+        old = seg["end"]
+        seg["end"] = round(t, 2)
+        # Kill events sit a little after the real kill (the detector sees it up to one keyframe
+        # late), so a kill marked up to 1 s after the new end is a trade that lands right at
+        # the end: keep it there. Anything later is really cut off.
+        evs = []
+        cut = 0
+        for e in c.get("events", []):
+            if e["type"] == "death":
+                e["t"] = round(t - 0.05, 2)
+            elif e["t"] > t:
+                if e["t"] - t > 1.0:
+                    cut += 1
+                    continue
+                e["t"] = round(t - 0.1, 2)
+            evs.append(e)
+        c["events"] = evs
+        print(f"clip {n:02d} '{c['title']}': last segment end {old} -> {seg['end']}")
+        if cut:
+            print(f"  WARNING: this cuts off {cut} kill/action event(s) more than 1 s after {t}: check the title still fits")
+    Path(plan_path).write_text(json.dumps(plan, indent=1, ensure_ascii=False), encoding="utf-8")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("json")
     ap.add_argument("--check-dir")
-    ap.add_argument("--redo", help="plan mode: comma-separated clip numbers to re-render in place")
+    ap.add_argument("--redo", help="plan mode: comma-separated clip numbers to re-render in place, or 'all' "
+                         "(needed after re-planning changed the numbering)")
+    ap.add_argument("--end", action="append", default=[], metavar="NN=T",
+                    help="plan mode: end clip NN's last segment at source time T (e.g. to stop before a "
+                         "death), save plan.json and re-render that clip in place (implies --redo NN)")
     a = ap.parse_args()
     data = json.loads(Path(a.json).read_text(encoding="utf-8-sig"))
     if "clips" in data:
-        redo = {f"{int(x):02d}" for x in a.redo.split(",")} if a.redo else None
-        return run_plan(a.json, a.check_dir, redo)
+        if a.redo and a.redo.strip().lower() == "all":
+            if a.end:
+                sys.exit("--end can't be combined with --redo all")
+            return run_plan(a.json, a.check_dir, "all")
+        redo = {f"{int(x):02d}" for x in a.redo.split(",")} if a.redo else set()
+        if a.end:
+            set_ends(a.json, data, a.end)
+            redo |= {f"{int(x.split('=')[0]):02d}" for x in a.end}
+        return run_plan(a.json, a.check_dir, redo or None)
     return run_spec(a.json)
 
 

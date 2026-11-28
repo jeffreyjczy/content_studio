@@ -37,8 +37,17 @@ DEFAULTS = {
     "theme": "system",
     "rec_hotkey": "Ctrl+Shift+E",
     "last_page": "footage",
-    "merge": {"fmt": "short", "hq": True, "style": "punchy", "music": "any"},
+    "merge": {"fmt": "short", "hq": True, "style": "auto", "intro": "auto", "outro": "auto", "music": "any"},
+    # YouTube naming: {title} and {game}; game names are shortened with game_names
+    "yt_title_fmt": "{title} | {game}",
+    "yt_desc_head": "{game} Highlights",
+    "game_names": {"Counter-Strike 2": "CS2"},
 }
+
+
+def game_name(game):
+    """The name used in YouTube titles and descriptions (Counter-Strike 2 -> CS2)."""
+    return (SETTINGS.get("game_names") or {}).get(game, game) if game else game
 _lock = threading.Lock()
 _SETTINGS_FILE = DATA / "settings.json"
 

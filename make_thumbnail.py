@@ -6,10 +6,18 @@
       <workdir>/candidates.json and <workdir>/sheet.jpg (numbered contact sheet for review).
 
   python make_thumbnail.py render <workdir> --pick N [--headline TEXT] [--badge TEXT]
-                                  [--layout hero|badge] --out <file.jpg>
-      Renders a 1280x720 JPEG (under 2 MB, YouTube's limit) from candidate N.
-        clean  one frame, HUD cropped away, punchy colour, glow, zoom blur (no text)
-        mirror the weapon side mirrored onto the left: a dual-wield look (no text)
+                                  [--layout NAME] --out <file.jpg>
+  python make_thumbnail.py render-all <workdir> --pick N [--layouts a,b,...] --out-dir <dir>
+      Renders a 1280x720 JPEG (under 2 MB, YouTube's limit) from candidate N; render-all writes
+      every text-free style as <dir>/preview-N-<style>.jpg in one go.
+        clean     one frame, HUD cropped away, punchy colour, glow, zoom blur (no text)
+        mirror    the weapon side mirrored onto the left: a dual-wield look (no text)
+        focus     a tight punch-in around the crosshair (the target)
+        neon      glow toned in the game's accent colour
+        cinematic teal/orange grade, 2.39:1 letterbox bars, film grain
+        glitch    RGB split, displaced slices, scanlines
+        speed     radial speed lines, the centre stays clear
+        trio      the frame big on the left, the next two best frames stacked on the right
         hero   one graded frame and a big outlined headline
         badge  the same frame with a large kill badge ("QUADRA KILL") and a smaller headline
 
@@ -252,14 +260,132 @@ def crop_box(frame, box):
     return frame.crop((int(box[0] * fw), int(box[1] * fh), int(box[2] * fw), int(box[3] * fh)))
 
 
-def styled(frame, layout):
+FOCUS_BOX = (0.28, 0.24, 0.72, 0.68)      # 44% around the crosshair: a tight punch-in on the target
+TEXT_FREE = ["clean", "mirror", "focus", "neon", "cinematic", "glitch", "speed", "trio"]
+
+
+def _blend(a, b, k):
+    return Image.blend(a, b, k)
+
+
+def tone(img, shadows, mid, highlights, k):
+    """Split-tone: map the luminance to a colour ramp and blend it in by k."""
+    ramp = ImageOps.colorize(ImageOps.grayscale(img), black=shadows, mid=mid, white=highlights)
+    return _blend(img, ramp, k)
+
+
+def neon(img, acc):
+    """Game-colour glow: accent toned shadows, strong bloom."""
+    img = tone(img, (4, 0, 14), acc, (255, 245, 235), 0.28)
+    img = ImageEnhance.Contrast(img).enhance(1.22)
+    glow = img.point(lambda v: max(0, v - 120) * 2).filter(ImageFilter.GaussianBlur(30))
+    a, b = np.asarray(img, dtype=np.float32), np.asarray(glow, dtype=np.float32)
+    return Image.fromarray(np.clip(255 - (255 - a) * (255 - b * 0.8) / 255, 0, 255).astype(np.uint8))
+
+
+def cinematic(img, seed):
+    """Teal and orange grade, 2.39:1 letterbox bars, fine film grain."""
+    img = tone(img, (0, 48, 62), (128, 118, 108), (255, 196, 140), 0.38)
+    img = ImageEnhance.Contrast(img).enhance(1.12)
+    a = np.asarray(img, dtype=np.float32)
+    a += np.random.default_rng(seed).normal(0, 7, a.shape[:2])[..., None]
+    img = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
+    bar = int((H - W / 2.39) / 2)
+    d = ImageDraw.Draw(img)
+    d.rectangle([0, 0, W, bar], fill=(0, 0, 0))
+    d.rectangle([0, H - bar, W, H], fill=(0, 0, 0))
+    return img
+
+
+def glitch(img, seed):
+    """RGB split, a few displaced slices, scanlines."""
+    a = np.asarray(img).copy()
+    out = a.copy()
+    out[..., 0] = np.roll(a[..., 0], -9, axis=1)
+    out[..., 2] = np.roll(a[..., 2], 9, axis=1)
+    rng = np.random.default_rng(seed)
+    for _ in range(4):   # a few thin slices, away from the middle of the frame
+        y = int(rng.choice([rng.integers(20, int(H * 0.3)), rng.integers(int(H * 0.72), H - 30)]))
+        h = int(rng.integers(5, 18))
+        out[y:y + h] = np.roll(out[y:y + h], int(rng.integers(-40, 40)), axis=1)
+    out = out.astype(np.float32)
+    out[::4] *= 0.88
+    return ImageEnhance.Contrast(Image.fromarray(np.clip(out, 0, 255).astype(np.uint8))).enhance(1.08)
+
+
+def speed(img, seed):
+    """White radial speed lines from the edges towards the centre, which stays clear."""
+    lines = Image.new("L", (W, H), 0)
+    d = ImageDraw.Draw(lines)
+    rng = np.random.default_rng(seed)
+    cx, cy = W / 2, H * 0.48
+    for _ in range(110):
+        ang = rng.uniform(0, 2 * np.pi)
+        r0 = rng.uniform(0.30, 0.46) * W
+        r1 = W * 0.9
+        w = int(rng.integers(2, 7))
+        d.line([cx + r0 * np.cos(ang), cy + r0 * np.sin(ang) * 0.8, cx + r1 * np.cos(ang), cy + r1 * np.sin(ang) * 0.8],
+               fill=int(rng.integers(150, 235)), width=w)
+    lines = lines.filter(ImageFilter.GaussianBlur(1.0))
+    return Image.composite(Image.new("RGB", (W, H), (255, 255, 255)), img, lines)
+
+
+def trio(frame, others, acc):
+    """The chosen frame big on the left, two other strong frames stacked on the right."""
+    gap = 8
+    lw = int(W * 0.64)
+    rw, rh = W - lw - gap, (H - gap) // 2
+    base = Image.new("RGB", (W, H), acc)
+    big = stylise(crop_box(frame, CLEAN_BOX).resize((W, H), Image.LANCZOS))
+    base.paste(ImageOps.fit(big, (lw, H), Image.LANCZOS, centering=(0.6, 0.5)), (0, 0))
+    for i, o in enumerate(others[:2]):
+        side = ImageOps.fit(crop_box(o, FOCUS_BOX), (rw, rh), Image.LANCZOS)
+        side = ImageEnhance.Contrast(ImageEnhance.Color(side).enhance(1.35)).enhance(1.1)
+        base.paste(side, (lw + gap, i * (rh + gap)))
+    return base
+
+
+def styled(frame, layout, acc=(255, 70, 85), others=(), seed=0):
     if layout == "mirror":
         half = crop_box(frame, MIRROR_BOX).resize((W // 2, H), Image.LANCZOS)
         img = Image.new("RGB", (W, H))
         img.paste(ImageOps.mirror(half), (0, 0))
         img.paste(half, (W // 2, 0))  # the seam is the frame's own centre line, so it is continuous
         return stylise(img)
-    return stylise(crop_box(frame, CLEAN_BOX).resize((W, H), Image.LANCZOS))
+    if layout == "focus":
+        return stylise(crop_box(frame, FOCUS_BOX).resize((W, H), Image.LANCZOS), 1.15)
+    if layout == "trio":
+        return trio(frame, list(others), acc)
+    clean = crop_box(frame, CLEAN_BOX).resize((W, H), Image.LANCZOS)
+    if layout == "neon":
+        return neon(stylise(clean, 0.8), acc)
+    if layout == "cinematic":
+        return cinematic(stylise(clean, 0.6), seed)
+    if layout == "glitch":
+        return glitch(stylise(clean), seed)
+    if layout == "speed":
+        return speed(stylise(clean), seed)
+    return stylise(clean)
+
+
+def render_all(work, pick, layouts, out_dir):
+    """Every text-free style of one frame (for the thumbnail dialog), in parallel."""
+    info = json.loads((work / "candidates.json").read_text(encoding="utf-8"))
+    c = next((x for x in info["candidates"] if x["n"] == pick), info["candidates"][0])
+    acc = accent_for(c["game"])
+    with Image.open(c["file"]) as im:
+        frame = im.convert("RGB")
+    others = []
+    for o in info["candidates"]:
+        if o["n"] != c["n"] and len(others) < 2:
+            with Image.open(o["file"]) as im:
+                others.append(im.convert("RGB"))
+    out_dir = Path(out_dir)
+
+    def one(layout):
+        return save_jpg(styled(frame, layout, acc, others, seed=c["n"]), out_dir / f"preview-{c['n']}-{layout}.jpg")
+    with ThreadPoolExecutor(4) as ex:
+        return list(ex.map(one, layouts))
 
 
 def render(work, pick, headline, badge_text, layout, out):
@@ -268,8 +394,13 @@ def render(work, pick, headline, badge_text, layout, out):
     acc = accent_for(c["game"])
     with Image.open(c["file"]) as im:
         frame = im.convert("RGB")
-    if layout in ("clean", "mirror"):
-        return save_jpg(styled(frame, layout), out)
+    if layout in TEXT_FREE:
+        others = []
+        for o in info["candidates"]:
+            if o["n"] != c["n"] and len(others) < 2:
+                with Image.open(o["file"]) as im:
+                    others.append(im.convert("RGB"))
+        return save_jpg(styled(frame, layout, acc, others, seed=c["n"]), out)
     # slight zoom on the centre (the crosshair is where the action is)
     frame = ImageOps.fit(frame, (int(W * 1.08), int(H * 1.08)), centering=(0.5, 0.48)).crop(
         (int(W * 0.04), int(H * 0.04), int(W * 0.04) + W, int(H * 0.04) + H))
@@ -308,12 +439,21 @@ def main():
     r.add_argument("--pick", type=int, default=1)
     r.add_argument("--headline", default="")
     r.add_argument("--badge", default="")
-    r.add_argument("--layout", choices=["clean", "mirror", "hero", "badge"], default="clean")
+    r.add_argument("--layout", choices=TEXT_FREE + ["hero", "badge"], default="clean")
     r.add_argument("--out", required=True)
+    ra = sub.add_parser("render-all")
+    ra.add_argument("work")
+    ra.add_argument("--pick", type=int, default=1)
+    ra.add_argument("--layouts", default=",".join(TEXT_FREE))
+    ra.add_argument("--out-dir", required=True)
     args = ap.parse_args()
     if args.cmd == "candidates":
         info = candidates(Path(args.merged), Path(args.work))
         print(f"{len(info['candidates'])} candidates, sheet: {Path(args.work) / 'sheet.jpg'}")
+    elif args.cmd == "render-all":
+        for f in render_all(Path(args.work), args.pick, [x for x in args.layouts.split(",") if x in TEXT_FREE],
+                            args.out_dir):
+            print(f)
     else:
         print(render(Path(args.work), args.pick, args.headline, args.badge, args.layout, args.out))
 

@@ -29,6 +29,7 @@ Claude runs use the account signed in to the Claude Code CLI. No API key is used
 | `transcribe.py` | Mic transcript (faster-whisper, CPU) |
 | `render_clip.py` | Lossless clip cutting from a plan, with check images |
 | `valorant_killfeed.py`, `valorant_plan.py` | Scripted Valorant kill, round and match detection, and clip planning |
+| `cs2_killfeed.py`, `cs2_plan.py` | The same for Counter-Strike 2 (the planner reuses `valorant_plan.py` with a CS2 profile) |
 | `merge_highlights.py` | Montage editor (Shorts or long) |
 
 ## Setup (Windows)

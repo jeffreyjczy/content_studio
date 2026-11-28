@@ -1,5 +1,11 @@
 # Playbook: Valorant
 
+**Scripted: yes.** Scripts do the detection, cutting and scoring, so these runs use the lighter model (Sonnet, Highlight Studio's "Model for scripted games" setting).
+
+**A normal run follows the run card `cards\Valorant.md`**: `prep.py` runs the detector, the first
+pass and every check image (Flow steps 1, 3, 5 and 6) in one call. This playbook is the full
+reference for anything unusual. When you change a rule here, change the card too.
+
 5v5 tactical shooter. A session has several **matches** (competitive: first to 13
 rounds). Each round, the user either survives or dies and then **spectates a teammate**
 until the round ends. Built from "Valorant 2026.08.01 - 16.15.54.03" (Ascent, Sunset,
@@ -37,7 +43,7 @@ detector's kill list decides every clip, so they never change the result.
 2. **Check the detections:** view `<work>\killfeed\killfeed_NN.jpg`. Each is 24 kill feed
    strips, labelled with the time and K (kill) or D (death). Confirm each strip shows a
    gold-outlined "Me" on the right side. Report any false detection (and set `"skip": true`
-   on that clip in step 5, with the reason in `why`).
+   on that clip in step 7, with the reason in `why`).
 3. **Plan, first pass** (no names yet):
    ```
    python valorant_plan.py "<src>" "<work>\kills.json" "<work>\plan.json"
@@ -58,34 +64,75 @@ detector's kill list decides every clip, so they never change the result.
    match. If they don't, find the missing kills with `--every 1` sheets around deaths and
    fights, and report the difference. (Tested: exact match on 3 matches of 08.01 and
    match 1 of 06.20.)
-5. **Plan, final pass** with the names, e.g.:
+5. **Taps** (kills with only 1-3 bullets score higher):
    ```
-   python valorant_plan.py "<src>" "<work>\kills.json" "<work>\plan.json" --match "1=Breeze/Viper" --match "2=Sunset/Reyna"
+   python tap_check.py "<src>" "<work>\plan.json" "<work>\taps"
+   ```
+   It checks every single-kill clip (add `--all` to check the kills in multi-kill clips
+   too, when there are only a few) and writes `tap_<kill time>.jpg`: the ammo counter 10
+   times a second around the kill, each tile labelled with its time. Count how far the
+   magazine drops from the first shot of that fight up to the kill time (e.g. 25 -> 24 = 1
+   bullet, 25 -> 22 = 3). Shots after the kill time don't count (they may be at the next
+   enemy). A reload resets the counter: add the bullets on both sides of it. 1-3 bullets is
+   a tap; 4+ is a spray. If the counter is hidden or unclear, it's not a tap. Pass each
+   confirmed tap to the final pass as `--tap <kill time>=<bullets>`.
+6. **Defuses** (a ninja defuse or a clutch defuse is a highlight too): the first pass lists
+   "possible defuse(s)": won rounds you were alive for where no kill of yours ended the round.
+   ```
+   python defuse_check.py "<src>" "<work>\plan.json" "<work>\defuse"
+   ```
+   Each row of `defuse_NN.jpg` is one round (R<index>, match, round, "after kills" or "no
+   kills" / "kills long before"): the middle of the screen once a second up to the round-win banner. The user
+   defused if the view looks down at the spike with the user's hand on it and a defuse progress bar, in
+   their own view (not spectating). Most rows show nothing of the kind: a teammate won the
+   round, or the round ended on time/explosion. Pass each confirmed one as `--defuse <R>`.
+   After kills, the clip runs on through the defuse to the banner; without kills in that
+   round it becomes a "Ninja Defuse" clip. If you can tell the user was alone against enemies
+   still alive (a CLUTCH banner, the enemy portraits), retitle it "Clutch Defuse".
+7. **Plan, final pass** with the names, e.g.:
+   ```
+   python valorant_plan.py "<src>" "<work>\kills.json" "<work>\plan.json" --match "1=Breeze/Viper" --match "2=Sunset/Reyna" --tap 1753.44=1 --defuse 12
    ```
    Read the printed clip list. Edit `plan.json` only where it needs judgement: a better
    title or hook (only claim what's in the clip), a `"skip": true` with a reason, a
    CLUTCH you confirmed is the user's (see below).
-6. **Render and verify**: PROCEDURE step 8 (`render_clip.py "<work>\plan.json" --check-dir
-   "<work>\checks"`) and step 9 (view the check images). Clips that end on a death must
-   end on the user's own death camera (red tint, own body), never on a teammate's view.
+8. **Render and verify**: PROCEDURE step 8 (`render_clip.py "<work>\plan.json" --check-dir
+   "<work>\checks"`) and step 9 (view the check images). Clips that end on a death must end
+   just BEFORE it (except trades, below) (the user does not want to see their death): the last check frame shows
+   the user alive, with no death camera, grey screen or spectating. If one shows the death, set
+   that clip's last segment `end` a little earlier in plan.json and render it again.
+   Exception: a trade (the death within 1.5 s of the last kill) shows the death on purpose
+   and ends 1 s (+ one keyframe) after it, so the death animation is not cut off.
 
 ## How the planner cuts (valorant_plan.py)
 - One clip per life with kills. Kills more than 10 s apart become separate segments
   (hard cuts), waiting dropped. A clip never starts before the round goes live.
-- Start 4 s before the first kill (5.5 s for a single-kill clip, so it reaches about 8 s),
+- Start 6 s before the first kill (the merger's cold/riser intro uses up to 6 s),
   3 s before later segments. Segments are at least 4 s.
-- End 2 s after the last kill. If the user dies within 5 s of it, end just after the
-  detected death (spectating follows about 1 s after a death). If a round-end banner
+- **After each kill group, keep `kill_tail_seconds` (settings.json, 4 s) before cutting away**,
+  also before the jump to the next kills. If the user dies within 5 s of it, end **just before
+  the death** (detected death time minus one keyframe interval minus 0.2 s, but not before the
+  kill), so the death is never shown. Exception, a trade: if the death comes within 1.5 s of the
+  last kill, the clip shows it and ends 1 s after the detected death plus one keyframe
+  interval (the detected time can be a keyframe early), so the death animation plays out. If a round-end banner
   appears within 5 s while the user is alive, the user's kill ended the round, so it was
-  won: end 1.5 s after the banner.
+  won: end 1.5 s after the banner or `kill_tail_seconds` after the kill, whichever is later.
 - 3+ kills: the last 2.5 s get `"layout": "blur"`, so a vertical Short shows the whole
   kill feed.
 - A kill after the user's death in the same round (utility) is skipped, because the view
   is spectating: it is listed as a skipped kill. Report it.
 - Scores: hook / action / payoff from the kill count and outcome, calibrated to earlier
   hand scores: single kill 47, single kill then death 40, round-winning kill 60, double
-  63 (57 if the user dies), triple 73 (77 if it wins the round), more for 4K / ACE.
+  63 (57 if the user dies), triple 73 (77 if it wins the round), more for 4K / ACE
+  (these are at a steady pace).
+  Multi-kills also score by pace (average gap between kills): instant (<= 1.5 s) +7-10,
+  quick (<= 3.5 s) +3-4, steady (<= 8 s) as above, spread out -3. A 1 s double is 73.
   Adjust by hand only for something the script can't see (low HP, a crazy flick).
+- **Taps** (`--tap`, a kill with only 1-3 bullets, checked in step 5): a single kill gets
+  +3 action for a one-tap, +2 for a 2-3 bullet burst (one-tap 57, burst 53, round-winning
+  one-tap 70); a multi-kill gets +1 action per tap. Titles say "One Tap" / "Burst Kill".
+- **Defuses** (`--defuse`, step 6): a kill clip that ends with the user's defuse gets payoff 9
+  (single kill + defuse 63, double + defuse 70); a ninja defuse with no kills is 63.
 
 ## Recognising the phases (for the sheets you do look at)
 

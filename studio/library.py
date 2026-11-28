@@ -8,7 +8,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from pathlib import Path
 
-from common import DATA, FFMPEG, FFPROBE, HIGHLIGHTS_ROOT, ledger, merged_root, run
+from common import DATA, FFMPEG, FFPROBE, HIGHLIGHTS_ROOT, ledger, merged_root, run  # noqa: F401
 
 VIDEO_EXTS = {".mp4", ".mkv", ".mov"}
 _probe_lock = threading.Lock()
@@ -156,6 +156,277 @@ def parse_txt(path):
     return out
 
 
+_FAV_FILE = DATA / "favorites.json"
+_fav_lock = threading.Lock()
+
+
+def favorites():
+    """Lower-cased paths of the shorts the user starred."""
+    try:
+        return set(json.loads(_FAV_FILE.read_text(encoding="utf-8")))
+    except (OSError, ValueError, TypeError):
+        return set()
+
+
+def set_favorite(paths, on):
+    """Star or unstar shorts. Entries for files that no longer exist are dropped."""
+    with _fav_lock:
+        fav = favorites()
+        for p in paths:
+            (fav.add if on else fav.discard)(str(Path(p)).lower())
+        fav = {p for p in fav if Path(p).exists()}
+        tmp = _FAV_FILE.with_suffix(".tmp")
+        tmp.write_text(json.dumps(sorted(fav), indent=1), encoding="utf-8")
+        os.replace(tmp, _FAV_FILE)
+    return sorted(fav)
+
+
+_USAGE_FILE = DATA / "usage.json"
+_usage_lock = threading.Lock()
+
+
+FORMATS = ("short", "long")   # 9:16 YouTube Shorts and 16:9 videos keep separate usage
+
+
+def _video_fmt(f):
+    """short (9:16) or long (16:9) for a merged video on disk, else None."""
+    try:
+        info = probe(f)
+    except Exception:  # missing or unreadable file
+        return None
+    if not info.get("w") or not info.get("h"):
+        return None
+    return "short" if info["h"] > info["w"] else "long"
+
+
+def _merged_sidecars():
+    """{merged video path: (format, [clip paths])} from the .json next to each merged video."""
+    root = merged_root()
+    out = {}
+    if root.exists():
+        for f in root.glob("*.mp4"):
+            try:
+                side = json.loads(f.with_suffix(".json").read_text(encoding="utf-8"))
+                out[str(f)] = (_video_fmt(f), [c.get("file") for c in side.get("clips", []) if c.get("file")])
+            except (OSError, ValueError, AttributeError):
+                pass
+    return out
+
+
+def _load_usage():
+    try:
+        u = json.loads(_USAGE_FILE.read_text(encoding="utf-8"))
+        if isinstance(u, dict) and isinstance(u.get("clips"), dict):
+            return u
+    except (OSError, ValueError):
+        pass
+    return {"clips": {}}
+
+
+def _write_usage(u):
+    tmp = _USAGE_FILE.with_suffix(".tmp")
+    tmp.write_text(json.dumps(u, indent=1, ensure_ascii=False), encoding="utf-8")
+    os.replace(tmp, _USAGE_FILE)
+
+
+_VER = re.compile(r"(\s+v\d+)+$", re.I)
+
+
+def _fill_formats(u):
+    """Entries written before formats were tracked: read the format from the merged video, or,
+    when it was deleted, from another version of it ("Name" / "Name v2" share their format).
+    Returns True when something was filled in."""
+    entries = [e for lst in u["clips"].values() for e in lst]
+    known = {}
+    for e in entries:
+        out = e.get("out", "")
+        if e.get("fmt") in FORMATS:
+            known[out.lower()] = e["fmt"]
+        elif out and Path(out).exists():
+            f = _video_fmt(out)
+            if f:
+                known[out.lower()] = f
+    by_base = {}
+    for out, f in known.items():
+        by_base.setdefault(_VER.sub("", Path(out).stem).lower(), f)
+    changed = False
+    for e in entries:
+        if e.get("fmt") in FORMATS:
+            continue
+        out = e.get("out", "")
+        f = known.get(out.lower()) or by_base.get(_VER.sub("", Path(out).stem).lower())
+        if f:
+            e["fmt"] = f
+            changed = True
+    return changed
+
+
+def record_usage(clips, out, fmt=None, music=None):
+    """Remember that these shorts (and this music track) went into the merged video `out`
+    (format short = 9:16 or long = 16:9). Kept even when the merged video is deleted later,
+    so auto-fill keeps preferring shorts not used yet in that format."""
+    fmt = fmt if fmt in FORMATS else _video_fmt(out)
+    with _usage_lock:
+        u = _load_usage()
+        at = datetime.now().isoformat(timespec="minutes")
+        for c in clips:
+            lst = u["clips"].setdefault(str(Path(c)).lower(), [])
+            if not any(e.get("out", "").lower() == str(out).lower() for e in lst):
+                lst.append({"out": str(out), "at": at, "fmt": fmt})
+        if music:
+            lst = u.setdefault("music", {}).setdefault(str(Path(music)).lower(), [])
+            if not any(e.get("out", "").lower() == str(out).lower() for e in lst):
+                lst.append({"out": str(out), "at": at, "fmt": fmt})
+        _write_usage(u)
+
+
+def _music_from_logs():
+    """{merged video path (lower): music file name} from the merge job logs."""
+    found = {}
+    for log in sorted((DATA / "logs").glob("*-merge.log")):
+        try:
+            text = log.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        m = re.search(r"^\s*music: (.+?)\s{2,}[\d.]+ BPM", text, re.M)
+        o = re.search(r"^merged \d+ clips -> (.+?)\s+planned", text, re.M)
+        if m and o:
+            found[o.group(1).strip().lower()] = m.group(1).strip()
+    return found
+
+
+def music_usage(music_dir):
+    """{lower-cased track path: {"short": n, "long": n}}: how many different 9:16 and 16:9
+    videos used the track. Re-renders of one video ("Name", "Name v2") count once. Sources:
+    the usage history, plus the sidecars of merged videos still on disk."""
+    with _usage_lock:
+        u = _load_usage()
+        if not u.get("music_seeded"):
+            # first run: merges recorded before music was tracked get their track from the
+            # merged video's sidecar or, when the video is gone, from its merge log
+            outs = {}
+            for lst in u["clips"].values():
+                for e in lst:
+                    if e.get("out"):
+                        outs.setdefault(e["out"].lower(), e)
+            logs = _music_from_logs()
+            for key, e in outs.items():
+                track = None
+                try:
+                    side = json.loads(Path(e["out"]).with_suffix(".json").read_text(encoding="utf-8"))
+                    track = side.get("music")
+                except (OSError, ValueError, AttributeError):
+                    if logs.get(key):
+                        track = str(Path(music_dir) / logs[key])
+                if track:
+                    lst = u.setdefault("music", {}).setdefault(str(Path(track)).lower(), [])
+                    if not any(x.get("out", "").lower() == key for x in lst):
+                        lst.append({"out": e["out"], "at": e.get("at"), "fmt": e.get("fmt")})
+            u["music_seeded"] = True
+            _write_usage(u)
+    outs = {}   # track -> {out: fmt}
+    for k, lst in (u.get("music") or {}).items():
+        for e in lst:
+            outs.setdefault(k, {})[e.get("out", "").lower()] = e.get("fmt")
+    root = merged_root()
+    if root.exists():
+        for f in root.glob("*.mp4"):
+            try:
+                side = json.loads(f.with_suffix(".json").read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                continue
+            if isinstance(side, dict) and side.get("music"):
+                outs.setdefault(str(Path(side["music"])).lower(), {}).setdefault(str(f).lower(), _video_fmt(f))
+    res = {}
+    for k, m in outs.items():
+        videos = {}
+        for out, f in m.items():
+            videos.setdefault((_VER.sub("", Path(out).stem).lower(), f), True)
+        res[k] = {f: sum(1 for (_, v) in videos if v == f or v not in FORMATS) for f in FORMATS}
+    return res
+
+
+def usage_by_format():
+    """{lower-cased short path: {"short": n, "long": n}}: how many 9:16 and 16:9 merged videos
+    each short went into (usage history plus merged videos still on disk). A merge whose
+    format can't be told counts for both."""
+    with _usage_lock:
+        u = _load_usage()
+        changed = False
+        if not u.get("seeded"):  # first run: take in the merges already on disk
+            for out, (fmt, clips) in _merged_sidecars().items():
+                for c in clips:
+                    lst = u["clips"].setdefault(str(Path(c)).lower(), [])
+                    if not any(e.get("out", "").lower() == out.lower() for e in lst):
+                        lst.append({"out": out, "at": None, "fmt": fmt})
+            u["seeded"] = changed = True
+        if any(e.get("fmt") not in FORMATS for lst in u["clips"].values() for e in lst):
+            changed = _fill_formats(u) or changed
+        if changed:
+            _write_usage(u)
+    outs = {}   # path -> {out: fmt}
+    for k, lst in u["clips"].items():
+        for e in lst:
+            outs.setdefault(k, {})[e.get("out", "").lower()] = e.get("fmt")
+    for out, (fmt, clips) in _merged_sidecars().items():
+        for c in clips:
+            outs.setdefault(str(Path(c)).lower(), {}).setdefault(out.lower(), fmt)
+    res = {}
+    for k, m in outs.items():
+        res[k] = {f: sum(1 for v in m.values() if v == f or v not in FORMATS) for f in FORMATS}
+        res[k]["any"] = len(m)
+    return res
+
+
+def usage_counts(fmt=None):
+    """{lower-cased short path: merged videos it went into}, for one format or (None) both."""
+    key = fmt if fmt in FORMATS else "any"
+    return {k: v[key] for k, v in usage_by_format().items() if v[key]}
+
+
+_score_lock = threading.Lock()
+PARTS = ("hook", "action", "payoff")
+
+
+def set_score(path, parts=None):
+    """Your own score for a short: hook / action / payoff (0-10 each) in its clips.json, so
+    auto-fill, the merge order and the cards all use it. The pipeline's score is kept as
+    score_auto. parts=None puts the pipeline's score back."""
+    f = Path(path)
+    mj = f.parent / "clips.json"
+    with _score_lock:
+        try:
+            data = json.loads(mj.read_text(encoding="utf-8-sig"))
+        except (OSError, ValueError):
+            raise ValueError("This short has no clips.json, so it has no score to change.")
+        entry = next((c for c in data.get("clips", []) if str(c.get("file", "")).lower() == f.name.lower()), None)
+        if entry is None:
+            raise ValueError("This short isn't listed in its clips.json.")
+        if parts is None:
+            if "score_auto" in entry:
+                entry["score"] = entry.pop("score_auto")
+                auto_parts = entry.pop("score_parts_auto", None)
+                if auto_parts:
+                    entry["score_parts"] = auto_parts
+                else:
+                    entry.pop("score_parts", None)
+                entry.pop("score_by", None)
+        else:
+            p = {k: max(0, min(10, int(round(float(parts.get(k, 0)))))) for k in PARTS}
+            if "score_auto" not in entry:
+                entry["score_auto"] = entry.get("score")
+                if entry.get("score_parts"):
+                    entry["score_parts_auto"] = entry["score_parts"]
+            entry["score_parts"] = p
+            entry["score"] = round(sum(p.values()) * 10 / 3)
+            entry["score_by"] = "you"
+        tmp = mj.with_suffix(".tmp")
+        tmp.write_text(json.dumps(data, indent=1, ensure_ascii=False), encoding="utf-8")
+        os.replace(tmp, mj)
+    return {"score": entry.get("score"), "parts": entry.get("score_parts"), "score_auto": entry.get("score_auto"),
+            "edited": "score_auto" in entry}
+
+
 def _clip_sets():
     """Every folder under E:\\Highlights that holds .mp4 shorts."""
     if not HIGHLIGHTS_ROOT.exists():
@@ -173,6 +444,7 @@ def scan_shorts():
         if e.get("clips_dir"):
             by_dir[str(Path(e["clips_dir"])).lower()] = e
     sets = []
+    fav = favorites()
     all_sets = _clip_sets()
     with ThreadPoolExecutor(8) as ex:  # warm the probe cache in parallel
         list(ex.map(probe, [f for _, files in all_sets for f in files]))
@@ -205,11 +477,12 @@ def scan_shorts():
             clips.append({
                 "id": file_id(f), "path": str(f), "file": f.name, "n": int(num.group(1)) if num else None,
                 "name": num.group(2) if num else f.stem, "title": title, "score": score,
+                "score_edited": "score_auto" in m, "score_auto": m.get("score_auto"),
                 "parts": m.get("score_parts"), "hook": m.get("hook") or txt.get("hook idea") or "",
                 "story": m.get("story") or txt.get("story") or m.get("why") or "",
                 "desc": yt.get("description") or txt.get("description") or "", "tags": tags,
                 "len": m.get("length") or info["dur"], "type": m.get("type"),
-                "size": f.stat().st_size,
+                "size": f.stat().st_size, "fav": str(f).lower() in fav,
             })
         sets.append({"id": file_id(folder), "path": str(folder), "game": game, "label": label,
                      "processed_at": data.get("processed_at"), "source": data.get("source") or (e or {}).get("path"),
@@ -225,9 +498,20 @@ def _thumb_info(f):
     if not meta:
         return None
     p = thumbs.paths(f)
-    meta.update(path=str(p["use"]), clean_img=str(p["clean"]), mirror_img=str(p["mirror"]),
-                v=int(p["use"].stat().st_mtime), work=str(p["work"]))
+    meta.update(path=str(p["use"]), v=int(p["use"].stat().st_mtime), work=str(p["work"]))
     return meta
+
+
+def _game_of(clips):
+    """The game most of a merged video's shorts come from (E:\\Highlights\\<game>\\...)."""
+    count = {}
+    for c in clips:
+        try:
+            g = Path(c).relative_to(HIGHLIGHTS_ROOT).parts[0]
+        except (ValueError, IndexError, TypeError):
+            continue
+        count[g] = count.get(g, 0) + 1
+    return max(count, key=count.get) if count else None
 
 
 def scan_merged():
@@ -260,6 +544,8 @@ def scan_merged():
             "fmt": "short" if info["h"] > info["w"] else "long",
             "music": side.get("music"), "style": side.get("style"), "bpm": side.get("bpm"),
             "clips": [c.get("file") for c in side.get("clips", [])],
+            "scores": [c.get("score") for c in side.get("clips", [])],   # at merge time (UI prefers current)
+            "game": _game_of([c.get("file") for c in side.get("clips", [])]),
             "thumb": _thumb_info(f),
         })
     save_probe_cache()
@@ -289,10 +575,73 @@ def playbooks():
     return out
 
 
-def disk_usage():
+def recording_rate():
+    """How fast the current recording settings fill the disk, measured from the newest finished
+    recordings: bytes per second (video + Adrenalin's .m4a mic file), with the resolution and
+    frame rate of the newest one. Older recordings made at other settings are left out."""
+    from common import RECORDINGS_ROOT
+    import time as _t
+    now = _t.time()
+    files = []
+    if RECORDINGS_ROOT.exists():
+        for p in RECORDINGS_ROOT.rglob("*"):
+            if p.suffix.lower() in VIDEO_EXTS:
+                try:
+                    st = p.stat()
+                except OSError:
+                    continue
+                if now - st.st_mtime > 90 and st.st_size > 200e6:   # skip a live or tiny recording
+                    files.append((st.st_mtime, p, st.st_size))
+    files.sort(key=lambda x: -x[0])
+    used, setting = [], None
+    for mt, p, sz in files[:12]:
+        info = probe(p)
+        if not info["dur"] or not info["h"]:
+            continue
+        key = (info["w"], info["h"], info["fps"])
+        if setting is None:
+            setting = key
+        if key != setting:
+            continue
+        side = p.with_suffix(".m4a")
+        extra = side.stat().st_size if side.exists() else 0
+        used.append((sz + extra, info["dur"]))
+        if len(used) >= 6:
+            break
+    save_probe_cache()
+    if not used:
+        return None
+    rates = [b / d for b, d in used]
+    return {"bps": sum(b for b, _ in used) / sum(d for _, d in used), "low": min(rates), "high": max(rates),
+            "w": setting[0], "h": setting[1], "fps": setting[2], "files": len(used)}
+
+
+_rate_cache = {"at": 0, "val": None}
+
+
+def disk_usage(rescan=True):
+    """Free space on the recordings drive, and roughly how many hours of recording fit in it
+    at the current settings. The recording rate is re-measured only when rescan is set (the
+    app asks on open, after a job and after a recording); otherwise the last rate is reused."""
     import shutil
+    import time as _t
+    from common import RECORDINGS_ROOT
+    root = RECORDINGS_ROOT if RECORDINGS_ROOT.exists() else HIGHLIGHTS_ROOT
     try:
-        u = shutil.disk_usage(str(HIGHLIGHTS_ROOT.anchor or "E:\\"))
-        return {"drive": HIGHLIGHTS_ROOT.drive or "E:", "free": u.free, "total": u.total}
+        u = shutil.disk_usage(str(root.anchor or "E:\\"))
+        out = {"drive": root.drive or "E:", "free": u.free, "total": u.total}
     except OSError:
         return {"drive": "E:", "free": 0, "total": 0}
+    out["at"] = _t.time()
+    if rescan or not _rate_cache["at"]:
+        try:
+            _rate_cache["val"] = recording_rate()
+        except Exception:  # measuring is a nice-to-have; never break the disk readout
+            _rate_cache["val"] = None
+        _rate_cache["at"] = _t.time()
+    r = _rate_cache["val"]
+    if r:
+        keep = 2e9   # leave a little room: Windows and the app need some free space
+        out["rec"] = {**r, "secs": max(0.0, (u.free - keep) / r["bps"]),
+                      "secs_low": max(0.0, (u.free - keep) / r["high"]), "secs_high": max(0.0, (u.free - keep) / r["low"])}
+    return out

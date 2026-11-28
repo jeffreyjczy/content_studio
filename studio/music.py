@@ -5,6 +5,7 @@ disallows /api/download/ for automated clients, so the app never requests it. Th
 reads public pages (search, track page for the credit text) and plays the preview stream."""
 import html
 import json
+import math
 import os
 import re
 import shutil
@@ -17,7 +18,7 @@ from datetime import datetime
 from pathlib import Path
 
 import library
-from common import downloads_dir, ledger, music_root, SETTINGS
+from common import DATA, downloads_dir, ledger, music_root, SETTINGS
 
 AUDIO_EXTS = {".mp3", ".m4a", ".aac", ".wav", ".flac", ".ogg", ".opus"}
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) HighlightStudio/1.0"
@@ -80,11 +81,19 @@ def list_tracks():
                                               "added": datetime.now().isoformat(timespec="minutes")}
                 changed = True
             info = library.probe(f)
+            try:
+                mtime = f.stat().st_mtime
+            except OSError:
+                mtime = 0
             out.append({"id": library.file_id(f), "path": str(f), "file": f.name, "len": info["dur"],
-                        "credit_state": credit_state(m), **m})
+                        "credit_state": credit_state(m), **m, "_mtime": mtime})
         if changed:
             _save_meta(meta)
     library.save_probe_cache()
+    # newest download first: the time it was added to the library, then the file's own time
+    out.sort(key=lambda t: (t.get("added") or "", t["_mtime"]), reverse=True)
+    for t in out:
+        del t["_mtime"]
     return out
 
 
@@ -159,7 +168,38 @@ def _txt(s):
     return html.unescape(re.sub(r"<[^>]+>", "", s or "")).strip()
 
 
+_NCS_LINK = re.compile(r"^\s*(?:https?://)?(?:www\.)?ncs\.io/(?!artist/|playlist/|free-music|music-search)"
+                       r"([A-Za-z0-9_\-]+)/?(?:[?#].*)?\s*$", re.I)
+
+
+def ncs_slug_of(text):
+    """'https://ncs.io/cc_omg' (or 'ncs.io/cc_omg') -> 'cc_omg'; anything else -> None."""
+    m = _NCS_LINK.match(text or "")
+    return m.group(1) if m else None
+
+
+def ncs_item(slug):
+    """One track as a search-result card, read from its page's schema.org data."""
+    info = ncs_track(slug)
+    rec = info.get("record") or {}
+    artists = [a.get("name", "") for a in (rec.get("byArtist") or []) if isinstance(a, dict)]
+    if not artists and " - " in info.get("page_title", ""):
+        artists = [info["page_title"].split(" - ", 1)[0].strip()]
+    title = rec.get("name") or ""
+    if not title:
+        m = re.match(r"Song:\s*.+?\s+-\s+(.+?)\s*\[", info.get("credit", ""))
+        title = m.group(1) if m else slug
+    kw = [k.strip() for k in (rec.get("keywords") or "").split(",") if k.strip()]
+    bpm = re.search(r"(\d{2,3})\s*BPM", rec.get("description") or "")
+    return {"slug": slug, "title": title, "artists": artists, "artist": ", ".join(artists),
+            "genre": rec.get("genre") or "", "mood": kw[0] if kw else "", "moods": kw,
+            "bpm": int(bpm.group(1)) if bpm else None, "energy": "", "len": "", "cover": rec.get("image") or ""}
+
+
 def ncs_search(q=""):
+    slug = ncs_slug_of(q)
+    if slug:
+        return [ncs_item(slug)]
     url = "https://ncs.io/music-search?" + urllib.parse.urlencode({"q": q or ""})
     page = _get(url)
     rows = re.findall(r'<div class="lrow" data-sid="[^"]+".*?(?=<div class="lrow" data-sid=|</main>|$)', page, re.S)
@@ -204,14 +244,289 @@ def ncs_track(slug):
     if preview and not preview.startswith("http"):
         preview = "https://" + preview
     title = re.search(r"<title>(.*?)</title>", page, re.S)
+    record = {}
+    for block in re.findall(r'<script type="application/ld\+json"[^>]*>(.*?)</script>', page, re.S):
+        try:
+            data = json.loads(block)
+        except ValueError:
+            continue
+        for node in (data.get("@graph") or [data]) if isinstance(data, dict) else []:
+            if isinstance(node, dict) and node.get("@type") == "MusicRecording":
+                record = node
+                break
+        if record:
+            break
+    if not preview:
+        preview = ((record.get("audio") or {}).get("contentUrl") or "") if isinstance(record.get("audio"), dict) else ""
     res = {"slug": slug, "credit": credit, "preview": preview, "url": f"https://ncs.io/{slug}",
-           "page_title": _txt(title.group(1)) if title else ""}
+           "page_title": _txt(title.group(1)) if title else "", "record": record}
     _ncs_cache[slug] = res
     return res
 
 
+# ---------------------------------------------------------------- like my library
+# ncs.io pages carry structured track data (genre, all moods, BPM, energy, vocals), and every
+# track page has NCS's own "More like this" shelf. Suggestions = those shelves for the tracks in
+# your library (tracks you merged with more often count more), ranked by how close each one is
+# to your library's genres, moods, BPM and energy. Only public pages are read, never downloads.
+_PUSH = re.compile(r'self\.__next_f\.push\(\[1,"((?:[^"\\]|\\.)*)"\]\)')
+PAGE_CACHE = DATA / "ncs_pages.json"
+PAGE_TTL = 7 * 24 * 3600            # a track's "More like this" shelf is refreshed after a week
+_page_lock = threading.Lock()
+
+
+def _flight_tracks(page):
+    """Track objects from a page's embedded data, as cards (deduped by slug)."""
+    try:
+        txt = "".join(json.loads('"' + c + '"') for c in _PUSH.findall(page))
+    except ValueError:
+        return []
+    out, seen, dec = [], set(), json.JSONDecoder()
+    for m in re.finditer(r'\{"id":', txt):
+        try:
+            o, _ = dec.raw_decode(txt, m.start())
+        except ValueError:
+            continue
+        if not (isinstance(o, dict) and o.get("title") and "genre" in o and isinstance(o.get("moods"), list)):
+            continue                     # repeats of a track are references ("$79"), not objects
+        card = _card(o)
+        if card["slug"] and card["slug"] not in seen:
+            seen.add(card["slug"])
+            out.append(card)
+    return out
+
+
+def _card(o):
+    slug = (o.get("path") or o.get("slug") or "").strip("/").lower()
+    artists = [a.get("name", "") for a in (o.get("artistLinks") or []) if isinstance(a, dict)] \
+        or [x.strip() for x in (o.get("artist") or "").split(",") if x.strip()]
+    ln = o.get("len")
+    moods = [m for m in o.get("moods") or [] if isinstance(m, str)]
+    return {"slug": slug, "title": o.get("title") or slug, "artists": artists, "artist": ", ".join(artists),
+            "genre": o.get("genre") or "", "mood": moods[0] if moods else (o.get("mood") or ""), "moods": moods,
+            "bpm": o.get("bpm"), "bpm_alt": o.get("bpmAlt"), "energy": o.get("energy") or "",
+            "vocals": o.get("vocals") or "", "len": f"{ln // 60}:{ln % 60:02d}" if isinstance(ln, int) else "",
+            "cover": o.get("art") or ""}
+
+
+def _load_pages():
+    try:
+        return json.loads(PAGE_CACHE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def ncs_page(slug, cache):
+    """A track's own tags and its "More like this" shelf, from its page (cached for PAGE_TTL)."""
+    hit = cache.get(slug)
+    if hit and time.time() - hit.get("at", 0) < PAGE_TTL:
+        return hit
+    if not re.fullmatch(r"[A-Za-z0-9_\-]+", slug):
+        return None
+    page = _get(f"https://ncs.io/{slug}")
+    rec = {}
+    for block in re.findall(r'<script type="application/ld\+json"[^>]*>(.*?)</script>', page, re.S):
+        try:
+            data = json.loads(block)
+        except ValueError:
+            continue
+        rec = next((n for n in ((data.get("@graph") or [data]) if isinstance(data, dict) else [])
+                    if isinstance(n, dict) and n.get("@type") == "MusicRecording"), {})
+        if rec:
+            break
+    bpm = re.search(r"(\d{2,3})\s*BPM", rec.get("description") or "")
+    like = [c for c in _flight_tracks(page) if c["slug"] != slug.lower()]
+    res = {"at": time.time(), "genre": rec.get("genre") or "",
+           "moods": [k.strip() for k in (rec.get("keywords") or "").split(",") if k.strip()],
+           "bpm": int(bpm.group(1)) if bpm else None, "like": like}
+    cache[slug] = res
+    return res
+
+
+def _slug_of_track(t):
+    return ncs_slug_of(t.get("source_url") or "") if (t.get("source") or "") == "NCS" else None
+
+
+def _bpm_close(b, refs):
+    """0..1: how close a BPM is to the nearest library BPM, counting half and double time."""
+    if not b or not refs:
+        return 0.5
+    d = min(abs(b * f - r) for r in refs for f in (0.5, 1.0, 2.0))
+    return math.exp(-(d / 10.0) ** 2)
+
+
+def taste(tracks):
+    """Profile of the library (weighted by use) plus suggestions. tracks = list_tracks() rows with
+    a "used" count each. Returns {profile, items}."""
+    from concurrent.futures import ThreadPoolExecutor
+    mine = [(t, _slug_of_track(t)) for t in tracks]
+    mine = [(t, s.lower()) for t, s in mine if s]
+    if not mine:
+        return {"profile": None, "items": []}
+    with _page_lock:
+        cache = _load_pages()
+    fresh = {}
+
+    def fetch(slug):
+        try:
+            return slug, ncs_page(slug, dict(cache))
+        except Exception:  # one unreachable page only drops that track
+            return slug, cache.get(slug)
+    with ThreadPoolExecutor(4) as ex:
+        for slug, res in ex.map(fetch, [s for _, s in mine]):
+            if res:
+                fresh[slug] = res
+    with _page_lock:
+        cache = _load_pages()
+        cache.update(fresh)
+        PAGE_CACHE.parent.mkdir(parents=True, exist_ok=True)
+        PAGE_CACHE.write_text(json.dumps(cache, ensure_ascii=False), encoding="utf-8")
+
+    genres, moods, energy, bpms, total = {}, {}, {}, [], 0.0
+    votes, why = {}, {}
+    have = {s for _, s in mine}
+    have_titles = {re.sub(r"[^a-z0-9]", "", (t.get("title") or "").lower()) for t in tracks}
+    cards = {}
+    for t, slug in mine:
+        pg = fresh.get(slug)
+        if not pg:
+            continue
+        w = 1.0 + 0.5 * min(3.0, float(t.get("used") or 0))     # used tracks count more, but not overwhelmingly
+        total += w
+        if pg["genre"]:
+            genres[pg["genre"]] = genres.get(pg["genre"], 0) + w
+        for m in pg["moods"]:
+            moods[m] = moods.get(m, 0) + w
+        if pg["bpm"]:
+            bpms.append(pg["bpm"])
+        for c in pg["like"]:
+            if c["slug"] in have or re.sub(r"[^a-z0-9]", "", c["title"].lower()) in have_titles:
+                continue
+            cards.setdefault(c["slug"], c)
+            votes[c["slug"]] = votes.get(c["slug"], 0) + w
+            why.setdefault(c["slug"], []).append(t.get("title") or t["file"])
+            if c["energy"]:
+                energy[c["energy"]] = energy.get(c["energy"], 0) + w
+    if not total:
+        return {"profile": None, "items": []}
+    prof = {"genres": genres, "moods": moods, "energy": energy, "bpms": bpms, "total": total, "tracks": len(fresh)}
+    top_v = max(votes.values()) if votes else 1.0
+    items = []
+    for slug, c in cards.items():
+        c = dict(c, **score(c, prof))
+        c["match"] = round(0.65 * c["match"] + 35 * votes[slug] / top_v)
+        c["why"] = "Like " + ", ".join(why[slug][:2]) + (f" +{len(why[slug]) - 2}" if len(why[slug]) > 2 else "")
+        items.append(c)
+    items.sort(key=lambda c: -c["match"])
+    # spread: every extra pick suggested by the same library track ranks a bit lower, so one
+    # track's shelf doesn't fill the page
+    picked, per = [], {}
+    pool = items[:]
+    while pool and len(picked) < 48:
+        best = max(pool, key=lambda c: c["match"] - 6 * per.get(why[c["slug"]][0], 0))
+        pool.remove(best)
+        per[why[best["slug"]][0]] = per.get(why[best["slug"]][0], 0) + 1
+        picked.append(best)
+    return {"profile": profile_summary(prof), "items": picked, "_prof": prof}
+
+
+def score(c, prof):
+    """{match 0-100, reasons}: one track against the library profile."""
+    g = prof["genres"]
+    gs = g.get(c.get("genre"), 0) / max(g.values()) if g else 0.0
+    m = prof["moods"]
+    top = sorted(m.values(), reverse=True)
+    cm = c.get("moods") or ([c["mood"]] if c.get("mood") else [])
+    ms = (sum(m.get(x, 0) for x in cm) / max(1e-9, sum(top[:max(1, len(cm))]))) if m and cm else 0.0
+    bs = _bpm_close(c.get("bpm"), prof["bpms"])
+    e = prof["energy"]
+    es = (e.get(c.get("energy"), 0) / max(e.values())) if e and c.get("energy") else 0.5
+    match = 100 * (0.35 * gs + 0.25 * min(1.0, ms) + 0.25 * bs + 0.15 * es)
+    return {"match": round(match), "match_parts": {"genre": round(gs, 2), "mood": round(min(1.0, ms), 2),
+                                                   "bpm": round(bs, 2), "energy": round(es, 2)}}
+
+
+def profile_summary(prof):
+    top = lambda d, n: [k for k, _ in sorted(d.items(), key=lambda kv: -kv[1])[:n]]
+    b = sorted(prof["bpms"])
+    return {"tracks": prof["tracks"], "genres": top(prof["genres"], 3), "moods": top(prof["moods"], 3),
+            "bpm": [b[0], b[-1]] if b else None}
+
+
+_pl_cache = {}
+PL_TTL = 6 * 3600
+
+
+def _flight_text(page):
+    try:
+        return "".join(json.loads('"' + c + '"') for c in _PUSH.findall(page))
+    except ValueError:
+        return ""
+
+
+def ncs_playlists():
+    """NCS's playlists (ncs.io/playlists): [{slug, title, followers, cover}]."""
+    hit = _pl_cache.get("__all__")
+    if hit and time.time() - hit[0] < PL_TTL:
+        return hit[1]
+    txt = _flight_text(_get("https://ncs.io/playlists"))
+    out, seen = [], set()
+    for m in re.finditer(r'"href":"/playlist/([A-Za-z0-9_\-]+)"', txt):
+        slug = m.group(1)
+        if slug in seen:
+            continue
+        win = txt[m.end():m.end() + 1500]
+        title = re.search(r'\["\$","b",null,\{"children":"((?:[^"\\]|\\.)*)"', win)
+        if not title:
+            continue                     # a plain link, not a playlist card
+        seen.add(slug)
+        cover = re.search(r'"src":"(https://[^"]+)"', win)
+        fol = re.search(r'\["\$","i",null,\{"children":"((?:[^"\\]|\\.)*)"', win)
+        out.append({"slug": slug, "title": json.loads('"' + title.group(1) + '"'),
+                    "followers": json.loads('"' + fol.group(1) + '"') if fol else "",
+                    "cover": cover.group(1) if cover else ""})
+    _pl_cache["__all__"] = (time.time(), out)
+    return out
+
+
+def ncs_playlist(slug):
+    """One playlist's tracks (as cards), its title and how many tracks it has in total
+    (the page lists up to 200)."""
+    if not re.fullmatch(r"[A-Za-z0-9_\-]+", slug or ""):
+        raise ValueError("bad playlist id")
+    hit = _pl_cache.get(slug)
+    if hit and time.time() - hit[0] < PL_TTL:
+        return hit[1]
+    page = _get(f"https://ncs.io/playlist/{slug}")
+    txt = _flight_text(page)
+    tot = re.search(r'"total":(\d+)', txt)
+    t = re.search(r"<title>(.*?)</title>", page, re.S)
+    title = _txt(t.group(1)) if t else slug
+    title = re.sub(r":\s*NCS playlist.*$", "", title).strip()
+    items = _flight_tracks(page)
+    res = {"slug": slug, "title": title, "total": int(tot.group(1)) if tot else len(items), "items": items}
+    _pl_cache[slug] = (time.time(), res)
+    return res
+
+
+def ncs_search_rich(q=""):
+    """ncs_search with the full tags (moods, BPM, energy) from the page's embedded data, when present."""
+    slug = ncs_slug_of(q)
+    if slug:
+        return [ncs_item(slug)]
+    page = _get("https://ncs.io/music-search?" + urllib.parse.urlencode({"q": q or ""}))
+    rich = _flight_tracks(page)
+    return rich or ncs_search(q)
+
+
 # ---------------------------------------------------------------- link check
 def check_link(url):
+    slug = ncs_slug_of(url)
+    if slug:
+        it = ncs_item(slug)
+        return {"title": f"{it['artist']} - {it['title']}".strip(" -"), "channel": "NCS (ncs.io)",
+                "found": {"artist": it["artist"], "track": it["title"], "label": "NCS Release"},
+                "ncs_slug": slug, "ncs_url": f"https://ncs.io/{slug}", "is_ncs": True, "links": [], "excerpt": ""}
     u = urllib.parse.urlparse(url.strip())
     host = (u.netloc or "").lower()
     vid = None
@@ -222,7 +537,7 @@ def check_link(url):
         if not vid and u.path.startswith(("/shorts/", "/live/")):
             vid = u.path.split("/")[2]
     if not vid or not re.fullmatch(r"[A-Za-z0-9_\-]{6,20}", vid):
-        raise ValueError("Paste a YouTube video link (youtube.com/watch?v=… or youtu.be/…).")
+        raise ValueError("Paste a YouTube video link (youtube.com/watch?v=… or youtu.be/…) or an ncs.io track link.")
     page = _get(f"https://www.youtube.com/watch?v={vid}&hl=en")
 
     def jstr(key):

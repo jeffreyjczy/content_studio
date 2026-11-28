@@ -16,6 +16,18 @@ from common import (CLAUDE, DATA, HIGHLIGHTS_ROOT, NO_WINDOW, PIPE, PYTHON, RECO
 from jobs import Jobs
 from media_server import TOKEN
 
+STYLES = ("auto", "punchy", "clean", "hype", "cinematic", "glitch")  # merge_highlights.STYLES
+INTROS = ("none", "auto", "cold", "riser", "tease")                   # merge_highlights.INTROS
+OUTROS = ("none", "auto", "slowfade", "fade")                         # merge_highlights.OUTROS
+
+
+def bookend_args(o):
+    """--intro / --outro for merge_highlights.py and autofill.py (Studio default: auto for both)."""
+    intro = o.get("intro") if o.get("intro") in INTROS else "auto"
+    outro = o.get("outro") if o.get("outro") in OUTROS else "auto"
+    # with auto, openings/endings used in the latest merged videos get less chance
+    return ["--intro", intro, "--outro", outro, "--history", str(merged_root())]
+
 
 def _safe_name(s):
     s = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "", s or "").strip().rstrip(".")
@@ -48,22 +60,33 @@ class Api:
                 "roots": {"recordings": str(RECORDINGS_ROOT), "highlights": str(HIGHLIGHTS_ROOT),
                           "merged": str(merged_root()), "music": str(music_root())}}
 
-    def disk(self):
-        return library.disk_usage()
+    def disk(self, rescan=True):
+        return library.disk_usage(rescan=bool(rescan))
 
     def footage(self):
         return library.scan_footage()
 
     def shorts(self):
         sets = library.scan_shorts()
-        used = {}
-        for m in library.scan_merged():
-            for c in m["clips"]:
-                used[str(c).lower()] = used.get(str(c).lower(), 0) + 1
+        used = library.usage_by_format()  # usage history + merged videos on disk
         for s in sets:
             for c in s["clips"]:
-                c["used"] = used.get(c["path"].lower(), 0)
+                u = used.get(c["path"].lower()) or {}
+                c["used"], c["used_short"], c["used_long"] = u.get("any", 0), u.get("short", 0), u.get("long", 0)
         return sets
+
+    def set_favorite(self, paths, on):
+        paths = [p for p in paths if is_inside(p, [HIGHLIGHTS_ROOT]) and Path(p).suffix.lower() == ".mp4"]
+        return library.set_favorite(paths, bool(on))
+
+    def set_score(self, path, parts):
+        """Change a short's hook / action / payoff (0-10); parts=None restores the pipeline's score."""
+        if not (is_inside(path, [HIGHLIGHTS_ROOT]) and Path(path).suffix.lower() == ".mp4"):
+            return {"ok": False, "error": "Not a short."}
+        try:
+            return {"ok": True, **library.set_score(path, parts)}
+        except (ValueError, OSError) as e:
+            return {"ok": False, "error": str(e)}
 
     def merged(self):
         return library.scan_merged()
@@ -87,7 +110,8 @@ class Api:
     def settings_set(self, patch):
         for k, v in (patch or {}).items():
             if k in ("merged_root", "music_root", "jobs_at_once", "valorant_model", "watch_downloads",
-                     "theme", "last_page", "merge", "window", "rec_hotkey"):
+                     "theme", "last_page", "merge", "window", "rec_hotkey",
+                     "yt_title_fmt", "yt_desc_head", "game_names"):
                 SETTINGS[k] = v
         save_settings(SETTINGS)
         return SETTINGS
@@ -160,9 +184,18 @@ class Api:
         if any(ch in title for ch in "<>"):
             return {"ok": False, "error": "YouTube titles can't contain < or >."}
         tags = [t.strip().lstrip("#") for t in re.split(r"[,\n]", form.get("tags") or "") if t.strip().lstrip("#")]
+        description = form.get("description") or ""
+        # The API can't set YouTube's "Game title"; YouTube guesses it from the text. Titles use
+        # short names (CS2), so give it the full name too, or it may pick an older game (CS:GO).
+        game = self._merged_game(p)
+        if game:
+            if game.lower() not in (t.lower() for t in tags):
+                tags.insert(0, game)
+            if game.lower() not in description.lower():
+                description = description.rstrip() + f"\n\nGame: {game}"
         if len(",".join(tags)) > 500:
             return {"ok": False, "error": "Tags are over YouTube's 500-character limit."}
-        meta = {"title": title, "description": (form.get("description") or "").replace("<", "‹").replace(">", "›"),
+        meta = {"title": title, "description": description.replace("<", "‹").replace(">", "›"),
                 "tags": tags, "privacy": form.get("privacy", "private"), "publish_at": form.get("publish_at") or "",
                 "made_for_kids": bool(form.get("made_for_kids")), "notify": bool(form.get("notify", True))}
         if meta["privacy"] not in ("private", "unlisted", "public"):
@@ -176,6 +209,16 @@ class Api:
         if not st["signed_in"]:
             return {"ok": False, "error": st["error"] or "Not signed in to YouTube. Sign in in Settings → YouTube."}
         return {"ok": True, "id": self._jobs.add_upload(p, meta)}
+
+    @staticmethod
+    def _merged_game(p):
+        """Full game name of a merged video, from the shorts listed in its edit plan."""
+        try:
+            side = json.loads(p.with_suffix(".json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return None
+        game = library._game_of([c.get("file") for c in side.get("clips", [])])
+        return game if game and game != "Other" else None
 
     # ------------------------------------------------------------ jobs
     def jobs(self):
@@ -211,48 +254,56 @@ class Api:
         return found
 
     # ------------------------------------------------------------ thumbnails
-    def thumb_make(self, path):
+    # You pick the frame, style and title; nothing here uses Claude.
+    def _merged_video(self, path):
         p = Path(path)
         if not (is_inside(p, [merged_root()]) and p.exists()):
-            return {"ok": False, "error": "That merged video isn't in the Merged folder."}
+            raise ValueError("That merged video isn't in the Merged folder.")
         if not p.with_suffix(".json").exists():
-            return {"ok": False, "error": "This video has no edit plan (.json), so its clips are unknown."}
-        jid = self._jobs.add_thumb(str(p), p.stem)
-        return {"ok": bool(jid), "error": "" if jid else "A thumbnail for this video is already being made."}
+            raise ValueError("This video has no edit plan (.json), so its clips are unknown.")
+        return p
 
-    def thumb_candidates(self, path):
+    def thumb_prepare(self, path):
+        """Frames to choose from (grabbed on first open, a few seconds) and the saved thumbnail."""
         import thumbs
-        w = thumbs.paths(path)["work"] / "candidates.json"
         try:
-            return json.loads(w.read_text(encoding="utf-8"))["candidates"]
-        except (OSError, ValueError, KeyError):
-            return []
-
-    def thumb_edit(self, path, choice):
-        """Re-render locally (no Claude) with another frame, headline or badge."""
-        import thumbs
-        p = Path(path)
-        if not is_inside(p, [merged_root()]):
-            return {"ok": False, "error": "Not a merged video."}
-        old = thumbs.info(p) or {}
-        choice = choice or {}
-        if set(choice) <= {"title"} and not old.get("old"):  # only the title changed: no re-render
-            thumbs.set_title(p, choice.get("title", ""))
-            return {"ok": True}
-        new = {**{k: old.get(k) for k in ("pick", "layout", "title", "why")}, **choice, "by": "you"}
-        try:
-            thumbs.render(p, new)
+            p = self._merged_video(path)
+            data = thumbs.prepare(p)
         except Exception as e:
             return {"ok": False, "error": str(e)}
-        return {"ok": True}
+        saved = thumbs.info(p)
+        if saved and saved.get("old"):
+            saved = None
+        if not data["candidates"]:
+            return {"ok": False, "error": "No usable frames in the clips."}
+        return {"ok": True, **data, "saved": saved}
 
-    def thumb_layout(self, path, layout):
+    def title_ideas(self, path, fmt=None, seed=0):
+        """Recommended YouTube titles from what the merged video contains (no Claude)."""
+        import titles
+        try:
+            return {"ok": True, "ideas": titles.ideas(self._merged_video(path), fmt, int(seed or 0))}
+        except Exception as e:
+            return {"ok": False, "error": str(e), "ideas": []}
+
+    def thumb_preview(self, path, pick):
+        """Both styles of one frame, rendered into the work folder (about half a second)."""
         import thumbs
         try:
-            thumbs.choose_layout(path, layout)
+            out = thumbs.preview(self._merged_video(path), int(pick))
+            return {"ok": True, **out}
+        except Exception as e:
+            return {"ok": False, "error": str(e)}
+
+    def thumb_save(self, path, pick, layout, title):
+        """Make it the video's thumbnail: shown on the card and sent with the YouTube upload."""
+        import thumbs
+        try:
+            thumbs.save(self._merged_video(path), int(pick), layout, title)
             return {"ok": True}
         except Exception as e:
             return {"ok": False, "error": str(e)}
+
 
     def rerun_info(self, path):
         rec = Path(path)
@@ -351,7 +402,7 @@ class Api:
         if len(clips) < 2:
             raise ValueError("Add at least 2 shorts to the queue.")
         args = [str(out), *clips, "--order", "given", "--format", o.get("fmt", "short"),
-                "--style", o.get("style", "punchy")]
+                "--style", o.get("style") if o.get("style") in STYLES else "auto", *bookend_args(o)]
         if o.get("hq"):
             args.append("--hq")
         # sound mix presets. The music level is set relative to the gameplay's measured
@@ -372,6 +423,10 @@ class Api:
         track = self._pick_music(o.get("music", "any"))
         if track:
             args += ["--music", track]
+            ms = o.get("music_start")
+            # an auto-fill window (the drop) only belongs to the track it was made for
+            if isinstance(ms, (int, float)) and ms >= 0 and o.get("music") not in (None, "any"):
+                args += ["--music-start", f"{float(ms):.3f}"]
         if plan_json:
             args += ["--dry-run", "--plan-json", str(plan_json), "--seed", "7"]
         return args, clips, track
@@ -413,9 +468,112 @@ class Api:
         except ValueError as e:
             return {"ok": False, "error": str(e)}
 
+    # ------------------------------------------------------------ auto-fill
+    def autofill_info(self):
+        """Games that have favorites (with unused counts per format: 9:16 Shorts and 16:9 are
+        tracked separately) and the tracks auto-fill can use."""
+        used = library.usage_by_format()
+        games = {}
+        for s in library.scan_shorts():
+            for c in s["clips"]:
+                if c["fav"]:
+                    g = games.setdefault(s["game"], {"game": s["game"], "fav": 0, "unused_short": 0, "unused_long": 0,
+                                                             "fav_len": 0.0, "unused_short_len": 0.0, "unused_long_len": 0.0})
+                    n = float(c.get("len") or 0)
+                    g["fav"] += 1
+                    g["fav_len"] += n
+                    u = used.get(c["path"].lower()) or {}
+                    if not u.get("short"):
+                        g["unused_short"] += 1
+                        g["unused_short_len"] += n
+                    if not u.get("long"):
+                        g["unused_long"] += 1
+                        g["unused_long_len"] += n
+        def mtime(p):
+            try:
+                return Path(p).stat().st_mtime
+            except OSError:
+                return 0
+        # most recently added first (music.json "added", then the file time for ties)
+        usable = sorted((t for t in music.list_tracks() if t["credit_state"] != "missing"),
+                        key=lambda t: (t.get("added") or "", mtime(t["path"])), reverse=True)
+        tracks = [{"path": t["path"], "title": t.get("title") or t["file"], "artist": t.get("artist") or "",
+                   "len": t["len"], "added": t.get("added")} for t in usable]
+        self._with_usage(tracks)
+        return {"games": sorted(games.values(), key=lambda g: g["game"].lower()), "tracks": tracks}
+
+    def autofill_map(self, track):
+        """A track's energy per bar and its drops (for the strip in the auto-fill dialog)."""
+        if not is_inside(track, [music_root()]) or not Path(track).exists():
+            return {"ok": False, "error": "Track not found."}
+        out = DATA / "tmp" / f"af-map-{int(time.time() * 1000)}.json"
+        try:
+            r = run([PYTHON, str(PIPE / "autofill.py"), "--map-only", "--music", track, "--json", str(out)],
+                    timeout=300, cwd=str(PIPE))
+            if not out.exists():
+                return {"ok": False, "error": (r.stdout + r.stderr).strip()[-400:] or "Couldn't read the track"}
+            return json.loads(out.read_text(encoding="utf-8"))
+        finally:
+            out.unlink(missing_ok=True)
+
+    def autofill(self, o):
+        """Run autofill.py: favorites of one game that fill the track. o = {game, music, fmt,
+        length, style, seed, section, pin, exclude, slot}."""
+        game = o.get("game") or ""
+        track = o.get("music") or ""
+        t = next((t for t in music.list_tracks() if t["path"] == track), None)
+        if not t:
+            return {"ok": False, "error": "Pick a track first."}
+        if t["credit_state"] == "missing":
+            return {"ok": False, "error": "That track needs a credit line first (Music page)."}
+        fmt = "long" if o.get("fmt") == "long" else "short"
+        used = library.usage_counts(fmt)   # only merges of the same format count as used
+        rows = [{"path": c["path"], "used": used.get(c["path"].lower(), 0)}
+                for s in library.scan_shorts() if s["game"] == game for c in s["clips"] if c["fav"]]
+        if len(rows) < 2:
+            return {"ok": False, "error": f"Star at least 2 {game} shorts as favorites first."}
+        stamp = int(time.time() * 1000)
+        cj, out = DATA / "tmp" / f"af-in-{stamp}.json", DATA / "tmp" / f"af-out-{stamp}.json"
+        cj.write_text(json.dumps(rows), encoding="utf-8")
+        args = [PYTHON, str(PIPE / "autofill.py"), "--clips", str(cj), "--music", track,
+                "--format", "long" if o.get("fmt") == "long" else "short",
+                "--style", o.get("style") if o.get("style") in STYLES else "auto", *bookend_args(o),
+                "--length", str(float(o.get("length") or 60)), "--seed", str(int(o.get("seed") or 1)),
+                "--section", str(int(o.get("section") or 0)),
+                "--grouping", "mix" if o.get("grouping") == "mix" else "group", "--json", str(out)]
+        if o.get("anchor") is not None and o.get("fmt") != "long":
+            args += ["--anchor", str(max(0.0, float(o["anchor"])))]
+        pin = [p for p in o.get("pin") or [] if is_inside(p, [HIGHLIGHTS_ROOT])]
+        excl = [p for p in o.get("exclude") or [] if is_inside(p, [HIGHLIGHTS_ROOT])]
+        if pin:
+            args += ["--pin", *pin]
+            if o.get("slot") is not None:
+                args += ["--slot", str(int(o["slot"]))]
+        if excl:
+            args += ["--exclude", *excl]
+        try:
+            r = run(args, timeout=600, cwd=str(PIPE))
+            if not out.exists():
+                return {"ok": False, "error": (r.stdout + r.stderr).strip()[-600:] or "Auto-fill failed"}
+            data = json.loads(out.read_text(encoding="utf-8"))
+            data["game"] = game
+            return data
+        finally:
+            cj.unlink(missing_ok=True)
+            out.unlink(missing_ok=True)
+
     # ------------------------------------------------------------ music
+    def _with_usage(self, tracks):
+        try:
+            used = library.music_usage(music_root())
+        except Exception:  # usage is a hint only; never block the music list on it
+            used = {}
+        for t in tracks:
+            t["used"] = used.get(str(Path(t["path"])).lower()) or {"short": 0, "long": 0}
+        return tracks
+
     def music_list(self):
-        return music.list_tracks()
+        return self._with_usage(music.list_tracks())
 
     def music_save(self, file, title, artist, source, credit, no_credit):
         music.save_credit(file, title, artist, source, credit, no_credit)
@@ -427,9 +585,63 @@ class Api:
                                             file_types=("Music files (*.mp3;*.m4a;*.aac;*.wav;*.flac;*.ogg;*.opus)",))
         return music.import_files(r or [])
 
-    def ncs_search(self, q):
+    def ncs_search(self, q, rank=False):
+        """NCS search. rank: sorted by how much each result is like your library (match %)."""
         try:
-            return {"ok": True, "items": music.ncs_search(q)}
+            items = music.ncs_search_rich(q)
+            if rank and items:
+                prof = self._taste_profile()
+                if prof:
+                    for c in items:
+                        c.update(music.score(c, prof))
+                    items.sort(key=lambda c: -c["match"])
+            return {"ok": True, "items": items}
+        except Exception as e:
+            return {"ok": False, "error": f"Couldn't reach ncs.io ({type(e).__name__}). Check the internet connection."}
+
+    def _library_with_use(self):
+        tracks = self._with_usage(music.list_tracks())
+        for t in tracks:
+            u = t.get("used") or {}
+            t["used"] = (u.get("short", 0) + u.get("long", 0)) if isinstance(u, dict) else int(u or 0)
+        return tracks
+
+    def _taste_profile(self):
+        if getattr(self, "_taste", None) is None:
+            self.ncs_for_you()
+        return (getattr(self, "_taste", None) or {}).get("_prof")
+
+    def ncs_playlists(self):
+        try:
+            return {"ok": True, "items": music.ncs_playlists()}
+        except Exception as e:
+            return {"ok": False, "error": f"Couldn't reach ncs.io ({type(e).__name__}). Check the internet connection."}
+
+    def ncs_playlist(self, slug, rank=False):
+        """A playlist's tracks; every track gets a match % against your library, and rank sorts by it."""
+        try:
+            pl = music.ncs_playlist(slug)
+            items = [dict(c) for c in pl["items"]]
+            prof = self._taste_profile()
+            if prof:
+                for c in items:
+                    c.update(music.score(c, prof))
+                if rank:
+                    items.sort(key=lambda c: -c["match"])
+            return {"ok": True, "slug": pl["slug"], "title": pl["title"], "total": pl["total"], "items": items}
+        except ValueError as e:
+            return {"ok": False, "error": str(e)}
+        except Exception as e:
+            return {"ok": False, "error": f"Couldn't reach ncs.io ({type(e).__name__}). Check the internet connection."}
+
+    def ncs_for_you(self):
+        """Suggestions like the tracks in your library (NCS "More like this" shelves, ranked)."""
+        try:
+            r = music.taste(self._library_with_use())
+            self._taste = r
+            if not r["profile"]:
+                return {"ok": False, "error": "No NCS tracks in your library yet. Get a few, then come back."}
+            return {"ok": True, "items": r["items"], "profile": r["profile"]}
         except Exception as e:
             return {"ok": False, "error": f"Couldn't reach ncs.io ({type(e).__name__}). Check the internet connection."}
 

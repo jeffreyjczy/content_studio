@@ -37,7 +37,7 @@ Any fight worth watching, **win or lose**:
 - **Best:** a 1vN fight with multiple player kills, even if you die at the end. A 1v4 with 3 kills and then a death is a great clip.
 - Good: an operator kill after a real exchange of fire, a close-range surprise fight against an operator, a clutch heal-and-fight-back against operators.
 - Not a short: fights against NPCs only, however many.
-- Cut: start 3–5 s before the first shot or the spotting moment. End 2–3 s after the last kill. If you die, end on the death, including the first 1–2 s of the death screen. Fights inside one clip can be trimmed together (cut out long waiting between kills) with multiple segments.
+- Cut: start about 6 s before the first shot or the spotting moment (the merger's cold/riser intro uses up to 6 s; later segments inside a clip stay tight, 3 s). End 2–3 s after the last kill. If you die, end on the death, including the first 1–2 s of the death screen. Fights inside one clip can be trimmed together (cut out long waiting between kills) with multiple segments.
 
 ### B. Raid recap short: 30–90 s (max 120 s)
 Only for a raid that **extracted successfully** with **at least one operator kill** or a big Loot Value. Tell the raid as a story:
