@@ -50,7 +50,7 @@ decides the score: rounds fired, distance, headshot, and how fast multi-kills co
 | action | 3 / 6 / 8 / 9 / 10 for 1-5 kills; pace: <= 1.5 s +2, <= 3.5 s +1, <= 8 s 0, slower -1; **gunplay per kill: one-tap +2, 2-3 round burst +1, headshot +1, 150 m+ +3, 80 m+ +2, 40 m+ +1** (a single kill gets all of it, a multi-kill half the sum). Above 10 spills into the hook |
 | payoff | survived 6 (one kill) / 7 (more); went down right after 4 / 5 |
 
-  Examples from 2026.09.05 14.38: a 5-kill fight 90, a fast double 80, a 71 m one-tap
+  Examples from a test recording: a 5-kill fight 90, a fast double 80, a 71 m one-tap
   headshot 60, a 95 m burst kill 57, a plain close kill 47, a kill then a down 40.
 - Titles: `One-Tap Headshot at 71 m`, `Burst Kill at 95 m`, `Long Shot at 111 m`,
   `Double Kill, 1 One-Tap Then Down`, `5 Kills, 1 Headshot`, `Clean Kill`. Hooks:
@@ -78,7 +78,7 @@ death entry or another kill can sit above it.
 `wardogs_scoreboards.py` (run by prep.py) stacks the user's gold row from every Tab
 opening into `scoreboards.jpg`, labelled with the detector's kill count up to then. Counts
 are per match: KILLS falling back means a new match (a rejoin of the same server keeps
-them). Per match, the change in KILLS should equal the change in the detector's count. On 2026.09.05 14.38 the detector found 33 of the
+them). Per match, the change in KILLS should equal the change in the detector's count. On a test recording the detector found 33 of the
 37 scoreboard kills after duplicates were dropped (~90 %); on 21.30 (not used for tuning)
 20 of 19 in one match (one duplicate) and 17 of 20 in the next: some kills show no banner the
 detector can see (white text on bright sand or sky for the whole 4 s). Report the

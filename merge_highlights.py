@@ -92,9 +92,8 @@ from pathlib import Path
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
-BIN = Path(r"C:\Users\jeffr\AppData\Local\Microsoft\WinGet\Packages"
-           r"\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\ffmpeg-9.1-full_build\bin")
-FFMPEG, FFPROBE = str(BIN / "ffmpeg.exe"), str(BIN / "ffprobe.exe")
+from paths import BIN  # noqa: E402  (ffmpeg folder, found per PC)
+from paths import FFMPEG, FFPROBE, encoder_args  # noqa: E402
 MUSIC_EXT = {".mp3", ".m4a", ".aac", ".wav", ".flac", ".ogg", ".opus"}
 SHORTS_MAX = 180.0
 MOTION = ["smoothleft", "smoothup", "zoomin", "circleopen", "smoothright", "diagbr",
@@ -1398,7 +1397,7 @@ def main():
     fcfile.write_text(fc, encoding="utf-8")
     # "-/filter_complex <file>" reads the graph from a file (ffmpeg 7+; graphs get long)
     cmd += ["-/filter_complex", str(fcfile), "-map", "[vout]", "-map", "[aout]",
-            "-t", f"{total:.3f}", "-c:v", "h264_amf", "-quality", "quality", "-b:v", f"{a.mbps}M",
+            "-t", f"{total:.3f}", *encoder_args(a.mbps),
             "-c:a", "aac", "-b:a", "192k", "-ac", "2", "-movflags", "+faststart", "-f", "mp4", str(part)]
     r = subprocess.run(cmd, capture_output=True, text=True)
     if r.returncode:

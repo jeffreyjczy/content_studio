@@ -1,6 +1,2 @@
-# Highlight Studio (install into the pipeline .venv)
-pywebview>=6.2
-markdown-it-py>=4.0
-google-api-python-client>=2.200
-google-auth-oauthlib>=1.5
-pillow>=11  # thumbnails (make_thumbnail.py)
+# Moved: use requirements.txt in the pipeline root (one environment for the app and the scripts).
+-r ../requirements.txt

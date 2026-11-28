@@ -41,10 +41,9 @@ from pathlib import Path
 from valorant_plan import pace
 
 HERE = Path(__file__).resolve().parent
-BIN = Path(r"C:\Users\jeffr\AppData\Local\Microsoft\WinGet\Packages"
-           r"\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\ffmpeg-9.1-full_build\bin")
+from paths import BIN, HIGHLIGHTS_ROOT  # noqa: E402  (ffmpeg folder, found per PC)
 
-GAME, PLAYBOOK, OUT_ROOT = "Wardogs", "games/Wardogs.md", r"E:\Highlights\Wardogs"
+GAME, PLAYBOOK, OUT_ROOT = "Wardogs", "games/Wardogs.md", str(HIGHLIGHTS_ROOT / "Wardogs")
 TAGS = ["#wardogs"]
 JOIN_GAP = 10.0
 LEAD_FIRST, LEAD_LATER = 6.0, 3.0     # 6 s: the merger's cold/riser intro keeps up to 6 s

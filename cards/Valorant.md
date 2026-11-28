@@ -5,19 +5,19 @@ reading `PROCEDURE.md` and the playbook `games\Valorant.md` in full: open the pl
 when one of the triggers at the end applies. Scripts do the detection, cutting and scoring;
 your job is the parts that need eyes.
 
-Scripts: `C:\Work\highlight-pipeline` (run them from there). `<src>` = the recording,
-`<work>` = `C:\Work\highlight-work\<recording name>` (prep.py prints both paths).
+Scripts: `<pipeline>` (run them from there). `<src>` = the recording,
+`<work>` = `<work root>\<recording name>` (prep.py prints both paths).
 Chain commands in one call where this card does, so the run takes few turns.
 
 ## Hard rules
 1. The ledger decides what is processed. prep.py claims the recording; if the claim fails,
-   stop. Never edit `E:\Highlights\_ledger.json` by hand.
-2. Never modify, move or delete anything in `E:\Recordings`. Never run cleanup or trash.
-3. Never delete or overwrite clips in `E:\Highlights` (only `--redo` of a clip you rendered
+   stop. Never edit `<highlights>\_ledger.json` by hand.
+2. Never modify, move or delete anything in `<recordings>`. Never run cleanup or trash.
+3. Never delete or overwrite clips in `<highlights>` (only `--redo` of a clip you rendered
    in this run). After re-planning changes the clip list (a skip, a dropped --defuse), the
    numbers shift: re-render with `--redo all`, which also recycles the old-numbered files. Never re-encode clips, never use `-hwaccel`, never copy whole recordings,
    never upload anything.
-4. Don't render if prep.py says less than 5 GB is free on E:. Report it instead.
+4. Don't render if prep.py says less than 5 GB is free on the highlights drive. Report it instead.
 5. **Don't debug the pipeline.** Never read the scripts' source code and never write your
    own scripts to fix or redo their work. If a script fails or its output looks wrong, use
    the playbook's guidance for that situation; if that doesn't solve it, report the exact
@@ -103,4 +103,4 @@ Chain commands in one call where this card does, so the run takes few turns.
 Per match: map, agent, result and score, the user's K/D from the scoreboard next to the
 detector's count. Rounds with an unknown result (CLUTCH/ACE banners). All clips, best first
 (file, score, length, title, one-line story). Any kill without a clip, with the reason.
-Anything that didn't match the playbook. Free space on E:.
+Anything that didn't match the playbook. Free space on the highlights drive.

@@ -12,7 +12,7 @@ import library
 import music
 import recorder
 from common import (CLAUDE, DATA, HIGHLIGHTS_ROOT, NO_WINDOW, PIPE, PYTHON, RECORDINGS_ROOT, SETTINGS,
-                    is_inside, ledger, merged_root, music_root, run, save_settings)
+                    is_inside, ledger, merged_root, music_root, run, save_settings, work_root)
 from jobs import Jobs
 from media_server import TOKEN
 
@@ -58,7 +58,7 @@ class Api:
         return {"port": self._port, "token": TOKEN, "settings": SETTINGS, "disk": library.disk_usage(),
                 "claude": {"path": CLAUDE, "found": Path(CLAUDE).exists(), "signed_in": cred.exists()},
                 "roots": {"recordings": str(RECORDINGS_ROOT), "highlights": str(HIGHLIGHTS_ROOT),
-                          "merged": str(merged_root()), "music": str(music_root())}}
+                          "merged": str(merged_root()), "music": str(music_root()), "work": str(work_root())}}
 
     def disk(self, rescan=True):
         return library.disk_usage(rescan=bool(rescan))
@@ -109,7 +109,7 @@ class Api:
 
     def settings_set(self, patch):
         for k, v in (patch or {}).items():
-            if k in ("merged_root", "music_root", "jobs_at_once", "valorant_model", "watch_downloads",
+            if k in ("merged_root", "music_root", "recordings_root", "highlights_root", "work_root", "jobs_at_once", "valorant_model", "watch_downloads",
                      "theme", "last_page", "merge", "window", "rec_hotkey",
                      "yt_title_fmt", "yt_desc_head", "game_names"):
                 SETTINGS[k] = v
@@ -118,7 +118,7 @@ class Api:
 
     def pick_folder(self, key):
         import webview
-        if key not in ("merged_root", "music_root"):
+        if key not in ("merged_root", "music_root", "recordings_root", "highlights_root", "work_root"):
             return None
         r = self._window.create_file_dialog(webview.FileDialog.FOLDER, directory=SETTINGS.get(key, ""))
         if r:

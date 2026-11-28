@@ -12,25 +12,25 @@ PIPE = STUDIO.parent
 sys.path.insert(0, str(PIPE))
 import ledger  # noqa: E402  (pipeline module: scan state, classify, recycle)
 
+import paths  # noqa: E402  (folders, ffmpeg, python, encoder: one place for the whole app)
+
 RECORDINGS_ROOT = ledger.RECORDINGS_ROOT
 HIGHLIGHTS_ROOT = ledger.HIGHLIGHTS_ROOT
-DATA = Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "HighlightStudio"
+DATA = paths.DATA
 for sub in ("thumbs", "logs", "tmp"):
     (DATA / sub).mkdir(parents=True, exist_ok=True)
 
-_FF_DIR = Path(r"C:\Users\jeffr\AppData\Local\Microsoft\WinGet\Packages"
-               r"\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\ffmpeg-9.1-full_build\bin")
-FFMPEG = shutil.which("ffmpeg") or str(_FF_DIR / "ffmpeg.exe")
-FFPROBE = shutil.which("ffprobe") or str(_FF_DIR / "ffprobe.exe")
-# Pipeline scripts run with the system Python (numpy etc.), like PROCEDURE.md says.
-PYTHON = shutil.which("python") or r"C:\Users\jeffr\AppData\Local\Programs\Python\Python313\python.exe"
+FFMPEG = paths.FFMPEG
+FFPROBE = paths.FFPROBE
+# Pipeline scripts need numpy and opencv (see requirements.txt).
+PYTHON = paths.python()
 CLAUDE = shutil.which("claude") or str(Path.home() / ".local" / "bin" / "claude.exe")
 
 NO_WINDOW = 0x08000000  # CREATE_NO_WINDOW: no console flashes from pythonw
 
 DEFAULTS = {
-    "merged_root": r"E:\Merged",
-    "music_root": r"E:\Music\Highlights",
+    # Folders: filled on first start from paths.default_folders() (the old E:\ layout where it
+    # exists, else Videos / Music); recordings and highlights take effect after a restart.
     "jobs_at_once": 1,
     "valorant_model": "sonnet",
     "watch_downloads": True,
@@ -69,14 +69,71 @@ def save_settings(s):
 
 
 SETTINGS = load_settings()
+if any(not SETTINGS.get(k) for k in paths.FOLDER_KEYS):  # first start: write the folders down once
+    for k, v in paths.default_folders().items():
+        if not SETTINGS.get(k):
+            SETTINGS[k] = v
+    try:
+        save_settings(SETTINGS)
+    except OSError:
+        pass
 
 
 def merged_root():
-    return Path(SETTINGS["merged_root"])
+    return paths.folder("merged_root", SETTINGS)
 
 
 def music_root():
-    return Path(SETTINGS["music_root"])
+    return paths.folder("music_root", SETTINGS)
+
+
+def work_root():
+    return paths.folder("work_root", SETTINGS)
+
+
+def child_env(base=None):
+    """Environment for pipeline child processes: Studio's folders and UTF-8 output."""
+    env = dict(base if base is not None else os.environ)
+    env.update(paths.folder_env(SETTINGS))
+    env["PYTHONIOENCODING"] = "utf-8"
+    # `python`, `ffmpeg` and `ffprobe` on PATH for the agent's commands (PROCEDURE.md uses plain names)
+    front = [str(Path(PYTHON).parent), str(Path(FFMPEG).parent)]
+    env["PATH"] = os.pathsep.join([d for d in front if d not in (".", "")] + [env.get("PATH", "")])
+    return env
+
+
+def whisper_python():
+    """Python with faster-whisper: the source tree's .venv, else the main one."""
+    v = PIPE / ".venv" / "Scripts" / "python.exe"
+    return str(v) if v.exists() else PYTHON
+
+
+AGENT_TEMPLATE = PIPE / "agent" / "highlight-maker.md"
+
+
+def agent_file():
+    """Write the highlight-maker agent for `claude --agents <file>`, with this PC's folders
+    filled in. Nothing in the user's ~/.claude is needed or touched."""
+    import re
+    text = AGENT_TEMPLATE.read_text(encoding="utf-8")
+    m = re.match(r"^---\n(.*?)\n---\n(.*)$", text.replace("\r\n", "\n"), re.S)
+    if not m:
+        raise ValueError(f"{AGENT_TEMPLATE} has no frontmatter")
+    meta = {}
+    for line in m.group(1).splitlines():
+        k, _, v = line.partition(":")
+        meta[k.strip()] = v.strip()
+    fill = {"recordings": str(RECORDINGS_ROOT), "highlights": str(HIGHLIGHTS_ROOT), "work": str(work_root()),
+            "pipeline": str(PIPE), "whisper_python": whisper_python()}
+    prompt = m.group(2)
+    for k, v in fill.items():
+        prompt = prompt.replace("{" + k + "}", v)
+    agents = {meta["name"]: {"description": meta["description"], "prompt": prompt.strip() + "\n",
+                             "tools": [x.strip() for x in meta.get("tools", "").split(",") if x.strip()]}}
+    out = DATA / "agent" / "agents.json"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(agents, indent=2, ensure_ascii=False), encoding="utf-8")
+    return out
 
 
 def allowed_roots():
@@ -104,21 +161,4 @@ def run(cmd, timeout=None, **kw):
 
 def downloads_dir():
     """The user's Downloads folder (Known Folder, so a moved folder is found too)."""
-    try:
-        import ctypes
-        from ctypes import wintypes
-        import uuid
-
-        class GUID(ctypes.Structure):
-            _fields_ = [("Data1", wintypes.DWORD), ("Data2", wintypes.WORD), ("Data3", wintypes.WORD),
-                        ("Data4", wintypes.BYTE * 8)]
-        u = uuid.UUID("{374DE290-123F-4565-9164-39C4925E467B}")
-        g = GUID(u.fields[0], u.fields[1], u.fields[2], (wintypes.BYTE * 8).from_buffer_copy(u.bytes[8:]))
-        out = ctypes.c_wchar_p()
-        if ctypes.windll.shell32.SHGetKnownFolderPath(ctypes.byref(g), 0, None, ctypes.byref(out)) == 0:
-            p = Path(out.value)
-            ctypes.windll.ole32.CoTaskMemFree(out)
-            return p
-    except Exception:
-        pass
-    return Path.home() / "Downloads"
+    return paths.downloads_dir()

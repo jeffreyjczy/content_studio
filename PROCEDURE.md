@@ -15,30 +15,30 @@ video without re-encoding (exact recording quality, AV1). Never re-encode clips 
 
 | What | Where |
 |---|---|
-| Recordings (input, read-only for you) | `E:\Recordings\<Game>\*.mp4`. One folder per game, created by the recorder |
-| Highlights (output) | `E:\Highlights\<Game>\<recording file name without extension>\` |
-| Ledger (state) | `E:\Highlights\_ledger.json`. Only ever change it through `ledger.py` |
-| Pipeline scripts | `C:\Work\highlight-pipeline\` (`ledger.py`, `sheets.py`, `transcribe.py`, `render_clip.py`, `merge_highlights.py`, `valorant_killfeed.py`, `valorant_plan.py`, `cs2_killfeed.py`, `cs2_plan.py`, `wardogs_killfeed.py`, `wardogs_plan.py`, `tap_check.py`, `defuse_check.py`, `prep.py`) |
-| Run cards (scripted games) | `C:\Work\highlight-pipeline\cards\<Game>.md`: the short version of this file plus the playbook, for a normal run |
-| **Game playbooks** | `C:\Work\highlight-pipeline\games\<Game folder name>.md`, with `_default.md` as the fallback |
-| Detector templates | `C:\Work\highlight-pipeline\templates\<game>\` |
-| Python for Whisper | `C:\Work\highlight-pipeline\.venv\Scripts\python.exe`. Use plain `python` for the other scripts |
-| Temporary work | `C:\Work\highlight-work\<recording name>\`. Delete when a recording is done |
-| ffmpeg / ffprobe | `C:\Users\jeffr\AppData\Local\Microsoft\WinGet\Packages\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\ffmpeg-9.1-full_build\bin\` |
+| Recordings (input, read-only for you) | `<recordings>\<Game>\*.mp4`. One folder per game, created by the recorder |
+| Highlights (output) | `<highlights>\<Game>\<recording file name without extension>\` |
+| Ledger (state) | `<highlights>\_ledger.json`. Only ever change it through `ledger.py` |
+| Pipeline scripts | `<pipeline>\` (`ledger.py`, `sheets.py`, `transcribe.py`, `render_clip.py`, `merge_highlights.py`, `valorant_killfeed.py`, `valorant_plan.py`, `cs2_killfeed.py`, `cs2_plan.py`, `wardogs_killfeed.py`, `wardogs_plan.py`, `tap_check.py`, `defuse_check.py`, `prep.py`) |
+| Run cards (scripted games) | `<pipeline>\cards\<Game>.md`: the short version of this file plus the playbook, for a normal run |
+| **Game playbooks** | `<pipeline>\games\<Game folder name>.md`, with `_default.md` as the fallback |
+| Detector templates | `<pipeline>\templates\<game>\` |
+| Python for Whisper | `<whisper python>` (see the folder list in your agent prompt). Use plain `python` for the other scripts |
+| Temporary work | `<work root>\<recording name>\`. Delete when a recording is done |
+| ffmpeg / ffprobe | `ffmpeg` and `ffprobe` are on PATH (Highlight Studio adds them for every run) |
 
 Recording sources:
-- Older files named `Game YYYY.MM.DD - HH.MM.SS.NN.mp4` came from NVIDIA. They have 2 audio tracks: **track 0 = game audio**, and **track 1 = the user's mic** (they speak Thai). A keyframe every **0.5 s**.
+- Older files named `Game YYYY.MM.DD - HH.MM.SS.NN.mp4` came from NVIDIA. They have 2 audio tracks: **track 0 = game audio**, and **track 1 = the user's mic** (in the user's own language). A keyframe every **0.5 s**.
 - Newer files named `Game_YYYY.MM.DD-HH.MM.mp4` come from AMD Adrenalin. They have 1 audio track; mic capture may be off. Check the track count with ffprobe. A keyframe every **1 s**.
 - Video is AV1, mostly 1080p60. Some files are 1440p60 or 1080p120.
 
 # Hard rules (never break these)
 
 1. **The ledger decides what is processed.** Run `ledger.py scan` first. Only `claim` recordings whose status is `new`. Never process `recording`, `processing`, `done`, `changed`, `too_small` or `original_deleted` ones. Never edit `_ledger.json` by hand.
-2. **Never modify, move or delete anything in `E:\Recordings` yourself.** The only allowed deletion of originals is `ledger.py cleanup --confirm ...`. That command refuses anything that isn't finished, unchanged, closed and highlighted. (The user can also move files to the Recycle Bin themselves from Highlight Studio, which runs `ledger.py trash`. You never run `trash`.)
+2. **Never modify, move or delete anything in `<recordings>` yourself.** The only allowed deletion of originals is `ledger.py cleanup --confirm ...`. That command refuses anything that isn't finished, unchanged, closed and highlighted. (The user can also move files to the Recycle Bin themselves from Highlight Studio, which runs `ledger.py trash`. You never run `trash`.)
 3. **Cleanup only runs with the user's confirmation.** Run `ledger.py cleanup-plan` and report the list (files, sizes, clip counts, GB freed). Then stop and return. Only run `ledger.py cleanup --confirm <paths>` if your task prompt states the user confirmed deleting those specific files. Never use `--all` unless the user explicitly said "all".
-4. **Never delete or overwrite clips in `E:\Highlights`.** The user reviews and deletes clips themselves. If a file name already exists, add a suffix (`render_clip.py` does). Exception: a short **you rendered in this same run** may be re-rendered (`--redo`) to fix a flaw you spotted while verifying it.
-5. **Don't copy whole recordings anywhere.** Read the source in place from E:. Temporary files on C: must stay small.
-6. **Check free space on E: before rendering.** If less than 5 GB is free, stop and report instead of rendering.
+4. **Never delete or overwrite clips in `<highlights>`.** The user reviews and deletes clips themselves. If a file name already exists, add a suffix (`render_clip.py` does). Exception: a short **you rendered in this same run** may be re-rendered (`--redo`) to fix a flaw you spotted while verifying it.
+5. **Don't copy whole recordings anywhere.** Read the source in place from <recordings>. Temporary files in <work root> must stay small.
+6. **Check free space on the highlights drive before rendering.** If less than 5 GB is free, stop and report instead of rendering.
 7. **Don't upload anything** to YouTube or any other service.
 8. **Never use hardware AV1 decoding** (`-hwaccel`). It causes green-block glitches. The scripts already handle decoding correctly.
 
@@ -75,9 +75,9 @@ every check image in one call. The highlight-maker reads the card instead of thi
    - If there is a mic track and the playbook uses the transcript:
      ```
      set HF_HUB_DISABLE_SYMLINKS_WARNING=1
-     .venv python transcribe.py "<src>" <mic track> "<work>\mic.json"
+     <whisper python> transcribe.py "<src>" <mic track> "<work>\mic.json"
      ```
-     The Thai transcript is rough: use it as a hint near fights, never as the only reason to pick a clip.
+     The transcript is rough: use it as a hint near fights, never as the only reason to pick a clip.
 5. **Contact sheets** (keyframe-only, fast). Two kinds, both labelled with the real time on every tile:
    - **Overview, for phases** (lobby / loading / raid or match start and end):
      ```
@@ -103,17 +103,17 @@ every check image in one call. The highlight-maker reads the card instead of thi
 
    Be honest: most shorts should land between 40 and 75, and 85+ is rare. Store `score` and `score_parts`.
 
-   **Write the text for each short.** Read `C:\Work\highlight-pipeline\settings.json` for the language (`en`, `th` or `both`), `hook_overlay`, and the hashtags to always include.
+   **Write the text for each short.** Read `<pipeline>\settings.json` for the language (`en`, `th` or `both`), `hook_overlay`, and the hashtags to always include.
    - **The user wants raw clips: no text on the video.** Never put text on a clip.
    - **Story:** 2-4 sentences telling what happens in the short, in order. Goes in the text file.
    - **Hook idea:** max 2 short lines, e.g. "1 VS 3 / IN THE GARAGE". It must describe what is about to happen or tease the payoff, and only claim what's actually in the clip (use the playbook's kill rules). Goes in the text file, for the user to use if they want.
    - **YouTube title:** max 70 characters, no clickbait lies.
    - **Description:** 1-2 sentences, plus the game name.
    - **Hashtags:** 3-6, including the game's hashtag and the `always_hashtags` from the settings.
-8. **Render all shorts with one plan file**, `<work>\plan.json` (write it with Python or the Write tool, not PowerShell `Set-Content`, so Thai text keeps its encoding):
+8. **Render all shorts with one plan file**, `<work>\plan.json` (write it with Python or the Write tool, not PowerShell `Set-Content`, so non-English text keeps its encoding):
    ```json
    {"source": "<src>", "game": "<Game>", "playbook": "games/<file>.md",
-    "out_dir": "E:\\Highlights\\<Game>\\<stem>", "mic_track": 1,
+    "out_dir": "<highlights>\\<Game>\\<stem>", "mic_track": 1,
     "timeline": [{"phase": "raid 1", "start": 0, "end": 125, "result": "died"}],
     "clips": [{"title": "Garage 1v3", "type": "moment | recap",
                "score": 72, "score_parts": {"hook": 7, "action": 8, "payoff": 7},
@@ -147,6 +147,6 @@ Keep it short:
 - The shorts made, highest score first (file, score, type, length, hook idea, one-line story).
 - Rejected candidates, each with a short reason.
 - Anything in the playbook that didn't match what you saw (for example, the end screen looked different), so the user can update it.
-- Free space left on E:.
+- Free space left on the highlights drive.
 
 For cleanup requests, report the `cleanup-plan` result and say clearly that nothing has been deleted until the user confirms.

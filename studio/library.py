@@ -628,10 +628,10 @@ def disk_usage(rescan=True):
     from common import RECORDINGS_ROOT
     root = RECORDINGS_ROOT if RECORDINGS_ROOT.exists() else HIGHLIGHTS_ROOT
     try:
-        u = shutil.disk_usage(str(root.anchor or "E:\\"))
-        out = {"drive": root.drive or "E:", "free": u.free, "total": u.total}
+        u = shutil.disk_usage(str(root.anchor or root))
+        out = {"drive": root.drive or str(root), "free": u.free, "total": u.total}
     except OSError:
-        return {"drive": "E:", "free": 0, "total": 0}
+        return {"drive": root.drive or str(root), "free": 0, "total": 0}
     out["at"] = _t.time()
     if rescan or not _rate_cache["at"]:
         try:

@@ -26,8 +26,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-BIN = Path(r"C:\Users\jeffr\AppData\Local\Microsoft\WinGet\Packages"
-           r"\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\ffmpeg-9.1-full_build\bin")
+from paths import BIN  # noqa: E402  (ffmpeg folder, found per PC)
 FONT = "C\\:/Windows/Fonts/arialbd.ttf"
 # Ammo counter as fractions of the frame, wide enough for both games:
 # Valorant "22 | 46" right of the X ability, CS2 "24 / 21" right of the centre emblem.

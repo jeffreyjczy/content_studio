@@ -26,8 +26,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-BIN = Path(r"C:\Users\jeffr\AppData\Local\Microsoft\WinGet\Packages"
-           r"\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\ffmpeg-9.1-full_build\bin")
+from paths import BIN  # noqa: E402  (ffmpeg folder, found per PC)
 CROP = (0.22, 0.30, 0.78, 0.95)   # x0, y0, x1, y1: the hands, the spike/bomb and the progress bar
 TILE_W, PER_IMAGE = 170, 6
 

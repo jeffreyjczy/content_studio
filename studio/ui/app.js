@@ -1026,8 +1026,9 @@ function pageSettings() {
      return row('YouTube uploads', `Signed in as <b>${esc(y.channel.title)}</b>. Uploads default to Private. Google may ask you to sign in again about once a week; the app opens it for you.`, `<span class="okline">${ic('check')}Connected</span><button class="btn sm" data-action="yt-setup">Setup steps</button><button class="btn sm ghost" data-action="yt-signout">Sign out</button>`);
    })()}
    <div class="shead">Folders</div>
-   ${row('Recordings', esc(D.roots.recordings) + '. Set by the pipeline.', `<button class="btn sm" data-action="open-folder" data-k="recordings">Open</button>`)}
-   ${row('Shorts', esc(D.roots.highlights) + '. Set by the pipeline.', `<button class="btn sm" data-action="open-folder" data-k="highlights">Open</button>`)}
+   ${(() => { const moved = k => st[k] && D.roots[k.replace('_root', '')] && st[k].toLowerCase() !== D.roots[k.replace('_root', '')].toLowerCase();
+     return row('Recordings', esc(st.recordings_root || D.roots.recordings) + (moved('recordings_root') ? ' <span class="note">Restart the app to use it.</span>' : '. Where your recorder saves videos.'), `<button class="btn sm" data-action="open-folder" data-k="recordings">Open</button><button class="btn sm" data-action="pick-folder" data-k="recordings_root">Change</button>`)
+       + row('Shorts', esc(st.highlights_root || D.roots.highlights) + (moved('highlights_root') ? ' <span class="note">Restart the app to use it.</span>' : ''), `<button class="btn sm" data-action="open-folder" data-k="highlights">Open</button><button class="btn sm" data-action="pick-folder" data-k="highlights_root">Change</button>`); })()}
    ${row('Merged videos', esc(st.merged_root), `<button class="btn sm" data-action="open-folder" data-k="merged">Open</button><button class="btn sm" data-action="pick-folder" data-k="merged_root">Change</button>`)}
    ${row('Music library', esc(st.music_root), `<button class="btn sm" data-action="open-folder" data-k="music">Open</button><button class="btn sm" data-action="pick-folder" data-k="music_root">Change</button>`)}
    ${row('Add music from Downloads', 'After you choose Get track or Open Audio Library, music that lands in your Downloads folder is moved into the library. Other downloads are left alone.',
@@ -1036,6 +1037,7 @@ function pageSettings() {
    ${row('Theme', 'System follows your Windows setting.', `<div class="seg" role="group">${['system', 'light', 'dark'].map(t => `<button data-action="theme" data-v="${t}" aria-pressed="${(st.theme || 'system') === t}">${t[0].toUpperCase() + t.slice(1)}</button>`).join('')}</div>`)}
    <div class="shead">Troubleshooting</div>
    ${row('Job logs', 'Full output of every highlight run and merge.', `<button class="btn sm" data-action="open-folder" data-k="logs">Open logs</button>`)}
+   ${row('Work folder', esc(st.work_root || D.roots.work) + '. Temporary files while a highlight run works; safe to empty when no job runs.', `<button class="btn sm" data-action="pick-folder" data-k="work_root">Change</button>`)}
   </div></div>`;
 }
 

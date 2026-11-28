@@ -40,8 +40,7 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-BIN = Path(r"C:\Users\jeffr\AppData\Local\Microsoft\WinGet\Packages"
-           r"\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\ffmpeg-9.1-full_build\bin")
+from paths import BIN, HIGHLIGHTS_ROOT  # noqa: E402  (ffmpeg folder, found per PC)
 
 JOIN_GAP = 10.0       # kills closer than this share a segment
 LEAD_SINGLE, LEAD_FIRST, LEAD_LATER = 6.0, 6.0, 3.0   # 6 s: the merger's cold/riser intro keeps up to 6 s (INTRO_LEAD)
@@ -62,13 +61,13 @@ WORD = {1: "Kill", 2: "Double Kill", 3: "Triple Kill", 4: "Quadra Kill", 5: "ACE
 
 # Per game. cs2_plan.py runs this planner with the "cs2" profile on cs2_killfeed.py output.
 PROFILES = {
-    "valorant": {"game": "Valorant", "playbook": "games/Valorant.md", "out_root": r"E:\Highlights\Valorant",
+    "valorant": {"game": "Valorant", "playbook": "games/Valorant.md", "out_root": str(HIGHLIGHTS_ROOT / "Valorant"),
                  "tags": ["#valorant"], "short": "Valorant", "words": WORD,
                  "utility_window": None,
                  # a full defuse takes 7 s: keep that plus a moment of the approach
                  "defuse_lead": 9.0, "defuse_word": "Spike Defuse"},
     "cs2": {"game": "Counter-Strike 2", "playbook": "games/Counter-Strike 2.md",
-            "out_root": r"E:\Highlights\Counter-Strike 2", "tags": ["#cs2", "#counterstrike2"], "short": "CS2",
+            "out_root": str(HIGHLIGHTS_ROOT / "Counter-Strike 2"), "tags": ["#cs2", "#counterstrike2"], "short": "CS2",
             "words": {1: "Kill", 2: "Double Kill", 3: "Triple Kill", 4: "4K", 5: "ACE"},
             # a kill after the user's death is a grenade/molotov kill seen while spectating, so it
             # comes within seconds. Later "same round" kills mean a round banner was missed.

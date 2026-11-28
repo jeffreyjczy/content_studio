@@ -9,8 +9,7 @@ reference for anything unusual. When you change a rule here, change the card too
 5v5 tactical shooter, very close to Valorant. A session has one or more **Competitive
 matches** (MR12: first to 13 rounds, sides swap after round 12). Each round the user either
 survives, or dies and then **spectates a teammate** until the round ends. Built from
-"Counter-Strike 2_2026.11.25-17.30" (Dust II, won 13-6) and "Counter-Strike
-2_2026.11.25-15.25" (Mirage lost 10-13, then Dust II won 13-8).
+two of the developer's recordings (Dust II won 13-6; Mirage lost 10-13, then Dust II won 13-8).
 
 ## Recordings
 - AMD Adrenalin, **2560x1440 at 60 fps**, AV1, keyframe every **1 s**, 1 audio track in

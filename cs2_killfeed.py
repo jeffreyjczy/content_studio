@@ -65,8 +65,7 @@ import cv2
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
-BIN = Path(r"C:\Users\jeffr\AppData\Local\Microsoft\WinGet\Packages"
-           r"\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\ffmpeg-9.1-full_build\bin")
+from paths import BIN  # noqa: E402  (ffmpeg folder, found per PC)
 TPL_DIR = HERE / "templates" / "cs2"
 
 # Regions in 1920x1080 coordinates (frames are scaled to 1920 wide first).

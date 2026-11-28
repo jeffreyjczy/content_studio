@@ -20,8 +20,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-BIN = Path(r"C:\Users\jeffr\AppData\Local\Microsoft\WinGet\Packages"
-           r"\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\ffmpeg-9.1-full_build\bin")
+from paths import BIN  # noqa: E402  (ffmpeg folder, found per PC)
 X0, X1 = 370, 1570          # table columns (1920x1080)
 RANK = (372, 400)           # x of the rank cell, gold-filled on the user's row
 TOP, BOTTOM = 290, 970      # rows area

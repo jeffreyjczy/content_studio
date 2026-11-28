@@ -1,7 +1,7 @@
 """Prepare a scripted-game recording (Valorant, Counter-Strike 2, Wardogs) in one go.
 
 Runs, in order, everything a highlight run does before the agent has to look at anything:
-claim in the ledger, probe, free space on E:, the kill feed detector, the planner's first
+claim in the ledger, probe, free space on the highlights drive, the kill feed detector, the planner's first
 pass, and every check image (map / agent select and end-screen sheets, tap strips, defuse
 rows). It ends with the list of images to view, so the agent can view them all in one
 message instead of one script and one image per turn.
@@ -25,9 +25,8 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-WORK_ROOT = Path(r"C:\Work\highlight-work")
-BIN = Path(r"C:\Users\jeffr\AppData\Local\Microsoft\WinGet\Packages"
-           r"\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\ffmpeg-9.1-full_build\bin")
+from paths import HIGHLIGHTS_ROOT, WORK_ROOT  # noqa: E402
+from paths import BIN  # noqa: E402  (ffmpeg folder, found per PC)
 GAMES = {  # recordings folder name -> detector, planner, kill feed sheets to spot-check
     "Valorant": ("valorant_killfeed.py", "valorant_plan.py", ["killfeed"]),
     "Counter-Strike 2": ("cs2_killfeed.py", "cs2_plan.py", ["killfeed", "deaths"]),
@@ -101,11 +100,12 @@ def main():
 
     print("\n=== Probe ===")
     dur, w, h, fps, codec, audio = probe(str(src))
-    free = shutil.disk_usage("E:\\").free / 1e9
+    drive = HIGHLIGHTS_ROOT.anchor or str(HIGHLIGHTS_ROOT)
+    free = shutil.disk_usage(drive).free / 1e9
     print(f"{dur:.0f} s ({dur / 60:.1f} min), {w}x{h} {fps:g} fps {codec}, {audio} audio track(s); "
-          f"free on E: {free:.1f} GB")
+          f"free on {drive} {free:.1f} GB")
     if free < MIN_FREE_GB:
-        print(f"STOP: less than {MIN_FREE_GB} GB free on E:. Don't render; report it.")
+        print(f"STOP: less than {MIN_FREE_GB} GB free on {drive}. Don't render; report it.")
 
     kills = work / "kills.json"
     if a.resume and kills.exists():

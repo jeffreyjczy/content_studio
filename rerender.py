@@ -26,7 +26,7 @@ sys.path.insert(0, str(HERE))
 from render_clip import probe_video, probe_out, render, verify   # noqa: E402
 from ledger import recycle                                         # noqa: E402
 
-LEDGER = Path(r"E:\Highlights\_ledger.json")
+from ledger import LEDGER_PATH as LEDGER  # noqa: E402
 
 
 def folders_from_ledger():

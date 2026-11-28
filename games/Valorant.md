@@ -8,8 +8,8 @@ reference for anything unusual. When you change a rule here, change the card too
 
 5v5 tactical shooter. A session has several **matches** (competitive: first to 13
 rounds). Each round, the user either survives or dies and then **spectates a teammate**
-until the round ends. Built from "Valorant 2026.08.01 - 16.15.54.03" (Ascent, Sunset,
-Summit); detector and planner tuned on "Valorant 2026.06.20 - 17.58.06.02".
+until the round ends. Built from and tuned on the developer's own recordings (Ascent, Sunset,
+Summit).
 
 ## User rules
 1. **Every kill the user gets is in a short.** Single kills too, not just multi-kills.

@@ -10,7 +10,7 @@ import uuid
 from pathlib import Path
 
 import library
-from common import CLAUDE, DATA, NO_WINDOW, PIPE, PYTHON, SETTINGS, ledger
+from common import CLAUDE, DATA, NO_WINDOW, PIPE, PYTHON, SETTINGS, agent_file, child_env, ledger, paths
 
 HISTORY = DATA / "jobs.json"   # finished jobs are kept here so they show again after a restart
 HISTORY_MAX = 300   # finished jobs kept; the Jobs panel shows them a day at a time
@@ -35,9 +35,8 @@ def scripted_game(game):
 
 
 def _child_env():
-    env = dict(os.environ)
+    env = child_env()
     env.pop("ANTHROPIC_API_KEY", None)  # always use the logged-in Claude account, never API billing
-    env["PYTHONIOENCODING"] = "utf-8"
     return env
 
 
@@ -265,7 +264,7 @@ class Jobs:
                   "This run was started by the user from Highlight Studio. Process only this one recording. "
                   "Do not run cleanup or trash, and do not delete anything. "
                   "Finish with the report described in your instructions.")
-        cmd = [CLAUDE, "-p", "--agent", "highlight-maker", "--allowedTools", AGENT_TOOLS,
+        cmd = [CLAUDE, "-p", "--agents", str(agent_file()), "--agent", "highlight-maker", "--allowedTools", AGENT_TOOLS,
                "--output-format", "stream-json", "--verbose"]
         if j["model"] != "default":
             cmd += ["--model", j["model"]]
@@ -398,7 +397,7 @@ class Jobs:
                     elif s.startswith("music:"):
                         j["step"], j["activity"] = max(j["step"], 1), s
                     elif s.startswith("plan ("):
-                        j["step"], j["activity"] = 3, "Encoding with the GPU (h264_amf)"
+                        j["step"], j["activity"] = 3, f"Encoding with the {paths.ENCODER_NAMES.get(paths.video_encoder(), 'GPU')}"
                     elif s.startswith("over "):
                         j["activity"] = s
                     m = re.match(r"merged \d+ clips -> (.+?)\s+planned", s)

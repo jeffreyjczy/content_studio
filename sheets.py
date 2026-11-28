@@ -28,8 +28,7 @@ from pathlib import Path
 
 import numpy as np
 
-BIN = Path(r"C:\Users\jeffr\AppData\Local\Microsoft\WinGet\Packages"
-           r"\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\ffmpeg-9.1-full_build\bin")
+from paths import BIN  # noqa: E402  (ffmpeg folder, found per PC)
 FONT = "C\\:/Windows/Fonts/arialbd.ttf"
 
 

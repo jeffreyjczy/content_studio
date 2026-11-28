@@ -12,8 +12,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-FFMPEG = (r"C:\Users\jeffr\AppData\Local\Microsoft\WinGet\Packages"
-          r"\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\ffmpeg-9.1-full_build\bin\ffmpeg.exe")
+from paths import FFMPEG  # noqa: E402
 
 
 def main():

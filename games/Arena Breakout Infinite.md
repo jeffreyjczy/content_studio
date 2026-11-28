@@ -62,8 +62,8 @@ A raid can produce **both** a recap and separate moment shorts for its best figh
 1v2+ operator multi-kill or clutch → single operator kill after a real fight → extraction recap (with operator kills and/or a high Loot Value) → losing a real fight against several operators. NPC-only action is never ranked.
 
 ## Other notes
-- Mic commentary is Thai. Strong reactions near a fight make it better, but don't pick a clip from the transcript alone.
+- Mic commentary may be in any language. Strong reactions near a fight make it better, but don't pick a clip from the transcript alone.
 - Avoid scoreboard/spectate cards showing other players' names where you can.
 - Clips are horizontal, full-frame, at the source resolution. Layout hints for the merger's vertical Shorts: none (= `crop`) for gameplay, `blur` for inventory screens (wide UI), `center` for the end screen.
 - Example short title using the end screen: "2 Operators Down, 375K Loot Extracted". Use Operators Elim'd, never Total Eliminations.
-- Fights sheets (PROCEDURE step 5, `--fights`): NPC fights and looting are loud too, so many windows are scav fights or inventory screens after a fight. Use them to spot fights, then check operator kills with the "Operators Eliminated" counter as above. Tested on "Arena Breakout Infinite 2026.07.05 - 21.03.25.01" (84 min): 70 windows, 21 fights sheets + 11 overview sheets.
+- Fights sheets (PROCEDURE step 5, `--fights`): NPC fights and looting are loud too, so many windows are scav fights or inventory screens after a fight. Use them to spot fights, then check operator kills with the "Operators Eliminated" counter as above. Tested on an 84 min recording: 70 windows, 21 fights sheets + 11 overview sheets.

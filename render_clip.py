@@ -64,9 +64,8 @@ import tempfile
 from datetime import datetime
 from pathlib import Path
 
-BIN = Path(r"C:\Users\jeffr\AppData\Local\Microsoft\WinGet\Packages"
-           r"\Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe\ffmpeg-9.1-full_build\bin")
-FFMPEG, FFPROBE = str(BIN / "ffmpeg.exe"), str(BIN / "ffprobe.exe")
+from paths import BIN  # noqa: E402  (ffmpeg folder, found per PC)
+from paths import FFMPEG, FFPROBE, encoder_args  # noqa: E402
 FONT = "C\\:/Windows/Fonts/arialbd.ttf"
 
 
@@ -225,7 +224,7 @@ def render(src, out, segs, mic, info):
                 run([FFMPEG, "-v", "error", "-y", "-ss", str(s["start"]),
                      "-t", str(float(s["end"]) - float(s["start"])), "-i", str(src),
                      "-filter_complex", vf + audio_filter(mic, hold), "-map", "[v]", "-map", "[aout]",
-                     "-c:v", "h264_amf", "-quality", "quality", "-b:v", f"{mbps}M",
+                     *encoder_args(mbps),
                      "-c:a", "aac", "-b:a", "192k", "-ac", "2", str(part)])
                 parts.append(part)
                 actual.append(dict(s))

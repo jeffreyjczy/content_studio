@@ -27,9 +27,8 @@ import time
 from datetime import datetime
 from pathlib import Path
 
-# Env overrides exist only for testing against dummy folders.
-RECORDINGS_ROOT = Path(os.environ.get("HL_RECORDINGS_ROOT", r"E:\Recordings"))
-HIGHLIGHTS_ROOT = Path(os.environ.get("HL_HIGHLIGHTS_ROOT", r"E:\Highlights"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from paths import HIGHLIGHTS_ROOT, RECORDINGS_ROOT  # noqa: E402  (settings / HL_* env / defaults)
 LEDGER_PATH = HIGHLIGHTS_ROOT / "_ledger.json"
 VIDEO_EXTS = {".mp4", ".mkv", ".mov"}
 MIN_SIZE_BYTES = 100 * 1024 * 1024   # smaller files are accidental start/stop clips
