@@ -42,6 +42,7 @@ DEFAULTS = {
     "yt_title_fmt": "{title} | {game}",
     "yt_desc_head": "{game} Highlights",
     "game_names": {"Counter-Strike 2": "CS2"},
+    "thb_per_usd": 34,  # for showing API costs in THB (Anthropic bills in USD)
 }
 
 

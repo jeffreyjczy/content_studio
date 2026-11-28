@@ -5,6 +5,8 @@
 const $ = s => document.querySelector(s);
 const API = () => window.pywebview.api;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* money in THB first (USD rate from settings; Claude bills in USD) */
+const thb = usd => { const r = (S.settings && S.settings.thb_per_usd) || 34, v = usd * r; return `THB ${v < 10 ? v.toFixed(1) : Math.round(v).toLocaleString()}`; };
 
 /* ---------- icons ---------- */
 const P = {
@@ -998,9 +1000,28 @@ function pageSettings() {
   const st = S.settings, c = D.claude;
   const row = (t, s, ctl) => `<div class="srow"><div><b>${t}</b><span>${s}</span></div><div class="ctl">${ctl}</div></div>`;
   return `<div class="page"><div class="pagehead"><h1>Settings</h1></div><div class="settings">
-   <div class="shead">Claude</div>
-   ${row('Account', `Highlight runs use the account you're signed in to in the Claude Code CLI (${esc(c.path || 'claude')}). No API key is used.`,
-     c.found ? (c.signed_in ? `<span class="okline">${ic('check')}Signed in</span>` : `<span class="badline">${ic('warn')}Run claude in a terminal to sign in</span>`) : `<span class="badline">${ic('warn')}Claude Code not found</span>`)}
+   <div class="shead">AI</div>
+   ${(() => { const a = D.ai; if (!a) return row('Highlight runs', 'Loading…', '');
+     if (!a.claude_found) return row('Claude Code', 'Highlight runs need the Claude Code app. Install it, then restart Highlight Studio.', `<span class="badline">${ic('warn')}Not installed</span>`);
+     const seg = `<div class="seg" role="group" aria-label="Pay for highlight runs with">${[['key', 'API key'], ['signin', 'Claude sign-in']].map(([v, l]) => `<button data-action="ai-mode" data-v="${v}" aria-pressed="${a.mode === v}">${l}</button>`).join('')}</div>`;
+     let h = row('Pay for highlight runs with', a.mode === 'key'
+       ? 'Your own Anthropic API key. You pay Anthropic per run (usually about THB 8–20 per recording). Clearly allowed for apps like this one.'
+       : 'Your own Claude subscription, through Claude Code. Runs count toward your plan’s 5-hour and weekly limits.', seg);
+     h += row('API key', a.key.set ? `Saved in Windows Credential Manager (${esc(a.key.hint)}). Create or revoke keys at console.anthropic.com.` : 'Not set. Create one at console.anthropic.com → API keys, then paste it here. It is kept in Windows Credential Manager, never in a file.',
+       `<input type="password" class="setin" id="aiKey" placeholder="${a.key.set ? 'Paste a new key to replace' : 'sk-ant-…'}" autocomplete="off" aria-label="Anthropic API key"><button class="btn sm primary" data-action="ai-key-save">Save</button>${a.key.set ? `<button class="btn sm" data-action="ai-key-test">Test</button><button class="btn sm ghost" data-action="ai-key-clear">Remove</button>` : ''}`);
+     const accRow = acc => { const s = (D.aiAuth || {})[acc.id];
+       const state = !s ? '<span class="note">Checking…</span>' : s.logged_in ? `<span class="okline">${ic('check')}${esc(s.email || 'Signed in')}${s.plan ? ` · ${esc(s.plan)}` : ''}</span>` : `<span class="badline">${ic('warn')}Not signed in</span>`;
+       const use = `<button class="btn sm ${a.account === acc.id ? 'primary' : ''}" data-action="ai-account" data-id="${esc(acc.id)}" aria-pressed="${a.account === acc.id}">${a.account === acc.id ? 'In use' : 'Use'}</button>`;
+       return row(esc(acc.name), acc.id === 'default' ? 'The account you signed in to in Claude Code.' : 'An extra Claude account, kept separately by Highlight Studio.',
+         `${state}${use}<button class="btn sm" data-action="ai-login" data-id="${esc(acc.id)}">${s && s.logged_in ? 'Sign in again' : 'Sign in'}</button>${acc.id !== 'default' ? `<button class="btn sm ghost" data-action="ai-acc-remove" data-id="${esc(acc.id)}">Remove</button>` : ''}`); };
+     if (a.mode === 'signin') {
+       h += a.accounts.map(accRow).join('');
+       h += row('Add a Claude account', 'For a second subscription, such as a work account. You choose which one runs; the app never switches accounts by itself to get around limits.',
+         `<input type="text" class="setin" id="aiAccName" placeholder="Name, e.g. Work" aria-label="Account name"><button class="btn sm" data-action="ai-acc-add">Add and sign in</button>`);
+       h += row('Use the API key when the sign-in can’t', 'If your plan’s limit is too close for a recording, or the sign-in has expired, run it with your API key instead.',
+         `<button class="switch" data-action="ai-fallback" role="switch" aria-checked="${!!a.fallback}" aria-label="Use the API key as a fallback" ${a.key.set ? '' : 'disabled title="Save an API key first"'}></button>`);
+     }
+     return h; })()}
    ${row('Model for scripted games', 'Games whose playbook says Scripted: yes (Valorant, Counter-Strike 2) are mostly scripts, so a lighter model is enough. Other games use your default model.',
      `<select class="select" id="setModel"><option value="sonnet" ${st.valorant_model === 'sonnet' ? 'selected' : ''}>Sonnet</option><option value="default" ${st.valorant_model === 'default' ? 'selected' : ''}>Same as other games</option></select>`)}
    ${row('Highlight runs at the same time', 'Each recording gets its own agent. Running two at once is faster but heavier on the PC.',
@@ -1187,7 +1208,9 @@ function jobCard(j) {
     <div class="steps">${steps.map((s, i) => `<i class="${i < si ? 'done' : i === si ? 'now' : ''}"></i>`).join('')}</div>
     <div class="stepname"><span title="${esc(j.activity)}">Step ${si + 1} of ${steps.length}: ${esc(steps[si])}. ${esc(j.activity || '')}</span></div></div>`;
   const u = j.usage;
-  const usage = u ? `${u.tokens ? `${Math.round(u.tokens / 1000)}k tokens` : ''}${u.turns ? `, ${u.turns} turns` : ''}` : '';
+  const paid = j.ai && j.ai.mode === 'key' && u && u.cost_usd != null ? `, ${thb(u.cost_usd)} on your API key` : '';
+  const via = j.ai && j.ai.mode === 'signin' ? ` (${esc(j.ai.label)})` : '';
+  const usage = u ? `${u.tokens ? `${Math.round(u.tokens / 1000)}k tokens` : ''}${u.turns ? `, ${u.turns} turns` : ''}${paid}${via}` : '';
   if (j.state === 'done') {
     const acts = j.kind === 'thumb' ? `<button class="btn sm" data-action="thumb-open-p" data-p="${esc(j.path)}">${ic('image')}Open thumbnail</button>`
       : j.kind === 'merge' ? `<button class="btn sm" data-action="nav" data-page="merged">Open Merged</button>${j.out ? `<button class="btn sm ghost" data-action="reveal" data-p="${esc(j.out)}">Show in folder</button>` : ''}`
@@ -1340,6 +1363,23 @@ function descDialog(m) {
 }
 /* ---------- YouTube upload ---------- */
 async function refreshYt() { D.yt = await API().yt_status(); return D.yt; }
+/* AI: payment mode, key and sign-in accounts; login states load one by one (claude auth status) */
+async function loadAi(checkAuth = true) {
+  D.ai = await API().ai_status();
+  if (S.page === 'settings') render();
+  if (!checkAuth) return;
+  D.aiAuth = D.aiAuth || {};
+  for (const acc of D.ai.accounts) { D.aiAuth[acc.id] = await API().ai_auth(acc.id); if (S.page === 'settings') render(); }
+}
+/* after "Sign in": poll that account's login state for up to 3 minutes */
+async function waitAiLogin(id) {
+  for (let i = 0; i < 60; i++) {
+    await new Promise(r => setTimeout(r, 3000));
+    const s = await API().ai_auth(id); D.aiAuth = D.aiAuth || {}; D.aiAuth[id] = s;
+    if (S.page === 'settings') render();
+    if (s.logged_in) { toast('Signed in', s.email || ''); return; }
+  }
+}
 function ytGuide() {
   const yt = D.yt || {};
   const step = (n, title, body, btn) => `<li class="ystep"><span class="yn num">${n}</span><div><span class="yt-t">${title}</span><p>${body}</p>${btn || ''}</div></li>`;
@@ -1592,6 +1632,20 @@ document.addEventListener('click', async e => {
       toast(r.ok && D.yt.signed_in ? `Signed in as ${D.yt.channel.title}` : "Sign-in didn't finish", r.ok ? (D.yt.error || '') : r.error);
       if (dlg.open) ytGuide(); render(); break; }
     case 'yt-signout': await API().yt_sign_out(); await refreshYt(); toast('Signed out of YouTube'); render(); break;
+    case 'ai-mode': D.ai = await API().ai_set({ai_mode: t.dataset.v}); render(); break;
+    case 'ai-account': D.ai = await API().ai_set({ai_account: t.dataset.id}); render(); break;
+    case 'ai-fallback': D.ai = await API().ai_set({ai_key_fallback: !D.ai.fallback}); render(); break;
+    case 'ai-key-save': { const v = ($('#aiKey') || {}).value || ''; if (!v.trim()) { toast('Paste a key first'); break; }
+      t.disabled = true; const r = await API().ai_set_key(v); t.disabled = false;
+      if (!r.ok) { toast("Key not saved", r.error); break; }
+      D.ai = r.status; toast('API key saved', 'Anthropic accepted it.'); render(); break; }
+    case 'ai-key-test': { t.disabled = true; const r = await API().ai_test_key(); t.disabled = false; toast(r.ok ? 'The key works' : 'The key failed', r.ok ? '' : r.error); break; }
+    case 'ai-key-clear': { const r = await API().ai_set_key(''); if (r.ok) { D.ai = r.status; toast('API key removed'); render(); } break; }
+    case 'ai-login': await API().ai_login(t.dataset.id); toast('Sign-in opened', 'Finish it in the browser. If a window asks for a code, paste it there.'); waitAiLogin(t.dataset.id); break;
+    case 'ai-acc-add': { const name = (($('#aiAccName') || {}).value || '').trim(); if (!name) { toast('Give the account a name first'); break; }
+      const r = await API().ai_add_account(name); D.ai = r.status; render();
+      toast('Sign-in opened', 'Sign in with the other account in the browser.'); waitAiLogin(r.id); break; }
+    case 'ai-acc-remove': { const r = await API().ai_remove_account(t.dataset.id); if (r.ok) { D.ai = r.status; toast('Account removed'); render(); } else toast("Couldn't remove it", r.error); break; }
     case 'use-idea': { const inp = document.getElementById(t.dataset.for); if (!inp) break;
       const um = t.dataset.for === 'yTitle' && D.merged.find(x => x.path === S.uploadPath);
       inp.value = um ? ytTitle(t.textContent, um) : t.textContent; inp.dispatchEvent(new Event('input', {bubbles: true})); inp.focus(); break; }
@@ -1885,6 +1939,7 @@ async function boot() {
     const r = D.footage.find(x => x.status === 'done') || D.footage[0]; if (r) { S.detailRec = r.id; render(); }
   }
   refreshYt().then(() => { if (S.page === 'settings') render(); });
+  loadAi();
   API().rec_info().then(ri => { D.recInfo = ri; if (S.page === 'settings') render(); });
   // polling: jobs every second while something runs, every 4 s when idle; nothing but
   // a slow jobs check while the window is minimised or hidden

@@ -8,6 +8,7 @@ import threading
 import time
 from pathlib import Path
 
+import ai
 import library
 import music
 import recorder
@@ -142,6 +143,61 @@ class Api:
         if str(url).startswith(("https://ncs.io/", "https://studio.youtube.com/", "https://www.youtube.com/",
                                 "https://youtu.be/", "https://console.cloud.google.com/")):
             music.open_url(url)
+
+    # ------------------------------------------------------------ AI (API key / Claude sign-in)
+    def ai_status(self):
+        return ai.status()
+
+    def ai_auth(self, acc_id=None):
+        """Login state of one sign-in account (runs `claude auth status`, about 1 s)."""
+        return ai.auth_status(acc_id)
+
+    def ai_set(self, patch):
+        for k, v in (patch or {}).items():
+            if k == "ai_mode" and v in ("key", "signin"):
+                SETTINGS[k] = v
+            elif k == "ai_account" and any(a["id"] == v for a in ai.accounts()):
+                SETTINGS[k] = v
+            elif k == "ai_key_fallback":
+                SETTINGS[k] = bool(v)
+        save_settings(SETTINGS)
+        return ai.status()
+
+    def ai_set_key(self, key):
+        try:
+            key = (key or "").strip()
+            if key:
+                t = ai.test_key(key)
+                if not t["ok"]:
+                    return {"ok": False, "error": t["error"]}
+            info = ai.set_key(key)
+            if key and not SETTINGS.get("ai_mode"):
+                SETTINGS["ai_mode"] = "key"
+                save_settings(SETTINGS)
+            return {"ok": True, "key": info, "status": ai.status()}
+        except ValueError as e:
+            return {"ok": False, "error": str(e)}
+        except Exception as e:
+            return {"ok": False, "error": f"Couldn't save the key in Windows Credential Manager ({e})."}
+
+    def ai_test_key(self):
+        return ai.test_key()
+
+    def ai_add_account(self, name):
+        acc_id = ai.add_account(name)
+        ai.login(acc_id)
+        return {"id": acc_id, "status": ai.status()}
+
+    def ai_login(self, acc_id):
+        ai.login(acc_id)
+        return True
+
+    def ai_remove_account(self, acc_id):
+        try:
+            ai.remove_account(acc_id)
+            return {"ok": True, "status": ai.status()}
+        except ValueError as e:
+            return {"ok": False, "error": str(e)}
 
     # ------------------------------------------------------------ YouTube
     def yt_status(self):

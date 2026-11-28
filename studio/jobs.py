@@ -9,6 +9,7 @@ import time
 import uuid
 from pathlib import Path
 
+import ai
 import library
 from common import CLAUDE, DATA, NO_WINDOW, PIPE, PYTHON, SETTINGS, agent_file, child_env, ledger, paths
 
@@ -19,7 +20,7 @@ KEEP_DAYS = 14      # finished jobs and log files this old or older are removed 
 AGENT_TOOLS = "PowerShell,Bash,Read,Write,Edit,Glob,Grep"  # the highlight-maker's own tool list
 HL_STEPS = ["Claim", "Probe", "Analyze", "Plan clips", "Render", "Check", "Finish"]
 MERGE_STEPS = ["Read clips", "Beat-sync", "Plan cuts", "Encode", "Finish"]
-LOGIN_HINT = "Claude Code isn't logged in. Open a terminal, run `claude`, log in, then try again."
+LOGIN_HINT = "The Claude sign-in for this run isn't logged in. Sign in under Settings → AI, then try again."
 
 
 def scripted_game(game):
@@ -87,7 +88,7 @@ class Jobs:
                 out.append(d)
             return out
 
-    def add_highlight(self, rec_path, game):
+    def add_highlight(self, rec_path, game, ai_use=None, ai_account=None):
         # "valorant_model" is the setting's old key, kept so saved settings still apply
         model = SETTINGS.get("valorant_model", "sonnet") if scripted_game(game) else None
         with self.lock:
@@ -95,7 +96,7 @@ class Jobs:
                    and j["state"] in ("queued", "running") for j in self.jobs):
                 return None
             j = self._new("highlight", path=rec_path, game=game, model=model or "default",
-                          title=Path(rec_path).stem, steps=HL_STEPS)
+                          title=Path(rec_path).stem, steps=HL_STEPS, ai_use=ai_use, ai_account=ai_account)
             self.jobs.insert(0, j)
         self._save()
         return j["id"]
@@ -270,8 +271,12 @@ class Jobs:
             cmd += ["--model", j["model"]]
         log = DATA / "logs" / f"{time.strftime('%Y%m%d-%H%M%S')}-{j['id']}.jsonl"
         j["log"] = str(log)
+        try:
+            env, j["ai"] = ai.run_env(j.get("ai_use"), j.get("ai_account"))
+        except RuntimeError as e:
+            return self._finish(j, "failed", error=str(e))
         p = subprocess.Popen(cmd, cwd=str(PIPE), stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                             stderr=subprocess.STDOUT, env=_child_env(), creationflags=NO_WINDOW,
+                             stderr=subprocess.STDOUT, env=env, creationflags=NO_WINDOW,
                              text=True, encoding="utf-8", errors="replace", bufsize=1)
         with self.lock:
             self.procs[j["id"]] = p
@@ -314,7 +319,8 @@ class Jobs:
                      "turns": result.get("num_turns"),
                      "tokens": sum(int(u.get(k) or 0) for k in ("input_tokens", "output_tokens",
                                                                  "cache_creation_input_tokens", "cache_read_input_tokens")),
-                     "output_tokens": u.get("output_tokens")}
+                     "output_tokens": u.get("output_tokens"),
+                     "cost_usd": result.get("total_cost_usd")}
         # the ledger is the truth about how it ended
         led = ledger.load()
         e = led["recordings"].get(ledger.key_of(rec)) or {}
@@ -329,9 +335,17 @@ class Jobs:
         if e_status == "done":
             return self._finish(j, "done", step=len(HL_STEPS) - 1, report=text, usage=usage,
                                 clips=e.get("clip_count"), clips_dir=e.get("clips_dir"))
-        err = LOGIN_HINT if re.search(r"log ?in|/login|authenticat|invalid api key|oauth", blob, re.I) and \
-            not result else (e.get("reason") or (text[-400:] if text else "") or " ".join(raw_tail)[-400:]
-                             or f"claude exited with code {p.returncode}")
+        auth_fail = re.search(r"log ?in|/login|authenticat|invalid api key|oauth", blob, re.I) and not result
+        if re.search(r"credit balance is too low", blob, re.I):
+            err = ("Your Anthropic credit balance is too low. Add credits in the Anthropic Console, "
+                   "or switch to your Claude sign-in in Settings → AI.")
+        elif auth_fail and (j.get("ai") or {}).get("mode") == "key":
+            err = "Anthropic didn't accept the API key. Check it in Settings → AI."
+        elif auth_fail:
+            err = LOGIN_HINT
+        else:
+            err = (e.get("reason") or (text[-400:] if text else "") or " ".join(raw_tail)[-400:]
+                   or f"claude exited with code {p.returncode}")
         self._finish(j, "failed", report=text, usage=usage, error=err)
 
     # ------------------------------------------------------------ YouTube upload
