@@ -33,11 +33,11 @@ Claude runs use the account signed in to the Claude Code CLI. No API key is used
 | `merge_highlights.py` | Montage editor (Shorts or long) |
 
 ## Setup (Windows)
-- Python 3.13 and ffmpeg (on PATH, or the WinGet path set in the scripts).
+- Python 3.13 and ffmpeg (bundled in the installed app; from source: on PATH or a winget Gyan.FFmpeg install, see `paths.py`).
 - [Claude Code](https://claude.com/claude-code), with an Anthropic API key or a Claude sign-in (Settings → AI). The `highlight-maker` agent ships in `agent/` and is passed to Claude Code per run; nothing goes into `~/.claude`.
-- From source: `python -m venv .venv`, then `.venv\Scripts\pip install -r requirements.txt`. The installer (`toolsuild.ps1`) bundles all of this.
-- Desktop shortcut: `powershell -File studio\install_shortcut.ps1`.
-- YouTube upload: create your own Google Cloud OAuth client of type "Desktop app". The in-app guide at Settings → YouTube → Set up walks through it.
+- From source: `python -m venv .venv`, then `.venv\Scripts\pip install -r requirements.txt`. The installer (`tools\build.ps1`) bundles all of this.
+- Desktop shortcut (from source): `powershell -File studio\install_shortcut.ps1`.
+- YouTube upload: users click Sign in with Google (the app's own OAuth client, `studio\youtube_client.json`, see `docs/PUBLISHING.md`). Advanced: your own Google Cloud client file.
 
 ## Privacy
 No credentials are stored in this repository. The YouTube sign-in token and OAuth client file live only in `%LOCALAPPDATA%\HighlightStudio\youtube\` on the user's PC. [`docs/`](docs/) holds the app's home page and privacy policy for the Google consent screen, served by GitHub Pages at https://jeffreyjczy.github.io/highlight_studio/.
