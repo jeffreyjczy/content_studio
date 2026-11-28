@@ -1019,7 +1019,10 @@ function pageMusic() {
 function pageSettings() {
   const st = S.settings, c = D.claude;
   const row = (t, s, ctl) => `<div class="srow"><div><b>${t}</b><span>${s}</span></div><div class="ctl">${ctl}</div></div>`;
-  return `<div class="page"><div class="pagehead"><h1>Settings</h1></div><div class="settings">
+  const setup = S.setup ? `<div class="setupcard"><h2>Get started</h2><p>Highlight Studio checked this PC. Fix anything marked below, then press Done.</p>
+     ${(D.setupItems || []).map(x => `<div class="setuprow">${x.ok ? `<span class="okline">${ic('check')}</span>` : `<span class="${x.optional ? 'note' : 'badline'}">${ic(x.optional ? 'activity' : 'warn')}</span>`}<div><b>${esc(x.title)}</b><span>${esc(x.detail)}</span></div></div>`).join('') || '<div class="note">Checking…</div>'}
+     <div class="setupfoot"><button class="btn" data-action="setup-recheck">${ic('refresh')}Check again</button><button class="btn primary" data-action="setup-done">Done</button></div></div>` : '';
+  return `<div class="page"><div class="pagehead"><h1>Settings</h1></div><div class="settings">${setup}
    <div class="shead">AI</div>
    ${(() => { const a = D.ai; if (!a) return row('Highlight runs', 'Loading…', '');
      if (!a.claude_found) return row('Claude Code', 'Highlight runs need the Claude Code app. Install it, then restart Highlight Studio.', `<span class="badline">${ic('warn')}Not installed</span>`);
@@ -1404,6 +1407,7 @@ function descDialog(m) {
 }
 /* ---------- YouTube upload ---------- */
 async function refreshYt() { D.yt = await API().yt_status(); return D.yt; }
+async function loadSetup() { S.setup = true; S.page = 'settings'; render(); D.setupItems = await API().setup_check(); render(); }
 async function loadUsage() { try { D.usage = await API().usage_now(); } catch { D.usage = null; } renderTop(); }
 /* Usage guard: estimate first; start only what fits, or ask what to do with the rest */
 const pct = x => x < 0.005 ? '<1 %' : `${Math.max(1, Math.round(x * 100))} %`;
@@ -1717,6 +1721,9 @@ document.addEventListener('click', async e => {
     case 'ai-account': D.ai = await API().ai_set({ai_account: t.dataset.id}); render(); break;
     case 'rec-recorder': { D.recInfo = await API().rec_set_recorder(t.dataset.v); const i = await API().init(); S.settings = i.settings; render(); break; }
     case 'rec-use-output': { const out = await API().rec_use_output(); if (out) { const i = await API().init(); S.settings = i.settings; toast('Recordings folder changed', 'Restart Highlight Studio to use ' + out + '.'); render(); } break; }
+    case 'open-update': if (D.update && D.update.url) API().open_url(D.update.url); break;
+    case 'setup-recheck': D.setupItems = null; render(); D.setupItems = await API().setup_check(); render(); break;
+    case 'setup-done': S.setup = false; S.settings.setup_done = true; API().settings_set({setup_done: true}); render(); break;
     case 'g-refresh': { const on = S.settings.guard_refresh === false; S.settings.guard_refresh = on; await API().guard_set({guard_refresh: on}); render(); break; }
     case 'ai-fallback': D.ai = await API().ai_set({ai_key_fallback: !D.ai.fallback}); render(); break;
     case 'ai-key-save': { const v = ($('#aiKey') || {}).value || ''; if (!v.trim()) { toast('Paste a key first'); break; }
@@ -2023,6 +2030,7 @@ async function boot() {
   if (open && open[2] === 'thumb') { const m = D.merged[0]; if (m) thumbDialog(m); }
   if (open && open[2] === 'ytguide') { await refreshYt(); ytGuide(); }
   if (open && open[2] === 'autofill') afOpen();
+  if ((open && open[2] === 'setup') || (S.settings.setup_done === false && !DEMO)) loadSetup();
   if (open && open[2] === 'guard') { const g = await API().highlight_preflight([]); if (g.ok && g.blocked.length) guardDialog(g); }  // dev: the usage guard dialog
   if (DEMO) {
     const long = D.sets.flatMap(s => s.clips).sort((a, b) => b.title.length - a.title.length).slice(0, 4);
@@ -2034,6 +2042,7 @@ async function boot() {
   }
   refreshYt().then(() => { if (S.page === 'settings') render(); });
   loadAi(); loadUsage();
+  API().update_check().then(u => { if (u && u.latest) toast(`Highlight Studio ${u.latest} is available`, `You have ${u.current}. Download the new installer and run it; your settings stay.`, ['Open', 'open-update']); D.update = u; });
   API().rec_info().then(ri => { D.recInfo = ri; if (S.page === 'settings') render(); });
   // polling: jobs every second while something runs, every 4 s when idle; nothing but
   // a slow jobs check while the window is minimised or hidden

@@ -4,3 +4,4 @@ __pycache__/
 
 # The app's YouTube OAuth client: shipped in the installer, never in git
 studio/youtube_client.json
+build/

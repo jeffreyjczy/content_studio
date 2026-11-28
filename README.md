@@ -1,10 +1,10 @@
 # highlight_studio
 
-A personal pipeline that turns gameplay recordings into highlight shorts, merges them into music-synced videos, and uploads them to YouTube, with a Windows desktop app (**Highlight Studio**) on top.
+A pipeline that turns gameplay recordings into highlight shorts, merges them into music-synced videos, and uploads them to YouTube, with a Windows desktop app (**Highlight Studio**) on top. To build the installer and share it, see [`docs/PUBLISHING.md`](docs/PUBLISHING.md).
 
 ## How it works
-1. **Recordings** (NVIDIA or AMD Adrenalin, AV1) land in `E:\Recordings\<Game>\`.
-2. A **Claude Code agent** (`highlight-maker`) follows [`PROCEDURE.md`](PROCEDURE.md) and the game's playbook in [`games/`](games/) to find the best moments. It uses the helper scripts below and writes lossless clips plus `clips.json` to `E:\Highlights\<Game>\<recording>\`.
+1. **Recordings** (NVIDIA App or AMD Adrenalin) land in the recordings folder (`<recordings>\<Game>\`, set in Settings).
+2. A **Claude Code agent** (`highlight-maker`) follows [`PROCEDURE.md`](PROCEDURE.md) and the game's playbook in [`games/`](games/) to find the best moments. It uses the helper scripts below and writes lossless clips plus `clips.json` to `<highlights>\<Game>\<recording>\`.
 3. **`merge_highlights.py`** edits chosen clips into a montage. The montage has beat-synced cuts, tight trims around kills, transitions, and a sound mix. It comes out as a vertical Short or a long horizontal video.
 4. **Highlight Studio** does all of the above from one window.
 
@@ -34,8 +34,8 @@ Claude runs use the account signed in to the Claude Code CLI. No API key is used
 
 ## Setup (Windows)
 - Python 3.13 and ffmpeg (on PATH, or the WinGet path set in the scripts).
-- [Claude Code](https://claude.com/claude-code), signed in, with the `highlight-maker` agent in `~/.claude/agents/`.
-- App environment: `python -m venv .venv`, then `.venv\Scripts\pip install -r studio/requirements.txt` (plus `faster-whisper` for `transcribe.py`).
+- [Claude Code](https://claude.com/claude-code), with an Anthropic API key or a Claude sign-in (Settings → AI). The `highlight-maker` agent ships in `agent/` and is passed to Claude Code per run; nothing goes into `~/.claude`.
+- From source: `python -m venv .venv`, then `.venv\Scripts\pip install -r requirements.txt`. The installer (`toolsuild.ps1`) bundles all of this.
 - Desktop shortcut: `powershell -File studio\install_shortcut.ps1`.
 - YouTube upload: create your own Google Cloud OAuth client of type "Desktop app". The in-app guide at Settings → YouTube → Set up walks through it.
 

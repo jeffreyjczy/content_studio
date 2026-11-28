@@ -43,6 +43,7 @@ DEFAULTS = {
     "yt_desc_head": "{game} Highlights",
     "game_names": {"Counter-Strike 2": "CS2"},
     "thb_per_usd": 34,  # for showing API costs in THB (Anthropic bills in USD)
+    "update_repo": "",  # "owner/name" on GitHub: Studio says when a newer release is out
 }
 
 
@@ -74,6 +75,8 @@ if any(not SETTINGS.get(k) for k in paths.FOLDER_KEYS):  # first start: write th
     for k, v in paths.default_folders().items():
         if not SETTINGS.get(k):
             SETTINGS[k] = v
+    if "setup_done" not in SETTINGS and not any((DATA / "logs").glob("*")):
+        SETTINGS["setup_done"] = False  # a new install: Studio opens the Get started checklist
     try:
         save_settings(SETTINGS)
     except OSError:

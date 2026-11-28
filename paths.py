@@ -146,8 +146,9 @@ def python():
     s = user_settings()
     if s.get("python") and Path(s["python"]).exists():
         return s["python"]
-    if getattr(sys, "frozen", False):
-        return sys.executable  # the installed app runs scripts itself (see studio/main.py --run-script)
+    bundled = HERE.parent / "python" / "python.exe"   # installed app: <install>\python next to <install>\app
+    if bundled.exists():
+        return str(bundled)
     return shutil.which("python") or sys.executable
 
 

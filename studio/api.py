@@ -111,7 +111,7 @@ class Api:
 
     def settings_set(self, patch):
         for k, v in (patch or {}).items():
-            if k in ("merged_root", "music_root", "recordings_root", "highlights_root", "work_root", "jobs_at_once", "valorant_model", "watch_downloads",
+            if k in ("setup_done", "merged_root", "music_root", "recordings_root", "highlights_root", "work_root", "jobs_at_once", "valorant_model", "watch_downloads",
                      "theme", "last_page", "merge", "window", "rec_hotkey",
                      "yt_title_fmt", "yt_desc_head", "game_names"):
                 SETTINGS[k] = v
@@ -142,8 +142,33 @@ class Api:
 
     def open_url(self, url):
         if str(url).startswith(("https://ncs.io/", "https://studio.youtube.com/", "https://www.youtube.com/",
-                                "https://youtu.be/", "https://console.cloud.google.com/")):
+                                "https://youtu.be/", "https://console.cloud.google.com/",
+                                "https://console.anthropic.com/", "https://github.com/")):
             music.open_url(url)
+
+    def update_check(self):
+        """Newer release on GitHub? Setting update_repo = "owner/name" (no repo set: no check).
+        {current, latest, url} or {current} when up to date / unknown. Never downloads anything."""
+        import urllib.request
+        cur_file = PIPE / "VERSION"
+        current = cur_file.read_text(encoding="ascii").strip() if cur_file.exists() else "dev"
+        repo = SETTINGS.get("update_repo") or ""
+        if not re.fullmatch(r"[\w.-]+/[\w.-]+", repo) or current == "dev":
+            return {"current": current}
+        try:
+            req = urllib.request.Request(f"https://api.github.com/repos/{repo}/releases/latest",
+                                         headers={"Accept": "application/vnd.github+json", "User-Agent": "HighlightStudio"})
+            with urllib.request.urlopen(req, timeout=10) as r:
+                rel = json.loads(r.read().decode("utf-8"))
+        except Exception:
+            return {"current": current}
+        latest = str(rel.get("tag_name") or "").lstrip("v")
+
+        def ver(s):
+            return tuple(int(x) for x in re.findall(r"\d+", s)[:3])
+        if latest and ver(latest) > ver(current):
+            return {"current": current, "latest": latest, "url": rel.get("html_url")}
+        return {"current": current}
 
     # ------------------------------------------------------------ AI (API key / Claude sign-in)
     def ai_status(self):
@@ -297,6 +322,48 @@ class Api:
 
     def rec_info(self):
         return self._rec.info()
+
+    def setup_check(self):
+        """First-run checklist: [{id, ok, title, detail}] (what's ready and what to do)."""
+        import paths
+        import youtube
+        out = []
+        det = recorder.detect()
+        b = recorder.backend()
+        out.append({"id": "recorder", "ok": bool(det["suggested"]) and b.running(),
+                    "title": f"Recorder: {b.label}",
+                    "detail": (f"Found {', '.join(det['gpus']) or 'no graphics card info'}. "
+                               + ("It's running." if b.running() else f"Open {b.app} so the Record button works."))})
+        rec_out = b.output_dir()
+        out.append({"id": "folders", "ok": RECORDINGS_ROOT.exists(),
+                    "title": "Recordings folder",
+                    "detail": f"{RECORDINGS_ROOT}" + ("" if not rec_out else
+                              (" (the recorder saves here too)." if Path(rec_out).resolve() == RECORDINGS_ROOT.resolve()
+                               else f". Your recorder saves to {rec_out}: use that folder below."))})
+        st = ai.status()
+        if st["mode"] == "key":
+            ok, detail = st["key"]["set"], ("API key saved." if st["key"]["set"] else "Paste your Anthropic API key below.")
+        else:
+            a = ai.auth_status()
+            ok = a.get("logged_in", False)
+            detail = f"Signed in as {a.get('email')}." if ok else "Sign in with your Claude account below."
+        if not st["claude_found"]:
+            ok, detail = False, "Claude Code isn't installed. Run the installer again and tick 'Install Claude Code'."
+        out.append({"id": "ai", "ok": ok, "title": "AI for highlight runs", "detail": detail})
+        y = youtube.status()
+        out.append({"id": "youtube", "ok": y.get("signed_in", False), "optional": True, "title": "YouTube (optional)",
+                    "detail": f"Signed in as {y['channel']['title']}." if y.get("signed_in") else
+                    ("Sign in with Google below to upload from the app." if y.get("client") else
+                     "Not available in this copy of the app.")})
+        try:
+            ff = run([paths.FFMPEG, "-version"], timeout=20).returncode == 0
+        except OSError:
+            ff = False
+        enc = paths.video_encoder() if ff else None
+        out.append({"id": "tools", "ok": ff, "title": "Video tools",
+                    "detail": f"ffmpeg works; encoding with the {paths.ENCODER_NAMES.get(enc, enc)}." if ff else
+                    "ffmpeg is missing. Reinstall Highlight Studio."})
+        return out
 
     def rec_set_recorder(self, rid):
         """Switch between AMD Adrenalin and the NVIDIA App. The hotkey follows when it was the
