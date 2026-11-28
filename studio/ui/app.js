@@ -1080,10 +1080,9 @@ function pageSettings() {
    ${row('Short game names', 'Used for {game}. One per line, like Counter-Strike 2 = CS2.',
      `<textarea class="setin" id="setGameNames" rows="2" aria-label="Short game names">${esc(Object.entries(st.game_names || {}).map(([k, v]) => `${k} = ${v}`).join('\n'))}</textarea>`)}
    ${(() => { const y = D.yt || {};
-     if (!y.client) return row('YouTube uploads', 'Not set up yet. A one-time setup of about 15 minutes lets the app upload merged videos to your channel when you press Upload.', `<button class="btn sm primary" data-action="yt-setup">Set up</button>`);
+     if (!y.client) return row('YouTube uploads', "YouTube upload isn't available in this copy of Highlight Studio.", '');
      const own = y.own_client ? ' Using your own Google Cloud client file.' : '';
-     const ownBtn = y.own_client && y.app_client ? `<button class="btn sm ghost" data-action="yt-app-client" title="Forget your own client file and use the app's sign-in">Use the app's sign-in</button>`
-       : !y.own_client ? `<button class="btn sm ghost" data-action="yt-setup" title="Use your own Google Cloud client (your own upload quota)">Advanced</button>` : `<button class="btn sm" data-action="yt-setup">Setup steps</button>`;
+     const ownBtn = y.own_client && y.app_client ? `<button class="btn sm ghost" data-action="yt-app-client" title="Forget your own client file and use the app's sign-in">Use the app's sign-in</button>` : '';
      if (!y.signed_in) return row('YouTube uploads', (y.error ? esc(y.error) : 'Sign in with the Google account that owns your channel. The app can then upload merged videos when you press Upload; it starts them as Private.') + own,
        `${ownBtn}<button class="btn sm primary" data-action="yt-signin">Sign in with Google</button>`);
      return row('YouTube uploads', `Signed in as <b>${esc(y.channel.title)}</b>. Uploads default to Private. Google may ask you to sign in again about once a week; the app opens it for you.${own}`, `<span class="okline">${ic('check')}Connected</span>${ownBtn}<button class="btn sm ghost" data-action="yt-signout">Sign out</button>`);
@@ -1178,8 +1177,12 @@ function renderDetail() {
   // unchanged panel: leave it alone so a playing video keeps playing
   const cur = host.querySelector('.flyout');
   if (cur && cur.dataset.sig === html) return;
+  // same short, other details changed (favorite, score, queue): carry the player over so playback isn't reset
+  const oldWrap = cur && cur.querySelector('.vwrap'), oldVid = oldWrap && oldWrap.querySelector('video');
   host.innerHTML = RESIZER + html;
   host.querySelector('.flyout').dataset.sig = html;
+  const newWrap = host.querySelector('.vwrap'), newVid = newWrap && newWrap.querySelector('video');
+  if (oldVid && newVid && oldVid.getAttribute('src') === newVid.getAttribute('src')) newWrap.replaceWith(oldWrap);
 }
 // hook / action / payoff of a short; older runs only have a total, so start each part from it
 function scoreParts(c) {
@@ -1464,23 +1467,6 @@ async function waitAiLogin(id) {
     if (s.logged_in) { toast('Signed in', s.email || ''); return; }
   }
 }
-function ytGuide() {
-  const yt = D.yt || {};
-  const step = (n, title, body, btn) => `<li class="ystep"><span class="yn num">${n}</span><div><span class="yt-t">${title}</span><p>${body}</p>${btn || ''}</div></li>`;
-  const link = (url, label) => `<button class="btn sm" data-action="open-url" data-url="${url}">${label}</button>`;
-  openDialog(`<div class="dlg-body"><h2>Set up YouTube uploads</h2>
-    <p>A one-time setup of about 15 minutes. It's free: no billing account is needed. It gives the app permission to upload to your channel; the app still only uploads when you press Upload.</p>
-    <ol class="ysteps">
-     ${step(1, 'Create a Google Cloud project', 'Sign in with the Google account that owns your YouTube channel, then create a project named "Highlight Studio".', link('https://console.cloud.google.com/projectcreate', 'Open project page'))}
-     ${step(2, 'Turn on the YouTube Data API v3', 'With the new project selected, click Enable.', link('https://console.cloud.google.com/apis/library/youtube.googleapis.com', 'Open YouTube Data API'))}
-     ${step(3, 'Set up the consent screen', 'User type <b>External</b>. Under Branding, fill in only the app name and your email: leave the logo, links and domains empty. Under Data access, add the scopes <code>youtube.upload</code> and <code>youtube.readonly</code>. Under Audience, leave it in <b>Testing</b> and add your own Gmail under <b>Test users</b>. In Testing, Google asks you to sign in again about once a week; the app opens that sign-in for you when you upload.', link('https://console.cloud.google.com/auth/overview', 'Open consent screen'))}
-     ${step(4, 'Create the app key', 'Clients → Create client → Application type <b>Desktop app</b> → Create → <b>Download JSON</b>.', link('https://console.cloud.google.com/auth/clients', 'Open clients'))}
-     ${step(5, 'Connect it here', `Choose the JSON file you downloaded, then sign in. Google warns "Google hasn't verified this app" because it's your own private app: choose <b>Advanced → Go to Highlight Studio</b>.`,
-       `<div class="jobacts"><button class="btn sm ${yt.client ? '' : 'primary'}" data-action="yt-client">${yt.client ? ic('check') + 'Client file added' : 'Choose client file'}</button><button class="btn sm ${yt.client && !yt.signed_in ? 'primary' : ''}" data-action="yt-signin" ${yt.client ? '' : 'disabled'}>${yt.signed_in ? ic('check') + 'Signed in as ' + esc(yt.channel.title) : 'Sign in'}</button></div>`)}
-    </ol>
-    <p class="note">New API apps may only be allowed to upload as Private until Google reviews them. If that happens, the app tells you and links to YouTube Studio, where you publish with one click.</p></div>
-    <div class="dlg-foot"><button class="btn" data-action="dlg-close">Close</button></div>`);
-}
 function uploadDialog(m) {
   const {txt, warn, tagList} = buildDesc(m);
   const short = m.fmt === 'short' && m.len <= 180;
@@ -1703,9 +1689,6 @@ document.addEventListener('click', async e => {
     case 'collapse-sets': { const sets = D.sets.filter(s => s.game === t.dataset.g);
       sets.forEach(s => t.dataset.mode === 'collapse' ? S.collapsed.add('r:' + s.id) : S.collapsed.delete('r:' + s.id)); lsSet('collapsed', [...S.collapsed]); render(); break; }
     case 'open-url': e.preventDefault(); API().open_url(t.dataset.url); break;
-    case 'yt-setup': await refreshYt(); ytGuide(); break;
-    case 'yt-client': { const r = await API().yt_choose_client(); if (!r.ok && r.error) toast("That file didn't work", r.error);
-      await refreshYt(); if (dlg.open) ytGuide(); render(); break; }
     case 'rec-toggle': {
       t.disabled = true;
       const r = await API().rec_toggle();
@@ -1714,7 +1697,7 @@ document.addEventListener('click', async e => {
     case 'yt-signin': { t.disabled = true; toast('Finish signing in in your browser', 'Choose your channel\'s Google account, then Advanced → Go to Highlight Studio.');
       const r = await API().yt_sign_in(); await refreshYt();
       toast(r.ok && D.yt.signed_in ? `Signed in as ${D.yt.channel.title}` : "Sign-in didn't finish", r.ok ? (D.yt.error || '') : r.error);
-      if (dlg.open) ytGuide(); render(); break; }
+      render(); break; }
     case 'yt-app-client': await API().yt_use_app_client(); await refreshYt(); toast("Using the app's YouTube sign-in", 'Sign in again with Google.'); render(); break;
     case 'yt-signout': await API().yt_sign_out(); await refreshYt(); toast('Signed out of YouTube'); render(); break;
     case 'ai-mode': D.ai = await API().ai_set({ai_mode: t.dataset.v}); loadUsage(); render(); break;
@@ -1757,7 +1740,7 @@ document.addEventListener('click', async e => {
         if (!r.ok) toast("Sign-in didn't finish", r.error);
       }
       t.disabled = false;
-      if (D.yt.signed_in) uploadDialog(m); else if (!D.yt.client) ytGuide(); break; }
+      if (D.yt.signed_in) uploadDialog(m); else if (!D.yt.client) toast("YouTube upload isn't available in this copy of Highlight Studio."); break; }
     case 'yt-upload': startUpload(); break;
     case 'fs-enter': enterTheater(t.closest('.vwrap')); break;
     case 'fs-exit': exitTheater(); break;
@@ -2028,7 +2011,6 @@ async function boot() {
   if (S.page === 'music' && S.musicTab === 'ncs') ncsLoad();
   if (open && open[2] === 'playbooks') openPlaybooks();
   if (open && open[2] === 'thumb') { const m = D.merged[0]; if (m) thumbDialog(m); }
-  if (open && open[2] === 'ytguide') { await refreshYt(); ytGuide(); }
   if (open && open[2] === 'autofill') afOpen();
   if ((open && open[2] === 'setup') || (S.settings.setup_done === false && !DEMO)) loadSetup();
   if (open && open[2] === 'guard') { const g = await API().highlight_preflight([]); if (g.ok && g.blocked.length) guardDialog(g); }  // dev: the usage guard dialog

@@ -29,8 +29,8 @@ Limits while the project is in Testing:
 To lift these limits later, submit the app for Google's OAuth verification and the YouTube API
 compliance audit. You need both for public uploads and more quota.
 
-A friend who wants their own quota can choose their own client file under
-**Settings → YouTube → Advanced**.
+Friends never set up Google Cloud: the in-app setup guide was removed, and they only see
+**Sign in with Google**.
 
 ### AI
 - **API key mode (default):** each friend creates a key at console.anthropic.com and pastes it into

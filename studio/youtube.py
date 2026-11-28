@@ -115,8 +115,8 @@ def sign_in():
     from google_auth_oauthlib.flow import InstalledAppFlow
     cf = client_file()
     if not cf:
-        raise YTError("This copy of Highlight Studio has no YouTube sign-in built in. Choose your own client "
-                      "file under Settings → YouTube (Setup steps).")
+        raise YTError("YouTube upload isn't available in this copy of Highlight Studio "
+                      "(it was built without the app's Google sign-in).")
     with _lock:
         flow = InstalledAppFlow.from_client_secrets_file(str(cf), SCOPES)
         creds = flow.run_local_server(port=0, open_browser=True, timeout_seconds=300,
