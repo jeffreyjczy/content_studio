@@ -293,6 +293,26 @@ class Api:
     def rec_info(self):
         return self._rec.info()
 
+    def rec_set_recorder(self, rid):
+        """Switch between AMD Adrenalin and the NVIDIA App. The hotkey follows when it was the
+        other recorder's default."""
+        if rid not in recorder.BACKENDS:
+            return self._rec.info()
+        old = recorder.BACKENDS.get(SETTINGS.get("recorder"))
+        if not SETTINGS.get("rec_hotkey") or (old and SETTINGS.get("rec_hotkey") == old.default_hotkey):
+            SETTINGS["rec_hotkey"] = recorder.BACKENDS[rid].default_hotkey
+        SETTINGS["recorder"] = rid
+        save_settings(SETTINGS)
+        return self._rec.info()
+
+    def rec_use_output(self):
+        """Use the recorder's own save folder as the recordings folder (takes effect after a restart)."""
+        out = recorder.output_dir()
+        if out:
+            SETTINGS["recordings_root"] = out
+            save_settings(SETTINGS)
+        return out
+
     # ------------------------------------------------------------ rerun a processed recording
     def _old_shorts(self, rec):
         r"""Folders under E:\Highlights that hold this recording's shorts: the ledger's clips

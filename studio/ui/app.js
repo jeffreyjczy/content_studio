@@ -219,7 +219,7 @@ function renderTop() {
   setAttr($('#qBtn'), 'aria-pressed', S.queueOpen);
   renderRec();
 }
-/* recording (AMD Adrenalin, via its record hotkey). The timer shows minutes only and is
+/* recording (AMD Adrenalin or NVIDIA App, via its record hotkey). The timer shows minutes only and is
    refreshed every 15 s from started_at: no backend calls, one text node. */
 // "10 h 43 m", "43 m"
 const hm = s => { s = Math.max(0, Math.floor(s / 60)); const h = Math.floor(s / 60), m = s % 60; return h ? `${h} h ${String(m).padStart(2, '0')} m` : `${m} m`; };
@@ -238,7 +238,7 @@ function renderRec() {
     const tip = `Recording ${esc(r.game)} since ${new Date(r.started_at * 1000).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'})}, ${size(r.size)} so far${left ? `. Space for about ${left} more` : ''}`;
     return setHTML(box, `<span class="recpill" title="${tip}"><span class="rec-dot"></span><b>REC</b><span class="recgame">${esc(r.game)}</span><span class="num" data-recel>${recElapsed()}</span>${left ? `<span class="recleft num ${secsLeft < 3600 ? 'low' : ''}" data-recleft>${left} left</span>` : ''}</span><button class="tb-btn recstop" data-action="rec-toggle" title="Stop recording (${hk})">Stop</button>`);
   }
-  setHTML(box, `<button class="tb-btn recbtn" data-action="rec-toggle" title="Start AMD Adrenalin recording (${hk})"><span class="rec-dot idle"></span><span>Record</span></button>`);
+  setHTML(box, `<button class="tb-btn recbtn" data-action="rec-toggle" title="Start recording with ${esc((D.recInfo && D.recInfo.label) || 'your recorder')} (${hk})"><span class="rec-dot idle"></span><span>Record</span></button>`);
 }
 function tickRec() {
   if (!(D.rec && D.rec.recording)) return;
@@ -1058,11 +1058,17 @@ function pageSettings() {
    ${row('Game playbooks', 'The rules the highlight maker follows for each game, in plain view. To change one, ask Claude in the terminal.',
      `<button class="btn sm" data-action="playbooks">${ic('book')}View playbooks</button>`)}
    <div class="shead">Recording</div>
-   ${(() => { const ri = D.recInfo || {};
-     return row('AMD Adrenalin', ri.adrenalin === false ? "AMD Software isn't running, so the Record button can't start a recording." : `The Record button in the top bar presses Adrenalin's record hotkey.${ri.output ? ` Adrenalin saves to ${esc(ri.output)}.` : ''}`,
-       ri.adrenalin === false ? `<span class="badline">${ic('warn')}Not running</span>` : ri.output_ok === false ? `<span class="badline">${ic('warn')}Saves outside ${esc(ri.recordings)}</span>` : `<span class="okline">${ic('check')}Ready</span>`)
-     + row('Record hotkey', 'Must match Adrenalin → Settings → Hotkeys → Record video. Click the box and press the keys.',
-       `<input type="text" class="hkin" id="recKey" readonly value="${esc(st.rec_hotkey || 'Ctrl+Shift+E')}" aria-label="Record hotkey">`); })()}
+   ${(() => { const ri = D.recInfo || {}, det = ri.detected || {}, label = ri.label || 'Recorder';
+     const gpuNote = det.gpus && det.gpus.length ? ` This PC: ${esc(det.gpus.join(', '))}.` : '';
+     const pick = `<div class="seg" role="group" aria-label="Recorder">${[['amd', 'AMD Adrenalin'], ['nvidia', 'NVIDIA App']].map(([v, l]) => `<button data-action="rec-recorder" data-v="${v}" aria-pressed="${ri.recorder === v}">${l}${det.suggested === v ? ' ✓' : ''}</button>`).join('')}</div>`;
+     return row('Recorder', `The Record button presses your recorder's own hotkey. ✓ = found on this PC.${gpuNote}`, pick)
+     + row(esc(label), ri.running === false ? `${esc(ri.app || label)} isn't running, so the Record button can't start a recording.`
+         : `Ready to record.${ri.output ? ` It saves to ${esc(ri.output)}.` : ''}`,
+       ri.running === false ? `<span class="badline">${ic('warn')}Not running</span>`
+         : ri.output_ok === false ? `<span class="badline">${ic('warn')}Saves outside ${esc(ri.recordings)}</span><button class="btn sm" data-action="rec-use-output" title="Make ${esc(ri.output || '')} the recordings folder">Use its folder</button>`
+         : `<span class="okline">${ic('check')}Ready</span>`)
+     + row('Record hotkey', `${esc(ri.hotkey_help || '')} Click the box and press the keys.`,
+       `<input type="text" class="hkin" id="recKey" readonly value="${esc(st.rec_hotkey || ri.hotkey || '')}" aria-label="Record hotkey">`); })()}
    <div class="shead">YouTube</div>
    ${row('Title format', 'Added to the title when you upload. {title} is the title, {game} the game. Titles that already name the game after a | are left as they are.',
      `<input type="text" class="setin" id="setYtTitle" value="${esc(st.yt_title_fmt || '{title} | {game}')}" aria-label="Title format">`)}
@@ -1563,7 +1569,7 @@ async function pollJobs() {
   const wasRec = D.rec ? D.rec.recording : null, wasPhase = D.rec ? D.rec.phase : '';
   D.rec = r.rec;
   if (wasRec === null && r.rec.recording)  // first check after opening the app
-    toast(`Recording in progress: ${r.rec.game}`, `Running for ${recElapsed()}. Stop it with the Stop button or your Adrenalin hotkey.`);
+    toast(`Recording in progress: ${r.rec.game}`, `Running for ${recElapsed()}. Stop it with the Stop button or your recorder hotkey.`);
   if (r.rec.phase === 'failed' && wasPhase !== 'failed') toast(wasPhase === 'stopping' ? "Recording didn't stop" : "Recording didn't start", r.rec.error, ['Settings', 'nav', 'settings']);
   let reloadF = wasRec !== null && wasRec !== r.rec.recording, reloadS = false, reloadM = false, jobEnded = false;
   for (const j of D.jobs) {
@@ -1704,6 +1710,8 @@ document.addEventListener('click', async e => {
     case 'yt-signout': await API().yt_sign_out(); await refreshYt(); toast('Signed out of YouTube'); render(); break;
     case 'ai-mode': D.ai = await API().ai_set({ai_mode: t.dataset.v}); loadUsage(); render(); break;
     case 'ai-account': D.ai = await API().ai_set({ai_account: t.dataset.id}); render(); break;
+    case 'rec-recorder': { D.recInfo = await API().rec_set_recorder(t.dataset.v); const i = await API().init(); S.settings = i.settings; render(); break; }
+    case 'rec-use-output': { const out = await API().rec_use_output(); if (out) { const i = await API().init(); S.settings = i.settings; toast('Recordings folder changed', 'Restart Highlight Studio to use ' + out + '.'); render(); } break; }
     case 'g-refresh': { const on = S.settings.guard_refresh === false; S.settings.guard_refresh = on; await API().guard_set({guard_refresh: on}); render(); break; }
     case 'ai-fallback': D.ai = await API().ai_set({ai_key_fallback: !D.ai.fallback}); render(); break;
     case 'ai-key-save': { const v = ($('#aiKey') || {}).value || ''; if (!v.trim()) { toast('Paste a key first'); break; }

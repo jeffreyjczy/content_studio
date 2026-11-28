@@ -1,10 +1,11 @@
-"""Start/stop AMD Adrenalin recording by pressing its record hotkey, and read the
-recording state from the recordings folder.
+"""Start/stop the GPU recorder (AMD Adrenalin or NVIDIA App / ShadowPlay) by pressing its
+record hotkey, and read the recording state from the recordings folder.
 
-Adrenalin has no API, so the app presses the same hotkey the user would. Whether a
-recording is running is read from disk: Adrenalin keeps the file it records into
-locked (LastWriteTime is no use - Windows updates it late for open files), and the
-file's creation time is when the recording started.
+Neither recorder has an API, so the app presses the same hotkey the user would. Whether a
+recording is running is read from disk: the recorder keeps the file it records into
+locked (LastWriteTime is no use - Windows updates it late for open files) and the file
+keeps growing; the file's creation time is when the recording started.
+Which recorder: setting "recorder" ("amd" / "nvidia"), else detected (detect()).
 """
 import ctypes
 import subprocess
@@ -179,29 +180,125 @@ def _log(msg):
         pass
 
 
-# ---------------------------------------------------------------- Adrenalin
-_run_cache = [0.0, False]
+# ---------------------------------------------------------------- recorders
+_proc_cache = [0.0, ""]
 
 
-def adrenalin_running():
-    if time.time() - _run_cache[0] < 10:
-        return _run_cache[1]
+def _tasklist():
+    """Lower-cased tasklist output, cached 10 s ("" if it can't be read)."""
+    if time.time() - _proc_cache[0] < 10:
+        return _proc_cache[1]
     try:
         out = subprocess.run(["tasklist", "/fo", "csv", "/nh"], capture_output=True, text=True,
                              creationflags=NO_WINDOW, timeout=10).stdout.lower()
-        ok = "radeonsoftware.exe" in out or "amdrsserv.exe" in out
     except Exception:
-        ok = True  # can't tell: don't block the button
-    _run_cache[:] = [time.time(), ok]
-    return ok
+        out = ""
+    _proc_cache[:] = [time.time(), out]
+    return out
+
+
+def _reg(path, name):
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, path) as k:
+            return winreg.QueryValueEx(k, name)[0]
+    except OSError:
+        return None
+
+
+class Adrenalin:
+    id, label, app = "amd", "AMD Adrenalin", "AMD Software"
+    default_hotkey = "Ctrl+Shift+E"
+    hotkey_help = "Must match AMD Software → Settings → Hotkeys → Record video."
+    procs = ("radeonsoftware.exe", "amdrsserv.exe")
+
+    @classmethod
+    def running(cls):
+        out = _tasklist()
+        return True if not out else any(p in out for p in cls.procs)  # can't tell: don't block the button
+
+    @staticmethod
+    def output_dir():
+        return _reg(r"Software\AMD\DVR", "CaptureFileOutput")
+
+
+class Nvidia:
+    id, label, app = "nvidia", "NVIDIA App", "the NVIDIA App"
+    default_hotkey = "Alt+F9"
+    hotkey_help = "Must match the NVIDIA overlay (Alt+Z) → Settings → Keyboard shortcuts → Start/stop recording."
+    # The NVIDIA App records in "NVIDIA Overlay.exe"; GeForce Experience used "NVIDIA Share.exe".
+    procs = ("nvidia overlay.exe", "nvidia share.exe", "nvidia app.exe")
+
+    @classmethod
+    def running(cls):
+        out = _tasklist()
+        return True if not out else any(p in out for p in cls.procs)
+
+    @staticmethod
+    def output_dir():
+        """ShadowPlay / NVIDIA App keep the save folder as UTF-16 bytes in DefaultPathW
+        (not yet checked on a real NVIDIA PC; the setup step lets the user confirm it)."""
+        raw = _reg(r"Software\NVIDIA Corporation\Global\ShadowPlay\NVSPCAPS", "DefaultPathW")
+        if isinstance(raw, bytes):
+            try:
+                return raw.decode("utf-16-le").rstrip("\x00") or None
+            except UnicodeDecodeError:
+                return None
+        return raw or None
+
+
+BACKENDS = {"amd": Adrenalin, "nvidia": Nvidia}
+_gpu_cache = []
+
+
+def gpus():
+    """Names of the PC's graphics adapters (WMI, read once)."""
+    if not _gpu_cache:
+        try:
+            out = subprocess.run(["powershell", "-NoProfile", "-Command", "(Get-CimInstance Win32_VideoController).Name"],
+                                 capture_output=True, text=True, creationflags=NO_WINDOW, timeout=20).stdout
+            _gpu_cache.append([x.strip() for x in out.splitlines() if x.strip()])
+        except Exception:
+            _gpu_cache.append([])
+    return _gpu_cache[0]
+
+
+def detect():
+    """Which recorder fits this PC: {suggested, gpus, gpu: {amd, nvidia}, running, installed}"""
+    names = " ".join(gpus()).lower()
+    out = _tasklist()
+    running = {k: bool(out) and any(p in out for p in b.procs) for k, b in BACKENDS.items()}
+    has = {"amd": "radeon" in names or "amd" in names, "nvidia": "nvidia" in names or "geforce" in names}
+    pf = Path(r"C:\Program Files")
+    installed = {"amd": (pf / "AMD" / "CNext" / "CNext" / "RadeonSoftware.exe").exists(),
+                 "nvidia": (pf / "NVIDIA Corporation" / "NVIDIA app").exists()
+                 or (pf / "NVIDIA Corporation" / "NVIDIA GeForce Experience").exists()}
+    order = ("nvidia", "amd")
+    suggested = (next((k for k in order if running[k]), None)
+                 or next((k for k in order if has[k] and installed[k]), None)
+                 or next((k for k in order if has[k]), None))
+    return {"suggested": suggested, "gpus": gpus(), "gpu": has, "running": running, "installed": installed}
+
+
+def backend():
+    b = SETTINGS.get("recorder")
+    if b not in BACKENDS:
+        b = detect()["suggested"] or "amd"
+        SETTINGS["recorder"] = b
+        if not SETTINGS.get("rec_hotkey"):
+            SETTINGS["rec_hotkey"] = BACKENDS[b].default_hotkey
+    return BACKENDS[b]
+
+
+def hotkey():
+    return SETTINGS.get("rec_hotkey") or backend().default_hotkey
+
+
+def adrenalin_running():  # older name, kept for callers
+    return backend().running()
 
 
 def output_dir():
-    try:
-        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\AMD\DVR") as k:
-            return winreg.QueryValueEx(k, "CaptureFileOutput")[0]
-    except OSError:
-        return None
+    return backend().output_dir()
 
 
 # ---------------------------------------------------------------- state
@@ -265,23 +362,24 @@ class Recorder:
                 if done:
                     self._phase = ""
                 elif time.time() - self._phase_at > HANDSHAKE:
-                    self._error = ("Adrenalin didn't start recording. Is it running, and does the hotkey match "
-                                   "Adrenalin's Record video hotkey?") if self._phase == "starting" else \
-                                  "Adrenalin didn't stop recording. Check the hotkey, or stop it in Adrenalin."
+                    b = backend()
+                    self._error = (f"{b.label} didn't start recording. Is it running, and does the hotkey match "
+                                   "its record hotkey?") if self._phase == "starting" else \
+                                  f"{b.label} didn't stop recording. Check the hotkey, or stop it in {b.app}."
                     self._phase, self._phase_at = "failed", time.time()
             elif self._phase == "failed" and time.time() - self._phase_at > 15:
                 self._phase, self._error = "", ""
             return {"recording": bool(live), **(live or {}), "phase": self._phase, "error": self._error,
-                    "hotkey": SETTINGS.get("rec_hotkey", "Ctrl+Shift+E")}
+                    "hotkey": hotkey(), "recorder": backend().id}
 
     def toggle(self):
-        hk = SETTINGS.get("rec_hotkey", "Ctrl+Shift+E")
+        hk, b = hotkey(), backend()
         try:
             parse_hotkey(hk)
         except ValueError as e:
             return {"ok": False, "error": f"The record hotkey isn't valid ({e}). Set it in Settings."}
-        if not adrenalin_running():
-            return {"ok": False, "error": "AMD Adrenalin isn't running. Open AMD Software, then try again."}
+        if not b.running():
+            return {"ok": False, "error": f"{b.label} isn't running. Open {b.app}, then try again."}
         with self._lock:
             self._cache = (0.0, self._cache[1])  # re-check right away
         recording = self.status()["recording"]
@@ -297,7 +395,7 @@ class Recorder:
                 game = None
             if not game:
                 return {"ok": False, "error": "Couldn't switch to the game window, so recording wasn't started "
-                        "(Adrenalin would record nothing). Make sure the game is running fullscreen or "
+                        f"({b.label} would record nothing). Make sure the game is running fullscreen or "
                         f"borderless, or click into the game and press {hk}."}
         press(hk)
         with self._lock:
@@ -306,7 +404,14 @@ class Recorder:
         return {"ok": True, "phase": self._phase}
 
     def info(self):
-        out = output_dir()
-        return {"adrenalin": adrenalin_running(), "output": out,
-                "output_ok": out is None or Path(out).resolve() == RECORDINGS_ROOT.resolve(),
-                "recordings": str(RECORDINGS_ROOT), "hotkey": SETTINGS.get("rec_hotkey", "Ctrl+Shift+E")}
+        b = backend()
+        out = b.output_dir()
+        try:
+            ok = out is None or Path(out).resolve() == RECORDINGS_ROOT.resolve()
+        except OSError:
+            ok = False
+        return {"recorder": b.id, "label": b.label, "app": b.app, "running": b.running(), "output": out,
+                "output_ok": ok, "recordings": str(RECORDINGS_ROOT), "hotkey": hotkey(),
+                "default_hotkey": b.default_hotkey, "hotkey_help": b.hotkey_help,
+                "adrenalin": b.running(),  # older UI field
+                "detected": detect()}

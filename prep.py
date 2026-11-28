@@ -87,7 +87,8 @@ def main():
         for t in a.zoom:
             zoom(str(src), work, t)
         return
-    game = src.parent.name
+    # recorders name game folders differently (NVIDIA: "VALORANT", "Counter-strike 2"): match case-insensitively
+    game = next((g for g in GAMES if g.lower() == src.parent.name.lower()), src.parent.name)
     if game not in GAMES:
         sys.exit(f"ERROR: prep.py only handles {', '.join(GAMES)} (folder is '{game}'). Follow PROCEDURE.md.")
     detector, planner, feeds = GAMES[game]
