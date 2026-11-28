@@ -1,8 +1,10 @@
 """YouTube upload through the official YouTube Data API v3.
 
-The user's own Google Cloud OAuth client ("Desktop app") and the sign-in token are kept in
-%LOCALAPPDATA%\\HighlightStudio\\youtube\\ (never in the repo). Nothing is uploaded unless the
-user presses Upload in the app."""
+Sign-in uses the app's own OAuth client ("Desktop app", studio/youtube_client.json, shipped with
+the installer and kept out of git), so users only click Sign in and pick their channel. Advanced:
+a user can choose their own Google Cloud client file instead (their own quota). The sign-in token
+is kept in %LOCALAPPDATA%\\HighlightStudio\\youtube\\ on the user's PC. Nothing is uploaded unless
+the user presses Upload in the app."""
 import json
 import shutil
 import threading
@@ -13,7 +15,8 @@ from common import DATA
 
 YT_DIR = DATA / "youtube"
 YT_DIR.mkdir(parents=True, exist_ok=True)
-CLIENT = YT_DIR / "client_secret.json"
+CLIENT = YT_DIR / "client_secret.json"          # the user's own client (Advanced)
+APP_CLIENT = Path(__file__).resolve().parent / "youtube_client.json"   # shipped with the app
 TOKEN = YT_DIR / "token.json"
 SCOPES = ["https://www.googleapis.com/auth/youtube.upload", "https://www.googleapis.com/auth/youtube.readonly"]
 GAMING = "20"
@@ -64,6 +67,19 @@ def set_client(path):
     return True
 
 
+def client_file():
+    """The OAuth client to sign in with: the user's own if they chose one, else the app's."""
+    if CLIENT.exists():
+        return CLIENT
+    return APP_CLIENT if APP_CLIENT.exists() else None
+
+
+def use_app_client():
+    """Forget the user's own client file and go back to the app's (signs out)."""
+    CLIENT.unlink(missing_ok=True)
+    sign_out()
+
+
 def _creds():
     from google.auth.transport.requests import Request
     from google.oauth2.credentials import Credentials
@@ -97,10 +113,12 @@ def sign_in():
     """Opens the normal Google sign-in in the browser; returns the channel."""
     global _channel
     from google_auth_oauthlib.flow import InstalledAppFlow
-    if not CLIENT.exists():
-        raise YTError("Choose your OAuth client file first (setup step 5).")
+    cf = client_file()
+    if not cf:
+        raise YTError("This copy of Highlight Studio has no YouTube sign-in built in. Choose your own client "
+                      "file under Settings → YouTube (Setup steps).")
     with _lock:
-        flow = InstalledAppFlow.from_client_secrets_file(str(CLIENT), SCOPES)
+        flow = InstalledAppFlow.from_client_secrets_file(str(cf), SCOPES)
         creds = flow.run_local_server(port=0, open_browser=True, timeout_seconds=300,
                                       authorization_prompt_message="",
                                       success_message="Signed in. You can close this tab and go back to Highlight Studio.")
@@ -118,7 +136,8 @@ def sign_out():
 def status():
     """{client, signed_in, channel{id,title}, error}"""
     global _channel
-    out = {"client": CLIENT.exists(), "signed_in": False, "channel": None, "error": ""}
+    out = {"client": bool(client_file()), "own_client": CLIENT.exists(), "app_client": APP_CLIENT.exists(),
+           "signed_in": False, "channel": None, "error": ""}
     if not out["client"] or not TOKEN.exists():
         return out
     try:

@@ -226,6 +226,11 @@ class Api:
         except Exception as e:
             return {"ok": False, "error": f"Sign-in didn't finish ({type(e).__name__}: {e})"}
 
+    def yt_use_app_client(self):
+        import youtube
+        youtube.use_app_client()
+        return youtube.status()
+
     def yt_sign_out(self):
         import youtube
         youtube.sign_out()

@@ -1078,8 +1078,12 @@ function pageSettings() {
      `<textarea class="setin" id="setGameNames" rows="2" aria-label="Short game names">${esc(Object.entries(st.game_names || {}).map(([k, v]) => `${k} = ${v}`).join('\n'))}</textarea>`)}
    ${(() => { const y = D.yt || {};
      if (!y.client) return row('YouTube uploads', 'Not set up yet. A one-time setup of about 15 minutes lets the app upload merged videos to your channel when you press Upload.', `<button class="btn sm primary" data-action="yt-setup">Set up</button>`);
-     if (!y.signed_in) return row('YouTube uploads', y.error ? esc(y.error) : 'Client file added. Sign in with the Google account that owns your channel.', `<button class="btn sm" data-action="yt-setup">Setup steps</button><button class="btn sm primary" data-action="yt-signin">Sign in</button>`);
-     return row('YouTube uploads', `Signed in as <b>${esc(y.channel.title)}</b>. Uploads default to Private. Google may ask you to sign in again about once a week; the app opens it for you.`, `<span class="okline">${ic('check')}Connected</span><button class="btn sm" data-action="yt-setup">Setup steps</button><button class="btn sm ghost" data-action="yt-signout">Sign out</button>`);
+     const own = y.own_client ? ' Using your own Google Cloud client file.' : '';
+     const ownBtn = y.own_client && y.app_client ? `<button class="btn sm ghost" data-action="yt-app-client" title="Forget your own client file and use the app's sign-in">Use the app's sign-in</button>`
+       : !y.own_client ? `<button class="btn sm ghost" data-action="yt-setup" title="Use your own Google Cloud client (your own upload quota)">Advanced</button>` : `<button class="btn sm" data-action="yt-setup">Setup steps</button>`;
+     if (!y.signed_in) return row('YouTube uploads', (y.error ? esc(y.error) : 'Sign in with the Google account that owns your channel. The app can then upload merged videos when you press Upload; it starts them as Private.') + own,
+       `${ownBtn}<button class="btn sm primary" data-action="yt-signin">Sign in with Google</button>`);
+     return row('YouTube uploads', `Signed in as <b>${esc(y.channel.title)}</b>. Uploads default to Private. Google may ask you to sign in again about once a week; the app opens it for you.${own}`, `<span class="okline">${ic('check')}Connected</span>${ownBtn}<button class="btn sm ghost" data-action="yt-signout">Sign out</button>`);
    })()}
    <div class="shead">Folders</div>
    ${(() => { const moved = k => st[k] && D.roots[k.replace('_root', '')] && st[k].toLowerCase() !== D.roots[k.replace('_root', '')].toLowerCase();
@@ -1707,6 +1711,7 @@ document.addEventListener('click', async e => {
       const r = await API().yt_sign_in(); await refreshYt();
       toast(r.ok && D.yt.signed_in ? `Signed in as ${D.yt.channel.title}` : "Sign-in didn't finish", r.ok ? (D.yt.error || '') : r.error);
       if (dlg.open) ytGuide(); render(); break; }
+    case 'yt-app-client': await API().yt_use_app_client(); await refreshYt(); toast("Using the app's YouTube sign-in", 'Sign in again with Google.'); render(); break;
     case 'yt-signout': await API().yt_sign_out(); await refreshYt(); toast('Signed out of YouTube'); render(); break;
     case 'ai-mode': D.ai = await API().ai_set({ai_mode: t.dataset.v}); loadUsage(); render(); break;
     case 'ai-account': D.ai = await API().ai_set({ai_account: t.dataset.id}); render(); break;
