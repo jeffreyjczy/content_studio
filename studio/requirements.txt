@@ -1,2 +1,0 @@
-# Moved: use requirements.txt in the pipeline root (one environment for the app and the scripts).
--r ../requirements.txt

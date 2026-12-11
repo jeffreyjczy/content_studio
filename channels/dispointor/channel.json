@@ -1,0 +1,7 @@
+{
+  "name": "Dispointor",
+  "type": "highlights",
+  "about": "Gameplay highlights: recordings -> highlight clips -> merged Shorts and 16:9 videos. Its folders, merge defaults and YouTube naming are in Settings (stored in %LOCALAPPDATA%\\ContentStudio\\highlights\\settings.json).",
+  "accent": "#a593ff",
+  "accent_light": "#6a4fd8"
+}

@@ -1,0 +1,32 @@
+/* Content Studio shell (both pages): app mark, channel picker, accent glow, other channels' jobs.
+   Colours come from cs.js, which sets the theme variables from the current channel's accent. */
+.appmark.cs{background:none;width:22px;height:22px;border-radius:6px;overflow:hidden}
+.appmark.cs img{width:22px;height:22px;display:block}
+main{background:radial-gradient(1200px 600px at 85% -10%,var(--cs-glow,transparent),transparent 60%),var(--surface)}
+
+/* channel picker */
+#csChan{position:relative;display:flex;align-items:center;padding-left:12px;margin-left:2px;border-left:1px solid var(--stroke);-webkit-app-region:no-drag}
+.cs-chanbtn{display:flex;align-items:center;gap:8px;height:32px;padding:0 10px;border:1px solid transparent;border-radius:var(--r-sm);background:none;color:var(--fg);font:inherit;font-size:13px;cursor:pointer}
+.cs-chanbtn:hover,.cs-chanbtn[aria-expanded="true"]{background:var(--hover);border-color:var(--stroke)}
+.cs-chanbtn b{font-weight:600;white-space:nowrap}
+.cs-chev{width:12px;height:12px;opacity:.7}
+.cs-dot{flex:none;width:10px;height:10px;border-radius:50%;background:var(--c,var(--accent));box-shadow:0 0 0 3px color-mix(in srgb,var(--c,var(--accent)) 22%,transparent)}
+.cs-run{min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--muted-soft);color:var(--fg2);font-size:11px;line-height:18px;text-align:center;font-weight:600}
+.cs-menu{position:absolute;top:40px;left:8px;z-index:60;width:320px;padding:6px;background:var(--card);border:1px solid var(--stroke);border-radius:var(--r-lg);box-shadow:0 12px 32px var(--shadow);display:flex;flex-direction:column;gap:2px}
+.cs-row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:8px 10px;border:1px solid transparent;border-radius:var(--r-md);background:none;color:var(--fg);font:inherit;cursor:pointer}
+.cs-row:hover{background:var(--hover)}
+.cs-row[aria-current="true"]{border-color:color-mix(in srgb,var(--c) 55%,transparent);background:color-mix(in srgb,var(--c) 10%,transparent)}
+.cs-tile{flex:none;width:30px;height:30px;border-radius:8px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 22%,transparent);color:var(--c)}
+.cs-tile .ic{width:16px;height:16px}
+.cs-grow{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.cs-grow b{font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cs-grow span{font-size:12px;color:var(--fg2)}
+.cs-now{font-size:11px;color:var(--fg3)}
+
+/* other channels' jobs in the Jobs panel */
+.cs-others{display:contents}
+.cs-label{margin-top:12px}
+.cs-job{border-left:3px solid var(--c)}
+.cs-job .top .cs-dot{margin-top:4px}
+.cs-tag{display:inline-block;padding:0 6px;border-radius:8px;font-size:11px;font-weight:600;color:var(--c);background:color-mix(in srgb,var(--c) 16%,transparent)}
+.cs-act{display:block;font-size:12px;color:var(--fg3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

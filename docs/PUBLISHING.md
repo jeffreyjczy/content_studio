@@ -16,7 +16,7 @@ OAuth client from your Google Cloud project:
    Use the privacy and terms pages in `docs/`.
 4. **Test users**: add the Google account of every friend who will upload (100 at most).
 5. **Credentials → Create credentials → OAuth client ID → Desktop app**. Download the JSON and
-   save it as `studio\youtube_client.json`. Never commit it; it is in `.gitignore`.
+   save it as `app\highlights\youtube_client.json`. Never commit it; it is in `.gitignore`.
 
 Limits while the project is in Testing:
 
@@ -40,7 +40,7 @@ Friends never set up Google Cloud: the in-app setup guide was removed, and they 
   Before any public or paid release, ask Anthropic whether a third-party app may use subscription
   sign-in. The API key mode is the one that is clearly allowed.
 - **Usage guard:** every run is estimated before it starts, and a run that might stop partway is
-  held back. See `studio/usage_guard.py`.
+  held back. See `app/highlights/usage_guard.py`.
 
 ## 2. Build
 
@@ -48,7 +48,7 @@ Friends never set up Google Cloud: the in-app setup guide was removed, and they 
 powershell -ExecutionPolicy Bypass -File tools\build.ps1 -Version 0.1.0
 ```
 
-This makes `build\HighlightStudio-0.1.0-setup.exe` (about 230 MB). It needs:
+This makes `build\ContentStudio-0.1.0-setup.exe` (about 230 MB). It needs:
 - the `.venv`
 - Inno Setup 6 (`winget install JRSoftware.InnoSetup --scope user`)
 - a working ffmpeg (the build copies the one this PC uses)
@@ -59,10 +59,10 @@ The installer:
 - offers to install Claude Code if it is missing
 - opens the **Get started** checklist on first start
 
-Settings and data live in `%LOCALAPPDATA%\HighlightStudio` and survive updates.
+Settings and data live in `%LOCALAPPDATA%\ContentStudio` and survive updates.
 
 **Updates:** set `"update_repo": "owner/name"` (a GitHub repo with releases tagged `v0.1.1`, ...)
-in the defaults in `studio/common.py` before building. The app then shows a notice on launch
+in the defaults in `app/highlights/common.py` before building. The app then shows a notice on launch
 when a newer release is out. It never downloads anything by itself.
 
 **SmartScreen:** the installer is unsigned, so Windows shows a "Windows protected your PC"

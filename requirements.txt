@@ -1,20 +1,25 @@
-# Highlight Studio and the pipeline: one environment for everything.
+# Content Studio: one environment for the app and both pipelines (highlights and shorts).
 #   python -m venv .venv
 #   .venv\Scripts\python -m pip install -r requirements.txt
-# The app (studio\) and the pipeline scripts both run with this Python.
+# The shorts renderer also needs Node.js: cd shorts\render; npm install
 
 # app
 pywebview>=6.2
 markdown-it-py>=4.0
-keyring>=25          # API key in Windows Credential Manager
-anthropic>=1.0       # checks the API key (free models list)
+keyring>=25          # Anthropic + Gemini keys in Windows Credential Manager
+anthropic>=1.0       # checks the Anthropic API key
 
-# YouTube upload
-google-api-python-client>=2.200
+# publishing
+google-api-python-client>=2.200   # YouTube
 google-auth-oauthlib>=1.5
+requests>=2.32         # Facebook + Instagram (Graph API)
+boto3>=1.35            # Cloudflare R2: Instagram fetches videos from a temporary link there
 
-# pipeline
+# highlights pipeline
 numpy>=2.0
 opencv-python-headless>=4.10   # kill feed / banner detectors
 pillow>=11                     # thumbnails (make_thumbnail.py)
-faster-whisper>=1.1            # mic transcripts (transcribe.py); downloads its model on first use
+faster-whisper>=1.1            # mic transcripts (transcribe.py), word timings for shorts captions
+
+# shorts pipeline
+google-genai>=2.25   # Gemini TTS (voice-over)

@@ -1,15 +1,15 @@
-# Builds the installable Highlight Studio folder, then (if Inno Setup is installed) the installer.
+# Builds the installable Content Studio folder, then (if Inno Setup is installed) the installer.
 #
 #   powershell -ExecutionPolicy Bypass -File tools\build.ps1 [-Version 0.1.0] [-NoInstaller]
 #
 # Output:
-#   build\HighlightStudio\python\   a private Python (copied from the base interpreter of .venv)
+#   build\ContentStudio\python\   a private Python (copied from the base interpreter of .venv)
 #                                   with every dependency from requirements.txt
-#   build\HighlightStudio\app\      the app and pipeline (git-tracked files only)
-#   build\HighlightStudio\app\bin\  ffmpeg + ffprobe (copied from the ffmpeg this PC uses)
-#   build\HighlightStudio-<ver>-setup.exe   when Inno Setup 6 (ISCC.exe) is found
+#   build\ContentStudio\app\      the app and pipeline (git-tracked files only)
+#   build\ContentStudio\app\bin\  ffmpeg + ffprobe (copied from the ffmpeg this PC uses)
+#   build\ContentStudio-<ver>-setup.exe   when Inno Setup 6 (ISCC.exe) is found
 #
-# The app's YouTube sign-in client (studio\youtube_client.json) is never in git. Put the
+# The app's YouTube sign-in client (app\highlights\youtube_client.json) is never in git. Put the
 # "Desktop app" OAuth client of the app's Google Cloud project there before building, or the
 # installed app offers only "use your own client file". See docs\PUBLISHING.md.
 param(
@@ -19,7 +19,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $root  = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
 $build = Join-Path $root 'build'
-$dist  = Join-Path $build 'HighlightStudio'
+$dist  = Join-Path $build 'ContentStudio'
 $venvPy = Join-Path $root '.venv\Scripts\python.exe'
 if (-not (Test-Path $venvPy)) { throw "Missing $venvPy (create the .venv first, see requirements.txt)" }
 
@@ -70,12 +70,14 @@ foreach ($f in $files) {
     New-Item -ItemType Directory -Force (Split-Path -Parent $dst) | Out-Null
     Copy-Item (Join-Path $root $f) $dst
 }
-$client = Join-Path $root 'studio\youtube_client.json'
+$client = Join-Path $root 'app\highlights\youtube_client.json'
 if (Test-Path $client) {
-    Copy-Item $client (Join-Path $app 'studio\youtube_client.json')
+    Copy-Item $client (Join-Path $app 'app\highlights\youtube_client.json')
+    $ssClient = Join-Path $root 'app\shorts\youtube_client.json'
+    if (Test-Path $ssClient) { Copy-Item $ssClient (Join-Path $app 'app\shorts\youtube_client.json') }
     Write-Host "  YouTube sign-in client included"
 } else {
-    Write-Warning "studio\youtube_client.json is missing: the installed app can't offer 'Sign in with Google' (see docs\PUBLISHING.md)"
+    Write-Warning "app\highlights\youtube_client.json is missing: the installed app can't offer 'Sign in with Google' (see docs\PUBLISHING.md)"
 }
 Set-Content -Path (Join-Path $app 'VERSION') -Value $Version -Encoding ascii
 
@@ -90,7 +92,7 @@ foreach ($f in 'LICENSE', 'LICENSE.txt', 'README.txt') {
     if (Test-Path (Join-Path $ffroot $f)) { Copy-Item (Join-Path $ffroot $f) (Join-Path $bin "ffmpeg-$f") }
 }
 Set-Content -Path (Join-Path $bin 'ffmpeg-SOURCE.txt') -Encoding utf8 -Value @"
-ffmpeg and ffprobe are separate programs that Highlight Studio runs; they are not part of its code.
+ffmpeg and ffprobe are separate programs that Content Studio runs; they are not part of its code.
 They are distributed under the GNU GPL (see ffmpeg-LICENSE). Their source code is available
 from https://ffmpeg.org/download.html and from the builder, https://www.gyan.dev/ffmpeg/builds/.
 "@
@@ -99,7 +101,7 @@ Step "Check the bundle"
 $py = Join-Path $pyDir 'python.exe'
 & $py -c "import webview, cv2, numpy, PIL, keyring, anthropic, googleapiclient, faster_whisper; print('imports ok')"
 if ($LASTEXITCODE) { throw "the bundled Python can't import the dependencies" }
-& $py (Join-Path $app 'paths.py')
+& $py (Join-Path $app 'highlights\paths.py')
 $size = (Get-ChildItem $dist -Recurse -File | Measure-Object Length -Sum).Sum / 1MB
 Write-Host ("  {0:N0} MB in {1}" -f $size, $dist)
 
@@ -114,4 +116,4 @@ if (-not $iscc) {
 Step "Installer"
 & $iscc "/DAppVersion=$Version" "/DDistDir=$dist" "/O$build" (Join-Path $root 'tools\installer.iss')
 if ($LASTEXITCODE) { throw "ISCC failed" }
-Get-ChildItem $build -Filter "HighlightStudio-$Version-setup.exe" | ForEach-Object { Write-Host "  $($_.FullName) ($([math]::Round($_.Length / 1MB)) MB)" }
+Get-ChildItem $build -Filter "ContentStudio-$Version-setup.exe" | ForEach-Object { Write-Host "  $($_.FullName) ($([math]::Round($_.Length / 1MB)) MB)" }

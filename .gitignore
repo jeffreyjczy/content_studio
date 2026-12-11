@@ -1,7 +1,15 @@
 .venv/
 __pycache__/
 *.pyc
-
-# The app's YouTube OAuth client: shipped in the installer, never in git
-studio/youtube_client.json
+*.tmp
 build/
+
+# The apps' YouTube OAuth clients: shipped in the installer, never in git
+app/highlights/youtube_client.json
+app/shorts/youtube_client.json
+
+# Shorts renderer: npm packages, Remotion's downloaded browser, render output
+node_modules/
+.remotion/
+shorts/render/out/
+shorts/render/public/job/
