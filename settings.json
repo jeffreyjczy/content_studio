@@ -7,5 +7,7 @@
     "#gaming"
   ],
   "kill_tail_seconds": 4.0,
-  "_notes": "Languages: \"en\" (English), \"th\" (Thai) or \"both\" (Thai hook with an English title, etc.). Read by the highlight-maker agent. kill_tail_seconds: screen time kept after a kill before the clip cuts away (Valorant/CS2 planner)."
+  "abi_fight_lead_seconds": 15.0,
+  "abi_fight_tail_seconds": 15.0,
+  "_notes": "Languages: \"en\" (English), \"th\" (Thai) or \"both\" (Thai hook with an English title, etc.). Read by the highlight-maker agent. kill_tail_seconds: screen time kept after a kill before the clip cuts away (Valorant/CS2 planner). abi_fight_lead_seconds / abi_fight_tail_seconds: Arena Breakout raid videos keep this much before the first shot and after the last of every operator fight (abi_plan.py)."
 }

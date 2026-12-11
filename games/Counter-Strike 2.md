@@ -108,20 +108,32 @@ names, the K-D-A cross-check, checking the detections, and the titles.
    just BEFORE it (except trades, below) (the user does not want to see their death): the last check frame shows
    the user alive, with no death camera, grey screen or spectating. If one shows the death, set
    that clip's last segment `end` a little earlier in plan.json and render it again.
-   Exception: a trade (the death within 1.5 s of the last kill) shows the death on purpose
+   Exception: a trade (the death within 3 s of the last kill) shows the death on purpose
    and ends 1 s (+ one keyframe) after it, so the death animation is not cut off.
+
+**Round banners:** besides "ROUND WON"/"ROUND LOST", lobbies with team names show
+"<TEAM> WINS THE ROUND" (pale text on a dark box); red text = the other team won, gold/blue =
+the user's team. A flashbang that whites out the kill feed no longer splits one kill entry into
+two kills (the entries are held through the flash).
 
 ## How the planner cuts (valorant_plan.py rules, "cs2" profile)
 - One clip per life with kills. Kills more than 10 s apart become separate segments (hard
   cuts), and the waiting is dropped.
 - Start 6 s before the first kill (the merger's cold/riser intro uses up to 6 s), 3 s before later segments.
+- The gunfight is never cut: when the user's shots (ammo counter, fire_check.py) start earlier, the
+  segment starts 2 s before the first shot (at most 15 s before the kill). A "fire" event marks the
+  first shot; the merger keeps it when trimming. `--no-fire` turns this off.
 - **After each kill group, keep `kill_tail_seconds` (settings.json, 4 s) before cutting away**,
   also before the jump to the next kills. If the user dies within 5 s, end **just before the
   death** (detected death time minus one keyframe interval minus 0.2 s, but not before the kill),
-  so the red death camera is never shown. Exception, a trade: if the death comes within 1.5 s of the
+  so the red death camera is never shown. Exception, a trade: if the death comes within 3 s of the
   last kill, the clip shows it and ends 1 s after the detected death plus one keyframe
   interval (the detected time can be a keyframe early), so the death animation plays out. If "ROUND WON" appears within 5 s while the user is
-  alive, end 1.5 s after the banner or `kill_tail_seconds` after the kill, whichever is later.
+  alive, end 2 s after the banner or `kill_tail_seconds` after the kill, whichever is later.
+- **Kills after the round-end banner** (the losers hunted down after a defuse or a win) belong to
+  that round. They don't change how the round ended: won/defused are judged on the kills before
+  the banner, and the clip runs on in one piece through the defuse and banner to the last kill
+  after it + `kill_tail_seconds` (a death after the banner is cut just before, never shown).
 - 3+ kills: the last 2.5 s get `"layout": "blur"`, so a vertical Short shows the kill feed.
 - A kill up to 15 s after the user's death (a grenade or molotov) is seen while spectating:
   it is skipped and listed. Report it.

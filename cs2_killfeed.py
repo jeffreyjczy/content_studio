@@ -18,7 +18,10 @@ letters, so the search uses victim_mask (also dark CT-blue / T-gold text) and se
 renderings of the name (thin to bold). A hit needs 2 renderings to agree or one to score
 VICTIM_SURE; a weak hit on the keyframe before dates the death. Repeats within 30 s are one.
 
-Round banner (top centre): "ROUND WON" (gold) / "ROUND LOST" (red) end a round.
+Round banner (top centre): "ROUND WON" (gold) / "ROUND LOST" (red) end a round. Lobbies with
+team names (seen 2026-11-29/30) show "<TEAM> WINS THE ROUND" instead, in pale text on a dark
+box: matched on "WINS THE" (templates/cs2/wins.png), and the text colour gives the result:
+red = the other team won; gold (T) or light blue (CT) = the user's team won.
 "VICTORY" (green band, with the final score) ends a match. DEFEAT hasn't been seen in
 footage yet: a match without VICTORY gets result null, with its last round's result as a hint.
 
@@ -75,6 +78,10 @@ SW, SH = 240, 135                           # whole frame, tiny (screen colour)
 FRAME_H = H + BH + SH
 
 PHASE_MIN = {"won": 0.60, "lost": 0.60, "victory": 0.55, "defeat": 0.55}
+TEAM_MIN = 0.60         # "<TEAM> WINS THE ROUND": 0.65-1.0 on hits (the wrap moves with the name), < 0.6 elsewhere
+FLASH_WHITE = 0.25      # share of near-white feed pixels: a flashbang hides the feed (flashed 0.29-1.0, normal <= 0.14)
+WASHED_INK = 0.6        # an entry still fading from a flash reads as nearly all ink (0.97; normal 0.16-0.24)
+POST_ROUND = 7.0        # kills/deaths this long after a banner still belong to that round (restart delay)
 DEATH_MIN = 0.45        # share of pink-red pixels on the whole frame
 CLUSTER_GAP = 30.0
 PRINT_MIN = 0.6
@@ -82,9 +89,15 @@ NAME_MIN = 0.72         # learned name vs the text of an entry
 VICTIM_SURE = 0.78      # a victim-side match found by only one name rendering needs this
 ROUND_GAP = 20.0        # banner -> next round live (estimate)
 MIN_ROUND = 20.0        # round-end banners closer than this are one banner
-VX = 160                # the victim-side name search covers the feed from this x
+VICTIM_BUSY = 0.25      # ink share left of a weak victim-side hit that marks it as scenery noise
+VX = 160               # the victim-side name search covers the feed from this x
 VICTIM_MIN_X = 470      # a name ending right of this (feed x) is the victim's
 MATCH_GAP = 300.0       # longer without a round end = a new match
+ROUND_SPAN = 180.0      # the most a kill can come before its round's banner (casual: 2:15 + bomb 40 s)
+FIRST_ROUND_SPAN = 160.0  # same for a match's first round, which has no earlier banner to bound
+                          # it: freeze time ends, then at most 1:55 + bomb 40 s. In 12.10-16.26 a
+                          # black screen started a new "match" and a missed banner joined round 3's
+                          # kills (175 s before the banner) to round 4: a fake ACE.
 DEATH_REPEAT = 30.0     # a second victim-side sighting sooner than this is the same death
 
 
@@ -114,6 +127,28 @@ def sat_mask(bgr):
     b = bgr.astype(np.int16)
     mx, mn = b.max(axis=2), b.min(axis=2)
     return cv2.GaussianBlur((((mx > 150) & (mx - mn > 80)) * 255).astype(np.float32), (3, 3), 0)
+
+
+def bright_mask(bgr):
+    """Pale banner text ("<TEAM> WINS THE ROUND") on its dark box."""
+    return cv2.GaussianBlur(((bgr.max(axis=2) > 140) * 255).astype(np.float32), (3, 3), 0)
+
+
+def team_banner(band, tpl):
+    """(score, won) for a "<TEAM> WINS THE ROUND" banner. The winner's colour: red text is
+    the other team (a lost round); gold (T) and light blue (CT) are the user's team."""
+    m = bright_mask(band)
+    if m.shape[0] < tpl.shape[0] or m.shape[1] < tpl.shape[1]:
+        return 0.0, None
+    _, v, _, (x, y) = cv2.minMaxLoc(cv2.matchTemplate(m, tpl, cv2.TM_CCOEFF_NORMED))
+    if v < TEAM_MIN:
+        return float(v), None
+    reg = band[y:y + tpl.shape[0], x:x + tpl.shape[1]].reshape(-1, 3).astype(np.int16)
+    txt = reg[reg.max(axis=1) > 140]
+    if len(txt) < 20:
+        return float(v), None
+    b, g, r = np.median(txt, axis=0)
+    return float(v), not (r - g > 80 and r - b > 80)
 
 
 def red_mask(bgr):
@@ -344,6 +379,7 @@ def main():
     a = ap.parse_args()
 
     tpl = {k: load_tpl(k) for k in PHASE_MIN}
+    tpl_team = load_tpl("wins")
     entries, feats, banners = [], [], []
     store = []          # per keyframe: (t, packed victim_mask of the feed, outlined boxes)
     active = []
@@ -359,6 +395,10 @@ def main():
         sm = sat_mask(band)
         sc = {k: best(sm, tpl[k]) for k in ("won", "lost", "victory")}
         sc["defeat"] = best(defeat_mask(band), tpl["defeat"])
+        sc["team"], team_won = team_banner(band, tpl_team)
+        if team_won is not None:
+            k = "won" if team_won else "lost"
+            sc[k] = max(sc[k], sc["team"])
         if (max(sc["won"], sc["lost"]) >= PHASE_MIN["won"] or sc["victory"] >= PHASE_MIN["victory"]
                 or sc["defeat"] >= PHASE_MIN["defeat"]):
             banners.append((t, sc["won"], sc["lost"], sc["victory"], sc["defeat"]))
@@ -369,6 +409,15 @@ def main():
         # ---- kill feed: outlined entries
         boxes = find_boxes(feed)
         store.append((t, np.packbits(victim_mask(feed[:, VX:]), axis=1), boxes))
+        # an entry still washed out by a flash can't be matched to itself: skip the frame too
+        washed = [b for b in boxes if (text_mask(feed[b[0] + 5:b[1] - 3, b[2] + 5:b[3] - 4]) > 0).mean() > WASHED_INK]
+        if washed or (not boxes and float((feed.min(axis=2) > 215).mean()) > FLASH_WHITE):
+            # flashed: the feed is washed out, not empty. Hold the entries on screen, or the
+            # same entry would come back after the flash as a second kill (15.19: two 1-kill
+            # "Double Kills").
+            for e in active:
+                e["last"] = t
+            continue
         active = [e for e in active if t - e["last"] <= expire]
         used = set()
         for box in sorted(boxes):
@@ -383,11 +432,17 @@ def main():
                 e = active[i]
                 used.add(i)
                 e.update(y=y0, last=t)
+                if t - e["t"] <= 3:
+                    # Every early sighting is kept for the user-name check. The most ink isn't
+                    # always the sharpest: on a pale background a half-faded-in entry has more
+                    # ink and its name fit only 0.63 (12.10-20.48 at 1628 s; 0.82 a second later).
+                    e["alts"].append(inner.copy())
                 if tm.sum() >= e["ink"] and t - e["t"] <= 3:     # sharpest early sighting
                     e.update(inner=inner.copy(), ink=tm.sum(), strip=feed[max(0, y0 - 2):y0 + 34].copy())
             else:
                 e = {"t": t, "x": x0, "y": y0, "row_y": Y0 + y0, "last": t, "fp": fp,
-                     "inner": inner.copy(), "ink": tm.sum(), "strip": feed[max(0, y0 - 2):y0 + 34].copy()}
+                     "inner": inner.copy(), "ink": tm.sum(), "strip": feed[max(0, y0 - 2):y0 + 34].copy(),
+                     "alts": [inner.copy()]}
                 active.append(e)
                 entries.append(e)
                 used.add(len(active) - 1)
@@ -412,7 +467,12 @@ def main():
     best_tok, best_n = None, -1
     if cands:
         best_n = max(c[1] for c in cands)
-        pool = [c for c in cands if c[1] == best_n]
+        # A tiny token (2-3 letters of a teammate's name) fits almost any text, so it can
+        # "appear" in every entry while the real name misses one oddly rendered entry: in
+        # 2026.12.10-20.48 "at" (from at_z, 11 px) scored 25/25 against the user's name
+        # 24/25 and every kill flipped to an assist. Counts within ~10 % tie; width decides.
+        tol = max(1, round(0.1 * len(nm)))
+        pool = [c for c in cands if c[1] >= best_n - tol]
         wmax = max(c[0].shape[1] for c in pool)
         pool = [c for c in pool if c[0].shape[1] >= wmax - 3]
         best_tok = max(pool, key=lambda c: c[2])[0]
@@ -432,11 +492,22 @@ def main():
     if best_tok is not None:
         tb = blurf(best_tok)
         tw = best_tok.shape[1]
-        for e, m, b in zip(entries, nm, blur):
+        def lead_fit(m, b):
             # the killer's name is the entry's first text (it can start a few px in)
             ink = np.nonzero(m.any(0))[0]
             c0 = max(0, int(ink[0]) - 3) if len(ink) else 0
-            if best(b[:, c0:c0 + tw + 8], tb) < NAME_MIN:
+            return best(b[:, c0:c0 + tw + 8], tb)
+
+        for e, m, b in zip(entries, nm, blur):
+            if lead_fit(m, b) < NAME_MIN:
+                # judge the entry by its clearest early sighting (see "alts")
+                for alt in e["alts"]:
+                    am = name_mask(alt)
+                    ab = blurf(am)
+                    if lead_fit(am, ab) >= NAME_MIN:
+                        e["inner"], m, b = alt, am, ab
+                        break
+            if lead_fit(m, b) < NAME_MIN:
                 if best(b, tb) >= NAME_MIN:
                     e["kind"] = "assist"
                     assists.append({"t": round(e["t"], 2)})
@@ -475,6 +546,13 @@ def main():
                     continue                           # not at the right end: killer / assister
                 if any(b[0] - 4 <= y <= b[1] for b in boxes):
                     continue                           # inside an outlined entry
+                # A victim name sits on a plain entry with a gap (the white weapon icon) to its
+                # left. Busy blue/gold scenery behind the feed (Anubis tiles, painted signs)
+                # floods victim_mask and can fit the name weakly: 2026.12.03-22.40 had 4 such
+                # "deaths" (left ink 0.29-0.43, score <= 0.75); one cut a triple kill off before
+                # its 4th kill. Real deaths: left ink <= 0.17, and any with ink scored >= 0.81.
+                if v < VICTIM_SURE and m[y:y + best_tok.shape[0], max(0, x - 60):x].mean() > VICTIM_BUSY:
+                    continue
                 cur.append((x, y))
                 if votes < 2 and v < VICTIM_SURE:
                     continue
@@ -541,12 +619,15 @@ def main():
     close(None)
 
     def round_of(t):
-        """An event belongs to the first round that ends after it (banner up to 1 s after)."""
+        """An event belongs to the first round that ends after it. Up to POST_ROUND s after the
+        banner still counts: the losers can be hunted down (or the user killed) before the
+        restart, e.g. kills after a defuse."""
         prev_end = -1e9
         for r in rounds:
-            if prev_end < t <= r["end"] + 1.0 and r["end"] - t <= 180:
+            span = FIRST_ROUND_SPAN if r["start"] is None else ROUND_SPAN
+            if prev_end < t <= r["end"] + POST_ROUND and r["end"] - t <= span:
                 return r["index"]
-            prev_end = r["end"]
+            prev_end = r["end"] + POST_ROUND
         return None
 
     for k in kills + assists + teamkills:

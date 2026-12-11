@@ -5,11 +5,16 @@
       scores them (sharpness, exposure, colour), keeps the best 12 and writes
       <workdir>/candidates.json and <workdir>/sheet.jpg (numbered contact sheet for review).
 
+  python make_thumbnail.py add-frame <merged.mp4> <workdir> --at SECONDS
+      Adds the frame at that time of the merged video as one more candidate (taken from the source
+      clip, so a 9:16 Short still gives a full 16:9 frame) and prints it as JSON.
+
   python make_thumbnail.py render <workdir> --pick N [--headline TEXT] [--badge TEXT]
                                   [--layout NAME] --out <file.jpg>
   python make_thumbnail.py render-all <workdir> --pick N [--layouts a,b,...] --out-dir <dir>
       Renders a 1280x720 JPEG (under 2 MB, YouTube's limit) from candidate N; render-all writes
-      every text-free style as <dir>/preview-N-<style>.jpg in one go.
+      every text-free style as <dir>/preview-N-<style>.jpg in one go. --vertical (both) makes a
+      1080x1920 thumbnail for a 9:16 Short instead: a 9:16 slice of the full source frame.
         clean     one frame, HUD cropped away, punchy colour, glow, zoom blur (no text)
         mirror    the weapon side mirrored onto the left: a dual-wield look (no text)
         focus     a tight punch-in around the crosshair (the target)
@@ -81,7 +86,7 @@ def clip_game(path):
 
 
 def clip_title(path):
-    m = re.match(r"\d+\s*-\s*(.*?)(\s*\(\d+m\d+s\))?$", Path(path).stem)
+    m = re.match(r"\d+[a-z]*\s*-\s*(.*?)(\s*\(\d+m\d+s\))?$", Path(path).stem)
     return m.group(1) if m else Path(path).stem
 
 
@@ -125,6 +130,58 @@ def candidates(merged, work):
             "titles": [clip_title(c["file"]) for c in plan.get("clips", [])], "candidates": picks}
     (work / "candidates.json").write_text(json.dumps(info, indent=1, ensure_ascii=False), encoding="utf-8")
     return info
+
+
+def source_at(plan, t):
+    """Where time t (s) of the merged video comes from: (source file, time in it, clip index or -1 for the teaser).
+
+    Uses the edit plan: each clip starts at `starts_at` in the video and plays its source from `in`,
+    with `trimmed_pauses` cut out. Frames come from the source so a 9:16 Short still gives the full
+    16:9 game frame the styles expect."""
+    clips = plan.get("clips") or []
+    if not clips:
+        return None, t, -1
+    tz = plan.get("teaser")
+    if tz and t < float(clips[0].get("starts_at", 0)):
+        return Path(tz["file"]), min(float(tz["in"]) + max(0.0, t), float(tz["out"]) - 0.05), -1
+    ci = 0
+    for i, c in enumerate(clips):
+        if float(c.get("starts_at", 0)) <= t + 1e-6:
+            ci = i
+    c = clips[ci]
+    src = float(c["in"]) + max(0.0, t - float(c.get("starts_at", 0)))
+    for a, b in sorted(c.get("trimmed_pauses") or []):
+        if src >= a:
+            src += b - a
+    return Path(c["file"]), min(src, float(c["out"]) - 0.05), ci
+
+
+def add_frame(merged, work, t):
+    """Add the frame at time t of the merged video as a candidate (numbered after the others)."""
+    cj = work / "candidates.json"
+    info = json.loads(cj.read_text(encoding="utf-8"))
+    plan = json.loads(Path(merged).with_suffix(".json").read_text(encoding="utf-8"))
+    length = float(plan.get("length") or 0)
+    if t < 0 or (length and t > length):
+        raise SystemExit(f"{t:.2f}s is outside the video (0 to {length:.1f}s)")
+    for c in info["candidates"]:
+        if c.get("at") is not None and abs(c["at"] - t) < 0.02:
+            return c
+    src, st, ci = source_at(plan, t)
+    if src is None or not src.exists():   # no plan or the source is gone: the merged video itself
+        src, st, ci = Path(merged), t, -1
+    f = work / f"at_{t:08.2f}.jpg"
+    if not grab(src, st, f):
+        raise SystemExit(f"couldn't grab a frame at {t:.2f}s")
+    with Image.open(f) as im:
+        sc = score(im)
+    c = {"file": str(f), "clip": str(src), "clip_index": ci, "time": round(st, 2), "action": None, "score": sc,
+         "kills_in_clip": 0, "title": clip_title(src),
+         "game": info.get("game", "") if src == Path(merged) else clip_game(src),
+         "at": round(t, 2), "n": max((x["n"] for x in info["candidates"]), default=0) + 1}
+    info["candidates"].append(c)
+    cj.write_text(json.dumps(info, indent=1, ensure_ascii=False), encoding="utf-8")
+    return c
 
 
 def font(size):
@@ -261,6 +318,24 @@ def crop_box(frame, box):
 
 
 FOCUS_BOX = (0.28, 0.24, 0.72, 0.68)      # 44% around the crosshair: a tight punch-in on the target
+
+
+def vbox(cx, cy, hf, aspect=9 / 16, src=16 / 9):
+    """A box (fractions of a 16:9 frame) of `aspect` (w/h of the result), hf of the frame high."""
+    wf = hf * aspect / src
+    return (cx - wf / 2, cy - hf / 2, cx + wf / 2, cy + hf / 2)
+
+
+def set_vertical():
+    """Render 1080x1920 (a 9:16 Short) instead of 1280x720: the boxes become 9:16 slices of the
+    16:9 source frame, around the crosshair and the weapon, clear of the top banner and bottom HUD."""
+    global W, H, CLEAN_BOX, MIRROR_BOX, FOCUS_BOX
+    W, H = 1080, 1920
+    CLEAN_BOX = vbox(0.52, 0.51, 0.82)
+    FOCUS_BOX = vbox(0.50, 0.47, 0.56)
+    hf = 0.80                                  # right half from the centre line, mirrored onto the left
+    wf = hf * (W / 2 / H) / (16 / 9)
+    MIRROR_BOX = (0.50, 0.51 - hf / 2, 0.50 + wf, 0.51 + hf / 2)
 TEXT_FREE = ["clean", "mirror", "focus", "neon", "cinematic", "glitch", "speed", "trio"]
 
 
@@ -290,7 +365,7 @@ def cinematic(img, seed):
     a = np.asarray(img, dtype=np.float32)
     a += np.random.default_rng(seed).normal(0, 7, a.shape[:2])[..., None]
     img = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
-    bar = int((H - W / 2.39) / 2)
+    bar = int((H - W / 2.39) / 2) if W > H else int(H * 0.06)   # 2.39:1 bars; thin ones on a Short
     d = ImageDraw.Draw(img)
     d.rectangle([0, 0, W, bar], fill=(0, 0, 0))
     d.rectangle([0, H - bar, W, H], fill=(0, 0, 0))
@@ -319,12 +394,13 @@ def speed(img, seed):
     d = ImageDraw.Draw(lines)
     rng = np.random.default_rng(seed)
     cx, cy = W / 2, H * 0.48
+    sx, sy = (1.0, 0.8) if W > H else (0.8, 1.0)
     for _ in range(110):
         ang = rng.uniform(0, 2 * np.pi)
-        r0 = rng.uniform(0.30, 0.46) * W
-        r1 = W * 0.9
+        r0 = rng.uniform(0.30, 0.46) * min(W, H) * (16 / 9 if W > H else 1)
+        r1 = max(W, H) * 0.9
         w = int(rng.integers(2, 7))
-        d.line([cx + r0 * np.cos(ang), cy + r0 * np.sin(ang) * 0.8, cx + r1 * np.cos(ang), cy + r1 * np.sin(ang) * 0.8],
+        d.line([cx + r0 * np.cos(ang) * sx, cy + r0 * np.sin(ang) * sy, cx + r1 * np.cos(ang) * sx, cy + r1 * np.sin(ang) * sy],
                fill=int(rng.integers(150, 235)), width=w)
     lines = lines.filter(ImageFilter.GaussianBlur(1.0))
     return Image.composite(Image.new("RGB", (W, H), (255, 255, 255)), img, lines)
@@ -333,6 +409,17 @@ def speed(img, seed):
 def trio(frame, others, acc):
     """The chosen frame big on the left, two other strong frames stacked on the right."""
     gap = 8
+    if H > W:   # Short: the frame big on top, the other two side by side below
+        th = int(H * 0.64)
+        rw, rh = (W - gap) // 2, H - th - gap
+        base = Image.new("RGB", (W, H), acc)
+        base.paste(ImageOps.fit(stylise(crop_box(frame, CLEAN_BOX).resize((W, H), Image.LANCZOS)), (W, th), Image.LANCZOS,
+                                centering=(0.5, 0.45)), (0, 0))
+        for i, o in enumerate(others[:2]):
+            side = ImageOps.fit(crop_box(o, vbox(0.5, 0.47, 0.5, rw / rh)), (rw, rh), Image.LANCZOS)
+            side = ImageEnhance.Contrast(ImageEnhance.Color(side).enhance(1.35)).enhance(1.1)
+            base.paste(side, (i * (rw + gap), th + gap))
+        return base
     lw = int(W * 0.64)
     rw, rh = W - lw - gap, (H - gap) // 2
     base = Image.new("RGB", (W, H), acc)
@@ -441,13 +528,23 @@ def main():
     r.add_argument("--badge", default="")
     r.add_argument("--layout", choices=TEXT_FREE + ["hero", "badge"], default="clean")
     r.add_argument("--out", required=True)
+    r.add_argument("--vertical", action="store_true", help="1080x1920 for a 9:16 Short")
     ra = sub.add_parser("render-all")
     ra.add_argument("work")
     ra.add_argument("--pick", type=int, default=1)
     ra.add_argument("--layouts", default=",".join(TEXT_FREE))
     ra.add_argument("--out-dir", required=True)
+    ra.add_argument("--vertical", action="store_true", help="1080x1920 for a 9:16 Short")
+    af = sub.add_parser("add-frame")
+    af.add_argument("merged")
+    af.add_argument("work")
+    af.add_argument("--at", type=float, required=True)
     args = ap.parse_args()
-    if args.cmd == "candidates":
+    if getattr(args, "vertical", False):
+        set_vertical()
+    if args.cmd == "add-frame":
+        print(json.dumps(add_frame(Path(args.merged), Path(args.work), args.at), ensure_ascii=False))
+    elif args.cmd == "candidates":
         info = candidates(Path(args.merged), Path(args.work))
         print(f"{len(info['candidates'])} candidates, sheet: {Path(args.work) / 'sheet.jpg'}")
     elif args.cmd == "render-all":

@@ -160,6 +160,16 @@ _FAV_FILE = DATA / "favorites.json"
 _fav_lock = threading.Lock()
 
 
+def clip_type(path):
+    """The clip's "type" from its folder's clips.json ("raid", "moment", ...), or None."""
+    f = Path(path)
+    try:
+        data = json.loads((f.parent / "clips.json").read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError):
+        return None
+    return next((c.get("type") for c in data.get("clips", []) if c.get("file") == f.name), None)
+
+
 def favorites():
     """Lower-cased paths of the shorts the user starred."""
     try:
@@ -466,8 +476,8 @@ def scan_shorts():
             m = meta.get(f.name, {})
             txt = parse_txt(f.with_suffix(".txt"))
             yt = m.get("youtube") or {}
-            num = re.match(r"(\d+)\s*-\s*(.*)$", f.stem)
-            title = yt.get("title") or txt.get("title") or m.get("title") or (num.group(2) if num else f.stem)
+            num = re.match(r"(\d+)([a-z]*)\s*-\s*(.*)$", f.stem)   # 01b = 2nd piece split from 01
+            title = yt.get("title") or txt.get("title") or m.get("title") or (num.group(3) if num else f.stem)
             tags = yt.get("hashtags")
             tags = " ".join(tags) if isinstance(tags, list) else (tags or txt.get("hashtags") or "")
             info = probe(f)
@@ -476,12 +486,14 @@ def scan_shorts():
                 score = round(score * 10)
             clips.append({
                 "id": file_id(f), "path": str(f), "file": f.name, "n": int(num.group(1)) if num else None,
-                "name": num.group(2) if num else f.stem, "title": title, "score": score,
+                "sub": num.group(2) if num else "", "name": num.group(3) if num else f.stem, "title": title, "score": score,
                 "score_edited": "score_auto" in m, "score_auto": m.get("score_auto"),
                 "parts": m.get("score_parts"), "hook": m.get("hook") or txt.get("hook idea") or "",
                 "story": m.get("story") or txt.get("story") or m.get("why") or "",
                 "desc": yt.get("description") or txt.get("description") or "", "tags": tags,
                 "len": m.get("length") or info["dur"], "type": m.get("type"),
+                "kills": sum(1 for e in m.get("events") or [] if e.get("type") in ("kill", "action")),
+                "split_from": m.get("split_from"),
                 "size": f.stat().st_size, "fav": str(f).lower() in fav,
             })
         sets.append({"id": file_id(folder), "path": str(folder), "game": game, "label": label,
@@ -514,40 +526,64 @@ def _game_of(clips):
     return max(count, key=count.get) if count else None
 
 
+SHORTS_DIR = "Shorts"   # vertical shorts made from a merged video: <merged root>/Shorts/<video name>/
+
+
+def merged_shorts_dir(merged_path):
+    """Where the vertical shorts made from this merged video go (Make shorts)."""
+    return merged_root() / SHORTS_DIR / Path(merged_path).stem
+
+
+def _merged_entry(f, parent=None):
+    side = {}
+    sj = f.with_suffix(".json")
+    if sj.exists():
+        try:
+            side = json.loads(sj.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            pass
+    info = probe(f)
+    st = f.stat()
+    yt = []
+    yj = f.with_suffix(".youtube.json")
+    if yj.exists():
+        try:
+            yt = json.loads(yj.read_text(encoding="utf-8"))
+            yt = yt if isinstance(yt, list) else [yt]
+        except (OSError, ValueError):
+            yt = []
+    return {
+        "id": file_id(f), "path": str(f), "name": f.stem, "size": st.st_size, "youtube": yt,
+        "ts": datetime.fromtimestamp(st.st_mtime).isoformat(timespec="minutes"),
+        "len": side.get("length") or info["dur"], "w": info["w"], "h": info["h"],
+        "fmt": "short" if info["h"] > info["w"] else "long",
+        "music": side.get("music"), "style": side.get("style"), "bpm": side.get("bpm"),
+        "music_start": side.get("music_start"), "intro": side.get("intro"), "outro": side.get("outro"),
+        "clips": [c.get("file") for c in side.get("clips", [])],
+        "scores": [c.get("score") for c in side.get("clips", [])],   # at merge time (UI prefers current)
+        "game": _game_of([c.get("file") for c in side.get("clips", [])]),
+        "thumb": _thumb_info(f),
+        # a vertical short made from a merged video (Make shorts): the folder is named after it
+        "parent": parent,
+    }
+
+
 def scan_merged():
+    """Merged videos, newest first, plus the vertical shorts made from them (Make shorts), which
+    carry `parent` = the merged video's name (their folder under Shorts/)."""
     root = merged_root()
     out = []
     if not root.exists():
         return out
-    for f in sorted(root.glob("*.mp4"), key=lambda x: -x.stat().st_mtime):
-        side = {}
-        sj = f.with_suffix(".json")
-        if sj.exists():
-            try:
-                side = json.loads(sj.read_text(encoding="utf-8"))
-            except (OSError, ValueError):
-                pass
-        info = probe(f)
-        st = f.stat()
-        yt = []
-        yj = f.with_suffix(".youtube.json")
-        if yj.exists():
-            try:
-                yt = json.loads(yj.read_text(encoding="utf-8"))
-                yt = yt if isinstance(yt, list) else [yt]
-            except (OSError, ValueError):
-                yt = []
-        out.append({
-            "id": file_id(f), "path": str(f), "name": f.stem, "size": st.st_size, "youtube": yt,
-            "ts": datetime.fromtimestamp(st.st_mtime).isoformat(timespec="minutes"),
-            "len": side.get("length") or info["dur"], "w": info["w"], "h": info["h"],
-            "fmt": "short" if info["h"] > info["w"] else "long",
-            "music": side.get("music"), "style": side.get("style"), "bpm": side.get("bpm"),
-            "clips": [c.get("file") for c in side.get("clips", [])],
-            "scores": [c.get("score") for c in side.get("clips", [])],   # at merge time (UI prefers current)
-            "game": _game_of([c.get("file") for c in side.get("clips", [])]),
-            "thumb": _thumb_info(f),
-        })
+    files = [(f, None) for f in root.glob("*.mp4")]
+    sd = root / SHORTS_DIR
+    if sd.is_dir():
+        files += [(f, f.parent.name) for f in sd.glob("*/*.mp4")]
+    for f, parent in sorted(files, key=lambda x: -x[0].stat().st_mtime):
+        try:
+            out.append(_merged_entry(f, parent))
+        except OSError:
+            continue   # deleted while scanning
     save_probe_cache()
     return out
 
@@ -645,3 +681,78 @@ def disk_usage(rescan=True):
         out["rec"] = {**r, "secs": max(0.0, (u.free - keep) / r["bps"]),
                       "secs_low": max(0.0, (u.free - keep) / r["high"]), "secs_high": max(0.0, (u.free - keep) / r["low"])}
     return out
+
+
+# ---------------------------------------------------------------- saved merge queues
+# The merge queue with its settings (format, music, style, opening, ending, sound, volumes, name,
+# an auto-fill music start), saved under a name to open again later. Kept in DATA/queues.json.
+QUEUES = DATA / "queues.json"
+_queues_lock = threading.Lock()
+QUEUE_KEYS = ("fmt", "hq", "style", "intro", "outro", "music", "mix", "mvol", "ovol", "name",
+              "musicStart", "musicStartFor", "musicDrop")
+
+
+def _load_queues():
+    try:
+        return json.loads(QUEUES.read_text(encoding="utf-8")).get("queues", [])
+    except (OSError, ValueError):
+        return []
+
+
+def _save_queues(qs):
+    QUEUES.parent.mkdir(parents=True, exist_ok=True)
+    tmp = QUEUES.with_suffix(".tmp")
+    tmp.write_text(json.dumps({"queues": qs}, indent=1, ensure_ascii=False), encoding="utf-8")
+    os.replace(tmp, QUEUES)
+
+
+def saved_queues():
+    """Saved queues, newest change first; each says how many of its shorts are gone."""
+    qs = _load_queues()
+    for q in qs:
+        q["missing"] = sum(1 for p in q.get("clips", []) if not Path(p).exists())
+    return sorted(qs, key=lambda q: q.get("updated") or "", reverse=True)
+
+
+def save_queue(o):
+    """o = {id (to update; none = new), title, clips, merge}. Returns the saved entry."""
+    title = re.sub(r"\s+", " ", str(o.get("title") or "")).strip()[:80]
+    clips = [str(p) for p in o.get("clips") or [] if str(p).lower().endswith(".mp4")]
+    if not clips:
+        raise ValueError("The merge queue is empty.")
+    merge = {k: v for k, v in (o.get("merge") or {}).items() if k in QUEUE_KEYS}
+    now = datetime.now().isoformat(timespec="seconds")
+    with _queues_lock:
+        qs = _load_queues()
+        q = next((x for x in qs if x["id"] == o.get("id")), None) if o.get("id") else None
+        if q is None:
+            if not title:
+                raise ValueError("Give the queue a name.")
+            q = {"id": hashlib.sha1(f"{title}|{now}|{len(qs)}".encode()).hexdigest()[:12], "created": now}
+            qs.append(q)
+        q.update({"title": title or q.get("title") or "Queue", "clips": clips, "merge": merge, "updated": now})
+        _save_queues(qs)
+    return dict(q, missing=sum(1 for p in clips if not Path(p).exists()))
+
+
+def rename_queue(qid, title):
+    title = re.sub(r"\s+", " ", str(title or "")).strip()[:80]
+    if not title:
+        raise ValueError("Give the queue a name.")
+    with _queues_lock:
+        qs = _load_queues()
+        q = next((x for x in qs if x["id"] == qid), None)
+        if q is None:
+            raise ValueError("That saved queue is gone.")
+        q["title"] = title
+        _save_queues(qs)
+    return q
+
+
+def delete_queue(qid):
+    with _queues_lock:
+        qs = _load_queues()
+        left = [x for x in qs if x["id"] != qid]
+        if len(left) == len(qs):
+            raise ValueError("That saved queue is gone.")
+        _save_queues(left)

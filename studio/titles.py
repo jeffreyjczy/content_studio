@@ -88,64 +88,147 @@ def _plural(n, word):
     return f"{n} {word}" + ("" if n == 1 else ("es" if word.endswith("h") else "s"))
 
 
-def ideas(merged, fmt=None, seed=0, n=6):
-    """Up to n recommended titles, best first; another seed gives other picks."""
+# Mood titles that fit any video. {g} is the game's short name. Short-only / long-only lists add to it.
+MOOD = [
+    "When Every Shot Just Lands", "They Never Had a Chance to React", "My Aim Was Possessed Tonight",
+    "Pure {g} Reflexes", "{g} but Every Fight Goes My Way", "Too Clean to Be Real",
+    "Don't Blink", "Wait for It", "Did That Just Happen?", "I Wasn't Supposed to Win That",
+    "The Lobby Wasn't Ready", "Nobody Saw This Coming", "This Is Why I Play {g}",
+    "Locked In", "Fully Locked In", "Crosshair on Autopilot", "Instant Reactions Only",
+    "Calm Hands, Loud Results", "Sorry, Not Sorry", "One Look Was Enough", "They Peeked the Wrong Guy",
+    "Wrong Angle, Wrong Day", "Peek at Your Own Risk", "The Enemy Team Needs a Break",
+    "No Time to Think", "Reaction Time: Yes", "Aim Diff", "Wait, Where Did They Go?",
+    "Every Peek Was a Mistake", "Quiet Footsteps, Loud Rounds", "That Was Way Too Fast",
+    "Just Another Day in {g}", "I Felt Unstoppable", "Main Character Energy",
+    "Built Different Tonight", "Nothing but Headshots", "Don't Let Them Know Your Next Move",
+    "Rewind That", "Run It Back", "Watch Till the End", "This Felt Illegal",
+    "I Should Not Have Survived That", "Zero Hesitation", "Hands Were Warm Tonight",
+    "Every Fight, Same Result", "They Tried. They Really Tried.", "Clean. Every. Time.",
+    "Unbothered", "Smooth Like Butter", "The Comeback Nobody Asked For",
+    "Speedrunning the Enemy Team", "Somebody Check My Monitor", "Can't Miss Today",
+    "Too Fast for the Killfeed", "My Teammates Just Watched", "Their Whole Team Got Deleted",
+]
+MOOD_SHORT = ["{g} Moment", "POV: You Peeked Me", "Blink and You Miss It", "Watch the Crosshair",
+              "This Is Not Luck", "They Had No Idea", "How Did That Work?", "Sound On"]
+MOOD_LONG = ["Satisfying {g} Highlights", "Clean {g} Clips to Relax To", "A Session of Clean Aim | {g}",
+             "My Best {g} Plays This Week", "{g} Highlights That Hit Different", "No Wasted Bullets | {g} Highlights",
+             "Just Vibes and Headshots | {g}", "Sit Back and Watch the Aim | {g}", "{g} Montage: Locked In",
+             "Pure Aim, No Talking | {g} Highlights"]
+
+
+def _norm(t):
+    """Lower-case title without a trailing ' | Game' (so 'X | CS2' and 'X' count as the same title)."""
+    return re.sub(r"\s*\|[^|]*$", "", t).strip().lower()
+
+
+def _used_titles(merged):
+    """Titles already given to OTHER merged videos (saved thumbnails and YouTube uploads)."""
+    used, me = set(), Path(merged).stem.lower() + "."
+    folder = Path(merged).parent
+    for f in list(folder.glob("*.thumb.json")) + list(folder.glob("*.youtube.json")):
+        if f.name.lower().startswith(me) and f.name.lower().count(".") == me.count(".") + 1:
+            continue   # this video's own title
+        try:
+            d = json.loads(f.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        for x in d if isinstance(d, list) else [d]:
+            t = isinstance(x, dict) and x.get("title")
+            if t:
+                used.add(_norm(t))
+    return used
+
+
+def ideas(merged, fmt=None, seed=0, n=8):
+    """n recommended titles. seed 0 is the best facts first; each next seed is the next page of a
+    longer list (it wraps around after the last page). Titles used on other videos come last."""
     f = facts(merged)
     short = (fmt == "short") if fmt in ("short", "long") else f["short"]
     g, m = game_name(f["game"]), f["multi"]
-    aces, fours, threes = m[5], m[4], m[3]
+    aces, fours, threes, twos = m[5], m[4], m[3], m[2]
     mins = int(f["length"] // 60)
     cands = []   # (priority, title)
 
     def add(p, t):
-        t = re.sub(r"\s+", " ", t).strip()
+        t = re.sub(r"\s+", " ", t.replace("{g}", g)).strip()
         if t and len(t) <= MAX_LEN and t not in [c[1] for c in cands]:
             cands.append((p, t))
 
     if f["burst"]:
         k, span = f["burst"]
         secs = max(1, math.ceil(span))          # "in 6 seconds" for 5.5 s: true, never rounded down
-        if short:
-            add(9, f"{k} Kills in {_plural(secs, 'Second')}")
-        else:
-            add(7, f"{k} Kills in {_plural(secs, 'Second')} | {g} Highlights")
+        add(9, f"{k} Kills in {_plural(secs, 'Second')}" if short else f"{k} Kills in {_plural(secs, 'Second')} | {g} Highlights")
+        add(5, f"{_num(k)} Down in {_plural(secs, 'Second')}")
+        add(4, f"{k} Kills Before They Could Blink" if secs <= 3 else f"{k} Kills, {secs} Seconds, No Panic")
     if aces:
         add(9, f"This {g} Ace Was Disgusting" if short else
             ("The Ace in This Video Is Unreal" if aces == 1 else f"{_num(aces)} Aces in One {g} Video"))
         add(8, "They Never Saw the Ace Coming")
+        add(7, "Ace. Nothing Else to Say.")
+        add(7, "Five Peeks, Five Mistakes")
+        add(6, "The Whole Team Had to Watch")
     if fours:
         add(8, "This 4K Felt Unreal" if short else
             f"{_num(fours)} 4Ks and Counting | {g} Highlights" if fours > 1 else f"One Insane 4K | {g} Highlights")
+        add(6, "One Away From the Ace")
+        add(6, "So Close to the Ace")
     if aces and fours and not short:
         head = "An Ace" if aces == 1 else f"{_num(aces)} Aces"
         add(9, f"{head} and {_num(fours)} 4K{'s' if fours > 1 else ''} in One Session | {g}")
-    if threes >= 3 and not short:
-        add(6, f"Multi-Kill After Multi-Kill | {g} Highlights")
+    if threes:
+        add(6, "Triple Kill, No Problem" if short else f"Multi-Kill After Multi-Kill | {g} Highlights")
+        if threes >= 2 and not short:
+            add(6, f"{_num(threes)} Triple Kills and I'm Not Done")
+    if twos >= 3 and not short:
+        add(5, "Never Just One")
     if f["clutch"]:
         add(8, "The Clutch Nobody Expected" if short else f"Clutches, Multi-Kills and Clean Aim | {g}")
+        add(7, "1vX and Totally Calm")
+        add(6, "Last One Alive, Still Winning")
     if f["defuse"]:
         add(7, "Defused It With Zero Time Left" if short else f"Ninja Defuses and Clean Aim | {g}")
+        add(6, "Tick Tock, Defused")
+        add(5, "They Forgot About the Bomb")
     if f["tap"]:
         add(7, "One Tap. Next.")
+        add(6, "One Bullet Was Enough")
+        add(5, "Tap, Tap, Gone")
+    if f["round_win"]:
+        add(5, "Round Over Before It Started")
     if f["agent"]:
-        add(7, f"{f['agent']} Diff" if short else f"{f['agent']} Diff | {g} Montage")
-        add(5, f"Unstoppable {f['agent']} | {g} Highlights")
+        a = f["agent"]
+        add(7, f"{a} Diff" if short else f"{a} Diff | {g} Montage")
+        add(5, f"Unstoppable {a} | {g} Highlights")
+        add(5, f"This Is What {a} Is For")
+        add(5, f"{a} Main Things")
+        add(4, f"Never Letting Go of {a}")
     if f["map"]:
-        add(6, f"{f['map']} Was My Playground | {g}")
+        mp = f["map"]
+        add(6, f"{mp} Was My Playground | {g}")
+        add(5, f"Owning {mp}")
+        add(5, f"Nobody Leaves {mp} Alive")
+        add(4, f"{mp} Belongs to Me")
     if not short and mins >= 1:
         add(8, f"{_plural(mins, 'Minute')} of Satisfying {g} Clips")
+        add(6, f"{_plural(mins, 'Minute')} of Clean Aim | {g}")
+        add(5, f"{_plural(mins, 'Minute')} of Pure {g} Chaos")
+    if not short and f["clips"] >= 5:
+        add(6, f"{f['clips']} Plays, Zero Mercy | {g}")
     if not short and f["kills"] >= 10:
         add(7, f"{g} Highlights: {f['kills']} Kills, No Mercy")
-    # mood titles that fit any video
-    for p, t in ((6, "When Every Shot Just Lands"), (6, "They Never Had a Chance to React"),
-                 (5, "My Aim Was Possessed Tonight"), (5, f"Pure {g} Reflexes"),
-                 (5, f"{g} but Every Fight Goes My Way"), (4, "Too Clean to Be Real"),
-                 (4, f"Satisfying {g} Moments" if short else f"Satisfying {g} Highlights")):
-        add(p, t)
-    cands.sort(key=lambda c: -c[0])
-    if seed:
-        rnd = random.Random(seed)
-        top, rest = cands[:2], cands[2:]
-        rnd.shuffle(rest)
-        cands = top[:1] + rest
-    return [t for _, t in cands[:n]]
+        add(5, f"{f['kills']} Kills and Not a Single Wasted Peek")
+    add(4, f"Satisfying {g} Moments" if short else f"Satisfying {g} Highlights")
+    for t in MOOD + (MOOD_SHORT if short else MOOD_LONG):
+        add(3, t)
+
+    used = _used_titles(merged)
+    fresh = sorted((c for c in cands if _norm(c[1]) not in used), key=lambda c: -c[0])
+    stale = [c for c in cands if _norm(c[1]) in used]
+    # page 0: the best facts; after that facts and mood titles mixed, in the same order every time for this video
+    first, rest = fresh[:n], fresh[n:]
+    random.Random(Path(merged).stem).shuffle(rest)
+    order = [t for _, t in first + rest + stale]
+    if not order:
+        return []
+    k = (int(seed) * n) % len(order)
+    return list(dict.fromkeys((order + order)[k:k + n]))

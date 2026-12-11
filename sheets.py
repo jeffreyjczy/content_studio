@@ -30,6 +30,7 @@ import numpy as np
 
 from paths import BIN  # noqa: E402  (ffmpeg folder, found per PC)
 FONT = "C\\:/Windows/Fonts/arialbd.ttf"
+BATCH = 40                 # fight windows per ffmpeg run (one select expression)
 
 
 def duration(src):
@@ -87,29 +88,39 @@ def main():
         if not wins:
             print("no fight windows found")
             return
-        # one pass over the whole file; keep a frame every `every` s inside any window
-        inside = "+".join(f"between(t,{w0:.2f},{w1:.2f})" for w0, w1 in wins)
-        sel = f"select='({inside})*(isnan(prev_selected_t)+gte(t-prev_selected_t,{every - 0.1:.2f}))'"
+        # keep a frame every `every` s inside any window. Long recordings have 100+ windows,
+        # which makes one select expression too long for ffmpeg ("Cannot allocate memory"):
+        # run it in batches of windows, each seeking to its own stretch
         label = (f"drawtext=fontfile='{FONT}':text='%{{pts\\:hms}}':"
                  "x=4:y=4:fontsize=20:fontcolor=yellow:box=1:boxcolor=black@0.7:boxborderw=3")
-        vf = f"{sel},scale={a.width}:-2,{label},tile={a.cols}x{a.rows}:padding=2"
-        cmd = [str(BIN / "ffmpeg.exe"), "-v", "error", "-y", "-skip_frame", "nokey",
-               "-i", a.src, "-an", "-vf", vf, "-fps_mode", "passthrough", "-q:v", "4",
-               str(out / "sheet_%03d.jpg")]
-        r = subprocess.run(cmd)
-        if r.returncode:
-            sys.exit(r.returncode)
+        for b in range(0, len(wins), BATCH):
+            part = wins[b:b + BATCH]
+            inside = "+".join(f"between(t,{w0:.2f},{w1:.2f})" for w0, w1 in part)
+            sel = f"select='({inside})*(isnan(prev_selected_t)+gte(t-prev_selected_t,{every - 0.1:.2f}))'"
+            vf = f"{sel},scale={a.width}:-2,{label},tile={a.cols}x{a.rows}:padding=2"
+            n0 = len(list(out.glob("sheet_*.jpg"))) + 1
+            cmd = [str(BIN / "ffmpeg.exe"), "-v", "error", "-y", "-skip_frame", "nokey",
+                   "-ss", f"{max(0.0, part[0][0] - 2):.2f}", "-to", f"{part[-1][1] + 1:.2f}", "-copyts",
+                   "-i", a.src, "-an", "-vf", vf, "-fps_mode", "passthrough", "-q:v", "4",
+                   "-start_number", str(n0), str(out / "sheet_%03d.jpg")]
+            r = subprocess.run(cmd)
+            if r.returncode:
+                sys.exit(r.returncode)
         cov = sum(w1 - w0 for w0, w1 in wins)
         print(f"{len(wins)} fight windows, {cov:.0f} s ({cov / end * 100:.0f}% of the recording), "
               f"{len(list(out.glob('sheet_*.jpg')))} sheets, a frame every {every:g} s inside them")
         print("windows: " + ", ".join(f"{w0:.0f}-{w1:.0f}" for w0, w1 in wins))
         return
 
-    label = (f"drawtext=fontfile='{FONT}':text='%{{pts\\:hms\\:{a.start}}}':"
+    # Pick keyframes by their own time and label them with it. (The fps filter repeated the
+    # last keyframe on a fixed grid, so where keyframes are sparse, e.g. loading screens and
+    # menus, a tile showed a picture up to a minute older than its label.)
+    label = (f"drawtext=fontfile='{FONT}':text='%{{pts\\:hms}}':"
              "x=4:y=4:fontsize=20:fontcolor=yellow:box=1:boxcolor=black@0.7:boxborderw=3")
-    vf = f"fps=1/{every},scale={a.width}:-2,{label},tile={a.cols}x{a.rows}:padding=2"
+    sel = f"select='isnan(prev_selected_t)+gte(t-prev_selected_t,{every - 0.1:.2f})'"
+    vf = f"{sel},scale={a.width}:-2,{label},tile={a.cols}x{a.rows}:padding=2"
     cmd = [str(BIN / "ffmpeg.exe"), "-v", "error", "-y", "-skip_frame", "nokey",
-           "-ss", str(a.start), "-t", str(end - a.start),
+           "-ss", str(a.start), "-to", str(end), "-copyts",
            "-i", a.src, "-an", "-vf", vf, "-fps_mode", "passthrough", "-q:v", "4",
            str(out / "sheet_%03d.jpg")]
     r = subprocess.run(cmd)
@@ -119,7 +130,7 @@ def main():
     per = a.cols * a.rows
     for i, s in enumerate(sheets):
         t0 = a.start + i * per * every
-        print(f"{s.name}: {t0:.0f}s - {min(end, t0 + per * every):.0f}s")
+        print(f"{s.name}: about {t0:.0f}s - {min(end, t0 + per * every):.0f}s (read the tile labels)")
 
 
 if __name__ == "__main__":

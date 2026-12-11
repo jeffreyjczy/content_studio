@@ -42,7 +42,11 @@ Options:
                         clean: plain crossfades, no effects;
                         hype: hard cuts and whips, strong punch, shake and RGB split on kills;
                         cinematic: slow dissolves, light punch, contrast and vignette;
-                        glitch: pixel/slice transitions, RGB split on kills
+                        glitch: pixel/slice transitions, RGB split on kills;
+                        story: one raid clip -> one calm long video (story_merge.py): the clip's own
+                        cuts as crossfades, a dip to black + raid clock at long skips, a quiet music
+                        bed that drops out around fights, YouTube chapters. Picked by itself for a
+                        single clip of "type": "raid" (Arena Breakout). Always horizontal (--format long)
   --intro NAME          how the video opens (default none: music from 0:00):
                         cold: the first short's opening take (continuous, no hard cut) plays with
                         game sound only; one beat after that take's last kill the song starts from
@@ -100,15 +104,17 @@ MOTION = ["smoothleft", "smoothup", "zoomin", "circleopen", "smoothright", "diag
           "radial", "hlslice", "smoothdown", "diagtl"]
 # Never used (the user's choice): circlecrop (circle closing to black) and every transition that
 # slides the picture: slide*, cover*, reveal*.
-STYLES = ["auto", "punchy", "clean", "hype", "cinematic", "glitch"]
+STYLES = ["auto", "punchy", "clean", "hype", "cinematic", "glitch", "story"]
 INTROS = ["none", "auto", "cold", "riser", "tease"]
 OUTROS = ["none", "auto", "slowfade", "fade"]
 INTRO_LEAD = 6.0          # cold / riser: seconds kept before the opener's first kill (as far as the clip has)
+FIRE_PRE = 2.0            # trimming never cuts into a gunfight: kept from this long before its first shot
 TEASE_MIN, TEASE_MAX, TEASE_RW = 7.0, 10.0, 1.0   # teaser take length, rewind length
 COLD_MAX = 20.0           # cold open: music comes in by this time even when the take's last kill is later
 SLOW_STEPS = ((0.4, 0.7), (0.4, 0.5), (2.0, 0.4))  # slow fade: (source seconds, speed), after the kill
 SLOW_BLACK = 1.6          # slow fade: music plays on over black this long
 FADE_PIC, FADE_MUSIC = 2.5, 4.0   # long fade: picture and game sound / music fade-out lengths
+FADE_MIN = 0.5                    # shortest fade-out when the finale ends right on its last kill
 # auto opening / ending: each style's chance = how well it fits this video x how recently it was used.
 # The pick is seeded by the shorts (opener + finale), so the preview, auto-fill and the merge agree.
 HISTORY_N = 4                       # merged videos looked at (newest first)
@@ -167,8 +173,10 @@ def end_fades(items, a, total):
     last = items[-1]
     acts = [t for t in last["actions"] + last["deaths"] if last["in"] <= t <= last["out"]]
     k = getattr(a, "pre", 0.0) + last["start"] + item_time(last, max(acts)) if acts else 0.0
-    v0 = max(total - FADE_PIC, k + 0.3)
-    m0 = max(total - FADE_MUSIC, k)
+    # a finale that ends right on its last kill/death would leave no room (a negative fade
+    # length made ffmpeg fail), so the fades always get at least FADE_MIN
+    v0 = max(0.0, min(max(total - FADE_PIC, k + 0.3), total - FADE_MIN))
+    m0 = max(0.0, min(max(total - FADE_MUSIC, k), total - FADE_MIN))
     return v0, total - v0, m0, total - m0
 # Transition families for the mixed styles: (xfade transitions, length in beats, min s, max s).
 # Inside a family the transitions take turns, so the choice is deterministic (the preview,
@@ -206,6 +214,25 @@ def probe(path, size=False):
 # blur = whole frame for wide UI, center = strong zoom on result/stat screens.
 # Each fills 1080x1920 with a blurred copy of the frame behind it.
 FG = {"crop": "crop=ih*4/5:ih", "blur": "null", "center": "crop=iw*0.48:ih*0.75:iw*0.26:ih*0.2"}
+
+
+# Kill feed on Shorts: the 4:5 crop cuts the game's feed off. With --killfeed the user's own
+# entries are cut out of the frame one per kill (kf_rows.py) and stacked, right-aligned under the
+# top HUD: each row appears at its kill and stays until the clip ends.
+def killfeed_stack(it, to_item, W, H, scale, png):
+    """(top y, rows) for this clip's stack image written to png, or None."""
+    import kf_rows
+    game = kf_rows.game_of(it.get("game")) or kf_rows.game_of(str(it["file"]))
+    if not game:
+        return None
+    # every kill of the clip is read (so earlier entries are known), only shown ones are kept
+    kills = [(float(t), to_item(float(t))) for t in it["actions"]]
+    res = kf_rows.stack(it["file"], game, kills, W, H, scale, png)
+    if not res:
+        return None
+    top, rows = res
+    rows = [r for r in rows if 0 <= r[2] < it["length"]]
+    return (top, rows) if rows else None
 
 
 def vertical(inp, out, layout, tag, W=1080, H=1920):
@@ -465,6 +492,14 @@ def actions_from_events(it):
     acts = [f(e["t"]) for e in ev if e.get("type") in ("kill", "action")]
     deaths = [f(e["t"]) for e in ev if e.get("type") == "death"]
     return [t for t in acts if t is not None], [t for t in deaths if t is not None]
+
+
+def fires_from_events(it):
+    """Clip times of the first shot of each gunfight (planner "fire" events)."""
+    meta = it.get("meta") or {}
+    f = clip_time_map(meta)
+    ts = [f(e["t"]) for e in meta.get("events") or [] if e.get("type") == "fire"]
+    return [t for t in ts if t is not None]
 
 
 def actions_from_valorant(it, tmp):
@@ -792,7 +827,7 @@ def plan(items, a, grid):
         it["in"] = 0.0
         it["out_nat"] = it["dur"]
         if a.trim and lo_act is not None:
-            it["in"] = max(0.0, lo_act - a.lead)
+            it["in"] = fire_in(it, a.lead)
             it["out_nat"] = min(it["dur"], hi_act + a.tail)
         it["out_min"] = max(it["in"] + 2.0, (hi_act + 0.6) if hi_act is not None else it["in"] + 2.0)
         it["out_min"] = min(it["out_min"], it["dur"])
@@ -807,7 +842,7 @@ def plan(items, a, grid):
     intro = getattr(a, "intro_res", "none")
     op = items[0]
     if intro in ("cold", "riser") and a.trim and op["actions"]:
-        op["in"] = max(0.0, min(op["actions"]) - INTRO_LEAD)
+        op["in"] = fire_in(op, INTRO_LEAD)
     a.tease = teaser_pick(items) if intro == "tease" else None
     a.pre = (a.tease["t1"] - a.tease["t0"] + TEASE_RW) if a.tease else 0.0
     mus_body = 0.0                                     # body time where the music comes in
@@ -932,6 +967,147 @@ def plan(items, a, grid):
             use_slow()
             total = timeline()        # only the finale gets longer; earlier cuts don't move
     return total + a.pre
+
+
+# ---------------------------------------------------------------- order to the music
+def played_kills(it):
+    """[(body time, burst size)] of every kill the timed item plays. Burst = kills within 2 s
+    from it (so the first kill of a triple counts 3)."""
+    acts = sorted(t for t in it["actions"] if it["in"] - 0.01 <= t <= it["out"] + 0.01
+                  and not any(s0 <= t < s1 for s0, s1 in it.get("skips", [])))
+    return [(it["start"] + item_time(it, t), sum(1 for u in acts if 0 <= u - t <= 2.0)) for t in acts]
+
+
+def music_fit(items, a, grid, total):
+    """How well a timed order (after plan()) sits on the music, each part 0-1:
+    beat   - kills landing on a beat (a downbeat counts more); multi-kills weigh more;
+    energy - the busier shorts play over the louder parts of the song (rank correlation);
+    drops  - a kill (best a multi-kill) right on each drop the video plays through.
+    Returns (score 0-100, parts)."""
+    beats, downs = grid
+    mb, period = getattr(a, "mus_body", 0.0), getattr(a, "period", 0.5)
+    bt = np.asarray(beats) + mb
+    kills = [(t, b) for it in items for t, b in played_kills(it) if t >= mb - 0.01]
+    beat, w_sum, on = 0.0, 0.0, 0
+    for t, b in kills:
+        if not len(bt):
+            break
+        j = int(np.argmin(np.abs(bt - t)))
+        d = abs(bt[j] - t)
+        hit = max(0.0, 1 - d / max(0.06, 0.25 * period))
+        on += d <= 0.08
+        w = 1 + 0.5 * (min(b, 4) - 1)
+        beat += w * min(1.0, hit * (1.25 if downs[j] else 1.0))
+        w_sum += w
+    beat = beat / w_sum if w_sum else 0.0
+    energy = 0.5
+    mm = getattr(a, "mmap", None)
+    if mm and mm.get("s") and len(items) >= 3:
+        busy, loud = [], []
+        for it in items:
+            ks = played_kills(it)
+            busy.append(len(ks) + 1.5 * (max((b for _, b in ks), default=1) - 1))
+            n = max(2, int(it["length"]))
+            loud.append(np.mean([music_at(a, it["start"] + it["length"] * (i + 0.5) / n, period)[0]
+                                 for i in range(n)]))
+        rb, rl = np.argsort(np.argsort(busy)), np.argsort(np.argsort(loud))
+        if np.std(rb) > 0 and np.std(rl) > 0:
+            energy = (float(np.corrcoef(rb, rl)[0, 1]) + 1) / 2
+    drops, dl = 0.0, []
+    if mm and mm.get("s"):
+        ms = mm["start"]
+        dl = [d["t"] - ms + mb for d in mm["s"].get("drops", [])
+              if mb + period < d["t"] - ms + mb < total - 2 * period]
+    if dl:
+        drops = float(np.mean([max((max(0.0, 1 - abs(t - tb) / (1.5 * period)) * (0.6 + 0.4 * min(1.0, (b - 1) / 2))
+                                    for t, b in kills), default=0.0) for tb in dl]))
+    wts = {"beat": 0.45, "energy": 0.3, "drops": 0.25 if dl else 0.0}
+    score = 100 * (wts["beat"] * beat + wts["energy"] * energy + wts["drops"] * drops) / sum(wts.values())
+    return round(score, 1), {"beat": round(beat, 3), "energy": round(energy, 3),
+                             "drops": round(drops, 3) if dl else None, "drops_n": len(dl),
+                             "kills": len(kills), "on_beat": int(on)}
+
+
+def fit_order(items, a, minfo, sections, keep_ends=False, budget=25.0):
+    """Reorder the shorts so they sit best on the music (music_fit), timing every candidate
+    exactly like the merge does (same opening pick, same music start, same beat grid).
+    Up to 6 movable shorts are searched in full; more hill-climb over swaps and moves from the
+    given order and a few shuffles. keep_ends: the first and last short stay where they are.
+    Call it before main() fixes the opening (minfo["start"] still the track's own start).
+    Returns (order, before, after); before/after = (score, parts, length, opening)."""
+    import itertools
+    import time as _time
+    song_start = minfo["start"]
+    base_start = a.music_start if a.music_start is not None else song_start
+    grids, cache = {}, {}
+
+    def timed(order):
+        key = tuple(id(it) for it in order)
+        if key in cache:
+            return cache[key]
+        its = [dict(it) for it in order]
+        a.intro_res = resolve_intro(its, a, base_start, sections, True)
+        ms = song_start if a.intro_res == "cold" else base_start
+        a.mmap = {"s": sections, "start": ms} if sections else None
+        a.period = minfo["period"]
+        need = int((sum(it["dur"] for it in its) + 10) // 30)
+        if (ms, need) not in grids:
+            grids[(ms, need)] = beat_grid(minfo, ms, (need + 1) * 30 + 30)
+        total = plan(its, a, grids[(ms, need)] if a.sync else None)
+        s, parts = music_fit(its, a, grids[(ms, need)], total)
+        cache[key] = (s, parts, round(total, 2), a.intro_res)
+        return cache[key]
+
+    n = len(items)
+    lo, hi = (1, n - 1) if keep_ends and n > 3 else (0, n)
+    mid = list(range(lo, hi))
+    t_end = _time.time() + budget
+    before = timed(items)
+    best, best_s = list(items), before[0]
+    if len(mid) <= 6:
+        for p in itertools.permutations(mid):
+            o = items[:lo] + [items[i] for i in p] + items[hi:]
+            s = timed(o)[0]
+            if s > best_s + 1e-9:
+                best, best_s = o, s
+    else:
+        rnd = random.Random(7)
+        starts = [list(items)]
+        for _ in range(4):
+            m = [items[i] for i in mid]
+            rnd.shuffle(m)
+            starts.append(items[:lo] + m + items[hi:])
+        for cur in starts:
+            cur_s = timed(cur)[0]
+            improved = True
+            while improved and _time.time() < t_end:
+                improved = False
+                for i in mid:
+                    for j in mid:
+                        if i == j:
+                            continue
+                        o = cur[:]
+                        if i < j:                      # swap
+                            o[i], o[j] = o[j], o[i]
+                            s = timed(o)[0]
+                            if s > cur_s + 1e-9:
+                                cur, cur_s, improved = o, s, True
+                                break
+                            o = cur[:]
+                        o.insert(j, o.pop(i))          # move
+                        s = timed(o)[0]
+                        if s > cur_s + 1e-9:
+                            cur, cur_s, improved = o, s, True
+                            break
+                    if improved or _time.time() >= t_end:
+                        break
+            if cur_s > best_s + 1e-9:
+                best, best_s = cur, cur_s
+            if _time.time() >= t_end:
+                break
+    after = timed(best)
+    print(f"  fit to the music: {before[0]:.1f} -> {after[0]:.1f}  ({len(cache)} orders timed)")
+    return best, before, after
 
 
 # ---------------------------------------------------------------- rendering
@@ -1062,6 +1238,7 @@ def build_graph(items, a, music_idx, music_info, total, tease_idx=None):
             f.append(f"[{vin}]scale={W}:{H}:force_original_aspect_ratio=decrease,"
                      f"pad={W}:{H}:(ow-iw)/2:(oh-ih)/2,{norm}")
         else:
+            kf = it.get("kf")
             spans = [(max(0.0, to_item(t0)), min(it["length"], to_item(t1)), lay)
                      for t0, t1, lay in layout_spans(it)
                      if t1 > it["in"] and t0 < it["in"] + it["span"] and to_item(t1) > max(0.0, to_item(t0))]
@@ -1075,7 +1252,23 @@ def build_graph(items, a, music_idx, music_info, total, tease_idx=None):
                     f.append(f"[s{i}_{j}]trim=start={t0:.3f}:end={t1:.3f},setpts=PTS-STARTPTS[t{i}_{j}]")
                     f.append(vertical(f"t{i}_{j}", f"p{i}_{j}", lay, f"c{i}_{j}", W, H))
                 f.append("".join(f"[p{i}_{j}]" for j in range(n)) + f"concat=n={n}:v=1:a=0[l{i}]")
-            f.append(f"[l{i}]{norm}")
+            if kf:
+                import kf_rows
+                # rows only over the normal 4:5 crop; hidden while the framing is blur / center
+                # (vertical() treats any layout it doesn't know as crop)
+                crop_spans = [(t0, t1) for t0, t1, lay in spans if FG.get(lay, FG["crop"]) == FG["crop"]] \
+                    if spans else None
+                if crop_spans is not None and len(crop_spans) == len(spans):
+                    crop_spans = None                      # all crop: always shown
+                if crop_spans == []:                       # never in the crop: no rows (input left unused)
+                    f.append(f"[l{i}]{norm}")
+                else:
+                    lines, lab = kf_rows.overlay_chain(f"l{i}", f"{kf['idx']}:v", kf["top"], kf["rows"], f"k{i}",
+                                                       shown=crop_spans)
+                    f += lines
+                    f.append(f"[{lab}]{norm}")
+            else:
+                f.append(f"[l{i}]{norm}")
         if sl:
             f.append(slow_chain(it, i, W, H))
         if it["has_audio"]:
@@ -1202,6 +1395,10 @@ def build_parser():
     ap.add_argument("--order", choices=["smart", "time", "score", "given"])
     ap.add_argument("--music")
     ap.add_argument("--music-start", type=float)
+    ap.add_argument("--fit-music", action="store_true",
+                    help="reorder the shorts so their kills land on the beats, the busiest shorts on the loud "
+                         "parts and multi-kills on the drops (needs --music)")
+    ap.add_argument("--keep-ends", action="store_true", help="with --fit-music: keep the first and last short in place")
     ap.add_argument("--seed", type=int)
     ap.add_argument("--format", choices=["short", "long"], default="short")
     ap.add_argument("--size", help="long format output size (default 1920x1080, 2560x1440 with --hq)")
@@ -1213,7 +1410,12 @@ def build_parser():
     ap.add_argument("--outro", choices=OUTROS, default="none")
     ap.add_argument("--history", help="folder of merged videos whose recent openings/endings get less chance "
                                       "under auto (default: the output folder)")
+    ap.add_argument("--killfeed", type=float, nargs="?", const=0.95, default=0.0,
+                    help="Shorts: stack the user's kill-feed entries under the top HUD, one per kill, kept "
+                         "until the clip ends; the value is their size vs the gameplay (default 0.95; CS2 and Valorant)")
     ap.add_argument("--transition")
+    ap.add_argument("--no-clock", dest="clock", action="store_false",
+                    help="story style: no raid clock in the corner after a long skip")
     ap.add_argument("--no-trim", dest="trim", action="store_false")
     ap.add_argument("--no-sync", dest="sync", action="store_false")
     ap.add_argument("--no-punch", dest="punch", action="store_false")
@@ -1251,7 +1453,16 @@ def prepare_item(it, tmp, detector=True):
             how = name
             break
     it["actions"], it["deaths"], it["actions_from"] = found[0], found[1], how
+    it["fire"] = fires_from_events(it)
     return it
+
+
+def fire_in(it, lead):
+    """Where a trimmed clip starts: lead s before the first action, or earlier when the
+    gunfight before it (a "fire" event: the user's first shot) started sooner."""
+    lo = min(it["actions"])
+    fs = [f for f in it.get("fire", []) if f <= lo]
+    return max(0.0, min([lo - lead] + [f - FIRE_PRE for f in fs]))
 
 
 def main():
@@ -1266,6 +1477,13 @@ def main():
     # 12 Mb/s at 1080p, scaled with the pixel count (about 21 Mb/s at 1440p)
     a.mbps = max(12, round(12 * a.W * a.H / (1920 * 1080)))
     items = load_items(a)
+    if a.style == "story" or (len(items) == 1 and ((items[0].get("meta") or {}).get("type") == "raid")):
+        import story_merge
+        for it in items:
+            if not it["file"].exists():
+                sys.exit(f"missing clip: {it['file']}")
+        story_merge.run(a, items, seg_positions, probe, loudness, free_name)
+        return
     if len(items) < 2:
         sys.exit("need at least 2 clips")
     tmp = tempfile.mkdtemp(prefix="merge_")
@@ -1292,10 +1510,18 @@ def main():
             sys.exit(f"no music in {p}")
         music = random.Random(a.seed).choice(tracks)
     minfo = analyse_music(music) if music else None
-    sections = music_sections(music, minfo) if minfo and (a.style in SMART or a.intro == "auto" or a.outro == "auto") else None
+    sections = (music_sections(music, minfo) if minfo and (a.style in SMART or a.intro == "auto" or a.outro == "auto"
+                                                            or a.fit_music) else None)
     # the opening is fixed before the length loop (it depends on the opener, the finale and
     # where the music starts); a cold open always plays the song from its own beginning
     a.history = load_history(a.history or Path(a.out).parent) if "auto" in (a.intro, a.outro) else []
+    given = list(items)
+    fit = None
+    if a.fit_music and minfo and len(items) >= 3:
+        items, fb, fa = fit_order(items, a, minfo, sections, keep_ends=a.keep_ends)
+        part = lambda r: {"score": r[0], **r[1], "length": r[2], "intro": r[3]}
+        fit = {"before": part(fb), "after": part(fa), "keep_ends": a.keep_ends,
+               "order": [next(i for i, g in enumerate(given) if g is it) for it in items]}
     a.intro_res = resolve_intro(items, a, a.music_start if a.music_start is not None else
                                 (minfo["start"] if minfo else 0.0), sections, bool(minfo))
     if minfo and a.music_start is not None and a.intro_res != "cold":
@@ -1359,7 +1585,9 @@ def main():
                 "music_start": round(minfo["start"], 3) if minfo else None, **bookends,
                 "clips": [{"file": str(it["file"]), "starts_at": round(it["start"] + pre, 2), "in": round(it["in"], 2),
                            "out": round(it["out"], 2), "transition_in": it["transition"],
-                           "family": it.get("family"), "actions_from": it["actions_from"]} for it in items]},
+                           "family": it.get("family"), "actions_from": it["actions_from"],
+                           "was": next(i for i, g in enumerate(given) if g is it)} for it in items],
+                "fit": fit},
                 indent=1, ensure_ascii=False), encoding="utf-8")
         return
 
@@ -1389,6 +1617,19 @@ def main():
         tidx = len(items) + (1 if music else 0)
         cmd += ["-ss", f"{a.tease['t0']:.3f}", "-t", f"{a.tease['t1'] - a.tease['t0']:.3f}",
                 "-i", str(a.tease["item"]["file"])]
+    if a.killfeed and a.format != "long":
+        nin = len(items) + (1 if music else 0) + (1 if a.tease else 0)
+        for i, it in enumerate(items):
+            it.pop("kf", None)
+            if it["h"] > it["w"]:
+                continue
+            png = Path(tmp) / f"kf{i}.png"
+            res = killfeed_stack(it, lambda t, it=it: item_time(it, t), a.W, a.H, a.killfeed, png)
+            if res:
+                it["kf"] = {"idx": nin, "top": res[0], "rows": res[1]}
+                cmd += ["-framerate", "60", "-loop", "1", "-t", f"{it['length'] + 1:.3f}", "-i", str(png)]
+                nin += 1
+                print(f"  kill feed: {Path(it['file']).name}: {len(res[1])} of {len(it['actions'])} kills")
     fc, moments = build_graph(items, a, midx, minfo, total, tidx)
     out = free_name(a.out)
     out.parent.mkdir(parents=True, exist_ok=True)

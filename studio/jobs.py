@@ -121,8 +121,9 @@ class Jobs:
 
     def add_merge(self, out, clips, args, name, music):
         with self.lock:
-            j = self._new("merge", path=str(out), title=name, steps=MERGE_STEPS, clips=clips, music=music)
-            j["_args"] = args
+            # args are kept in the saved history, so Retry also works after the app was restarted
+            j = self._new("merge", path=str(out), title=name, steps=MERGE_STEPS, clips=clips, music=music,
+                          args=list(args))
             self.jobs.insert(0, j)
         self._save()
         return j["id"]
@@ -135,6 +136,26 @@ class Jobs:
             self.jobs.insert(0, j)
         self._save()
         return j["id"]
+
+    def retry(self, jid):
+        """Queue a failed or cancelled merge / upload again with the same settings. The new job
+        takes the old card's place. Returns the new id, or None if it can't be retried."""
+        with self.lock:
+            j = self._find(jid)
+            if not j or j["state"] not in ("failed", "cancelled"):
+                return None
+            if j["kind"] == "merge" and j.get("args"):
+                n = self._new("merge", path=j["path"], title=j["title"], steps=MERGE_STEPS,
+                              clips=j.get("clips"), music=j.get("music"), args=list(j["args"]))
+            elif j["kind"] == "upload" and j.get("meta"):
+                n = self._new("upload", path=j["path"], title=j["title"], steps=["Upload", "Finish"],
+                              meta=j["meta"], progress=0.0, privacy=j.get("privacy"))
+            else:
+                return None
+            self.jobs.remove(j)
+            self.jobs.insert(0, n)
+        self._save()
+        return n["id"]
 
     def hold(self, jid, reason, until=None):
         """Keep a queued run from starting until `until` (epoch seconds), or until released."""
@@ -468,7 +489,7 @@ class Jobs:
 
     # ------------------------------------------------------------ merge
     def _run_merge(self, j):
-        cmd = [PYTHON, "-u", str(PIPE / "merge_highlights.py")] + j["_args"]
+        cmd = [PYTHON, "-u", str(PIPE / "merge_highlights.py")] + j["args"]
         log = DATA / "logs" / f"{time.strftime('%Y%m%d-%H%M%S')}-{j['id']}-merge.log"
         j["log"] = str(log)
         p = subprocess.Popen(cmd, cwd=str(PIPE), stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
@@ -497,12 +518,12 @@ class Jobs:
         p.wait()
         if j.get("_cancel"):
             # only one merge runs at a time, so any half-written output is this one's
-            for f in Path(SETTINGS["merged_root"]).glob("*.mp4.part"):
+            for f in Path(j["path"]).parent.glob("*.mp4.part"):   # merged root, or Shorts/<video>/
                 f.unlink(missing_ok=True)
             return self._finish(j, "cancelled", error="Cancelled")
         if p.returncode == 0 and out_path:
             try:
-                a = j.get("_args") or []
+                a = j.get("args") or []
                 fmt = a[a.index("--format") + 1] if "--format" in a[:-1] else None
                 library.record_usage(j.get("clips") or [], out_path, fmt, j.get("music"))
             except OSError:

@@ -70,20 +70,34 @@ FONT = "C\\:/Windows/Fonts/arialbd.ttf"
 
 
 # ---------------------------------------------------------------- probing
+def frame_rate(s):
+    """The stream's real frame rate. r_frame_rate is ffprobe's guess from the timestamps and
+    can be double the real rate when they are uneven (a 60 fps Arena Breakout recording read
+    as 120/1); avg_frame_rate (frames / duration) is the measured one, so it wins when set."""
+    for key in ("avg_frame_rate", "r_frame_rate"):
+        num, _, den = (s.get(key) or "0/0").partition("/")
+        try:
+            f = float(num) / float(den or 1)
+        except (ValueError, ZeroDivisionError):
+            continue
+        if f > 0:
+            return f
+    return 0.0
+
+
 def probe_video(src):
     r = subprocess.run([FFPROBE, "-v", "error", "-select_streams", "v:0",
-                        "-show_entries", "stream=codec_name,width,height,r_frame_rate:format=start_time",
+                        "-show_entries", "stream=codec_name,width,height,r_frame_rate,avg_frame_rate:format=start_time",
                         "-of", "json", str(src)], capture_output=True, text=True, check=True)
     d = json.loads(r.stdout)
     s = d["streams"][0]
-    num, den = s["r_frame_rate"].split("/")
     return {"codec": s["codec_name"], "w": int(s["width"]), "h": int(s["height"]),
-            "fps": float(num) / float(den), "start_time": float(d["format"].get("start_time", 0) or 0)}
+            "fps": frame_rate(s), "start_time": float(d["format"].get("start_time", 0) or 0)}
 
 
 def probe_out(path):
     r = subprocess.run([FFPROBE, "-v", "error", "-show_entries",
-                        "stream=codec_type,codec_name,width,height,r_frame_rate:format=duration",
+                        "stream=codec_type,codec_name,width,height,r_frame_rate,avg_frame_rate:format=duration",
                         "-of", "json", str(path)], capture_output=True, text=True)
     if r.returncode:
         return None
@@ -92,9 +106,8 @@ def probe_out(path):
     a = any(s["codec_type"] == "audio" for s in d["streams"])
     if not v:
         return None
-    num, den = v["r_frame_rate"].split("/")
     return {"codec": v["codec_name"], "w": int(v["width"]), "h": int(v["height"]),
-            "fps": float(num) / float(den), "audio": a, "duration": float(d["format"]["duration"])}
+            "fps": frame_rate(v), "audio": a, "duration": float(d["format"]["duration"])}
 
 
 def keyframe_at_or_before(src, t, start_time=0.0):

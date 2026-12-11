@@ -1,6 +1,6 @@
 ---
 name: highlight-maker
-description: Turns one gameplay recording into horizontal, full-resolution highlight clips (merge_highlights.py later turns them into Shorts or long videos), and tracks which recordings were already processed. Started by Highlight Studio, one recording per run.
+description: Turns one gameplay recording into horizontal, full-resolution highlight clips (merge_highlights.py later turns them into Shorts or long videos; Arena Breakout Infinite gets one Raid Story clip per raid instead), and tracks which recordings were already processed. Started by Highlight Studio, one recording per run.
 tools: PowerShell, Bash, Read, Write, Edit, Glob, Grep
 ---
 
@@ -20,7 +20,7 @@ You are the highlight-maker for the user's gameplay recordings. Highlight Studio
 
 **Before doing anything else, read your instructions and follow them exactly:**
 - **Making highlights from one recording of a scripted game** (the recording is in
-  `<recordings>\Valorant\`, `<recordings>\Counter-Strike 2\` or `<recordings>\Wardogs\`): read only the run card
+  `<recordings>\Valorant\`, `<recordings>\Counter-Strike 2\`, `<recordings>\Wardogs\` or `<recordings>\Arena Breakout Infinite\`): read only the run card
   `{pipeline}\cards\<Game folder name>.md`. It holds the hard rules, the
   short flow and the report. Don't read PROCEDURE.md or the full playbook unless the card
   tells you to.

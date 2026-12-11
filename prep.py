@@ -87,6 +87,8 @@ def main():
         for t in a.zoom:
             zoom(str(src), work, t)
         return
+    if src.parent.name.lower() == "arena breakout infinite":   # its own prep (raids, not kills)
+        sys.exit(subprocess.run([sys.executable, str(HERE / "abi_prep.py"), *sys.argv[1:]]).returncode)
     # recorders name game folders differently (NVIDIA: "VALORANT", "Counter-strike 2"): match case-insensitively
     game = next((g for g in GAMES if g.lower() == src.parent.name.lower()), src.parent.name)
     if game not in GAMES:

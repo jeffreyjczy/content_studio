@@ -27,11 +27,11 @@ Usage:
                     from any match, alternating big and smaller moments.
   --any-match       the same as --grouping mix for a Short
 
-How it picks: shorts nobody merged yet come first. A short used in an earlier merge is only
-taken when no combination of unused ones fits the track. Every candidate set is timed with
+How it picks: only shorts nobody merged yet (in the same format); a short used in an earlier
+merge is never taken again, unless it is pinned. Every candidate set is timed with
 merge_highlights.plan() itself (same trims, beat snapping and transitions as the real merge),
 so the result never runs past the music and ends at most about one bar early. Among sets that
-fit, it prefers higher scores, several recordings and a mix of kill counts, with not too many
+fit, high scores come first (the score counts three times), then several recordings and a mix of kill counts, with not too many
 clips that end on a death. Order: a strong hook opens, the best payoff closes, and the middle
 builds up while alternating bigger and smaller moments.
 """
@@ -418,10 +418,11 @@ GROUP = False   # "group by match": as few matches as possible, each match's sho
 
 
 def quality(sel):
-    """Higher is better: score first, then variety (recordings, kill counts), few death endings.
-    Grouped by match: fewer matches is better instead of more recordings."""
+    """Higher is better: score first (it counts three times, so a higher average beats variety),
+    then variety (recordings, kill counts), few death endings. Grouped by match: fewer matches
+    is better instead of more recordings. The seeded jitter (v - score) counts once."""
     n = len(sel)
-    q = sum(it["v"] for it in sel) / n
+    q = sum(2 * it["score"] + it["v"] for it in sel) / n
     if GROUP:
         q -= 6.0 * (len({it["match"] for it in sel}) - 1)
     else:
@@ -522,7 +523,7 @@ class Search:
         return tuple(sorted(id(it) for it in sel))
 
     def score(self, sel):
-        """(miss in seconds, reused count, -quality), lower is better; plus timing details."""
+        """(miss in seconds, -quality), lower is better; plus timing details."""
         k = self.key(sel)
         if k in self.memo:
             return self.memo[k]
@@ -531,15 +532,14 @@ class Search:
         info = dict(self.t.last)
         lo, hi, T = self.t.bounds(ms, info["mus_in"], info["intro"])
         miss = max(0.0, total - hi) + max(0.0, lo - total)
-        res = ((round(miss, 2), sum(1 for it in sel if it["used"]), -quality(sel)),
+        res = ((round(miss, 2), -quality(sel)),
                {"order": order, "items": items, "total": total, "ms": ms, "lo": lo, "hi": hi, "T": T, **info})
         self.memo[k] = res
         return res
 
     def greedy(self, rnd):
         sel = list(self.pins or [])
-        fresh = [it for it in self.c if not it["used"] and it not in sel]
-        old = sorted((it for it in self.c if it["used"] and it not in sel), key=lambda it: (it["used"], -it["v"]))
+        fresh = [it for it in self.c if it not in sel]
         if GROUP:
             # whole matches first: the best match's shorts, then the next match's, ...
             # (a little randomness in the match order so another seed gives another mix)
@@ -552,7 +552,7 @@ class Search:
             fresh.sort(key=lambda it: (-rank[it["match"]] * jitter[it["match"]], -it["v"]))
         while True:
             if len(sel) >= 2:
-                (miss, _, _), d = self.score(sel)
+                _, d = self.score(sel)
                 if d["total"] >= d["lo"]:
                     return sel
             if fresh and GROUP:
@@ -562,8 +562,6 @@ class Search:
                 w = [math.exp((it["v"] - top) / 8) for it in fresh]
                 pick = rnd.choices(fresh, weights=w)[0]
                 fresh.remove(pick)
-            elif old:
-                pick = old.pop(0)
             else:
                 return sel
             sel.append(pick)
@@ -587,7 +585,7 @@ class Search:
                 moves.append(sel + [c])
                 for it in free:
                     moves.append([c if x is it else x for x in sel])
-                for i in range(len(free)):     # two out, one in (fewer reused shorts)
+                for i in range(len(free)):     # two out, one in (drops weak shorts for a stronger one)
                     for j in range(i + 1, len(free)):
                         s = [x for x in sel if x is not free[i] and x is not free[j]] + [c]
                         if len(s) >= 2:
@@ -598,7 +596,7 @@ class Search:
                 e = est(s)
                 miss = max(0.0, e - hi) + max(0.0, lo - e)
                 # the estimate is a few seconds off (beat snapping), so near misses rank as fits
-                return (0 if miss < 3 else round(miss), sum(1 for x in s if x["used"]), -quality(s), abs(e - mid))
+                return (0 if miss < 3 else round(miss), -quality(s), abs(e - mid))
             moves.sort(key=rough)
             improved = False
             for s in moves[:40]:
@@ -618,12 +616,18 @@ def run(args):
     tmp = tempfile.mkdtemp(prefix="autofill_")
     rows = json.loads(Path(args.clips).read_text(encoding="utf-8")) if args.clips else favorites_of(args.game, args.format)
     excl = {str(Path(p)).lower() for p in args.exclude}
-    rows = [r for r in rows if str(Path(r["path"])).lower() not in excl]
-    cands = load_candidates(rows, tmp)
     pin_keys = [str(Path(p)).lower() for p in args.pin]
+    rows = [r for r in rows if str(Path(r["path"])).lower() not in excl]
+    n_fav = len(rows)
+    # a short that already went into a merge (of this format) is never used again, unless pinned
+    rows = [r for r in rows if not int(r.get("used") or 0) or str(Path(r["path"])).lower() in pin_keys]
+    cands = load_candidates(rows, tmp)
     by_key = {str(it["file"]).lower(): it for it in cands}
     pins = [by_key[k] for k in pin_keys if k in by_key] or None
     if len(cands) < 2:
+        if n_fav >= 2:
+            return {"ok": False, "error": f"Only {len(cands)} unused favorite{'' if len(cands) == 1 else 's'} left: "
+                                          f"the others are already in merged videos. Star more shorts."}
         return {"ok": False, "error": "Star at least 2 shorts of this game as favorites first."}
     rnd = random.Random(args.seed)
     for it in cands:  # a little seeded jitter, so another seed gives another mix
@@ -649,7 +653,7 @@ def run(args):
     match_info = None
     if args.format == "short" and args.grouping == "group" and not args.any_match:
         # a Short tells one match: every short in it comes from the same match. Each match with
-        # at least 2 favorites is tried; the best fit wins (unused shorts and scores break ties),
+        # at least 2 favorites is tried; the best fit wins (higher scores break ties),
         # and another seed moves on to the next-best match that fits.
         groups = {}
         for it in cands:
@@ -672,17 +676,14 @@ def run(args):
                       "matches_tried": len(tried), "index": ((args.seed or 1) - 1) % len(fitting) + 1}
     else:
         best = solve(cands)
-    (miss, n_used, negq), d, sel = best
+    _, d, sel = best
     notes = []
     if d["total"] < d["lo"] - 0.01:
-        notes.append(f"Short by {d['lo'] - d['total']:.0f} s: every favorite "
+        notes.append(f"Short by {d['lo'] - d['total']:.0f} s: every unused favorite "
                      f"{'of this match' if match_info else 'of this game'} is in. "
                      f"Star more shorts or pick a shorter length.")
     elif d["total"] > d["hi"]:
         notes.append(f"Runs {d['total'] - d['hi']:.1f} s past the music window.")
-    if n_used:
-        notes.append(f"{n_used} short{'s' if n_used > 1 else ''} from earlier merges, because no unused "
-                     f"combination fit the music.")
     order, items = d["order"], d["items"]
     mix = {}
     for it in order:

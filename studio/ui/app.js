@@ -44,6 +44,7 @@ const P = {
  star:'<path d="M10 2.8l2.2 4.6 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5L2.8 8.1l5-.7z"/>',
  book:'<path d="M3.5 4.5c2-1 4.5-1 6.5.5 2-1.5 4.5-1.5 6.5-.5v11c-2-1-4.5-1-6.5.5-2-1.5-4.5-1.5-6.5-.5z"/><path d="M10 5v11"/>',
  clock:'<circle cx="10" cy="10" r="7.5"/><path d="M10 5.5V10l3 2"/>',
+ phone:'<rect x="6" y="2.5" width="8" height="15" rx="2"/><path d="M9.2 15h1.6"/>',
  gauge:'<path d="M3.5 14a7 7 0 1113 0"/><path d="M10 14l3.5-4.5"/>',
 };
 /* "18:40" (or "Mon 18:40" when it isn't today) for an epoch-seconds time */
@@ -122,7 +123,7 @@ async function loadShorts() {
   for (const id of [...S.sel.shorts]) if (!clipById.has(id)) S.sel.shorts.delete(id);
   const before = S.queue.length;
   S.queue = S.queue.filter(p => clipByPath.has(p.toLowerCase()));
-  if (S.queue.length !== before) lsSet('queue', S.queue);
+  if (S.queue.length !== before) saveQueue();
 }
 async function loadMerged() { D.merged = await API().merged(); D.loaded.merged = true; }
 async function loadMusic() { D.tracks = await API().music_list(); D.loaded.music = true; }
@@ -249,7 +250,7 @@ function tickRec() {
 function renderNav() {
   const nClips = D.sets.reduce((a, s) => a + s.clips.length, 0);
   const items = [['footage', 'video', 'Footage', D.footage.length], ['shorts', 'scissors', 'Shorts', nClips],
-    ['merged', 'stack', 'Merged', D.merged.length], ['music', 'music', 'Music', D.tracks.length]];
+    ['merged', 'stack', 'Merged', mergedTop().length], ['music', 'music', 'Music', D.tracks.length]];
   $('#nav').innerHTML = items.map(([k, i, l, b]) => `<button data-action="nav" data-page="${k}" ${S.page === k ? 'aria-current="page"' : ''}>${ic(i)}<span>${l}</span><span class="badge num">${D.loaded[k] ? b : ''}</span></button>`).join('')
     + `<span class="grow"></span><button data-action="nav" data-page="settings" ${S.page === 'settings' ? 'aria-current="page"' : ''}>${ic('gear')}<span>Settings</span></button>`;
 }
@@ -408,7 +409,7 @@ function clipCard(c) {
   return `<div class="card ${sel ? 'selected' : ''} ${c.fav ? 'faved' : ''} ${S.detail === c.id ? 'open' : ''}" data-action="open-clip" data-id="${c.id}" data-kind="shorts" title="${esc(c.file)}">
     ${thumbBox(c.path, c.len, 0.4, extra)}
     <div class="cname">${esc(c.title)}</div>
-    <div class="cmeta">${c.n != null ? `<span class="num">#${String(c.n).padStart(2, '0')}</span>` : ''}${q ? '<span class="inqueue">In merge queue</span>' : ''}${c.used ? `<span class="used" title="Shorts (9:16) and 16:9 videos are tracked separately">${ic('stack')}${usedLabel(c)}</span>` : ''}</div></div>`;
+    <div class="cmeta">${c.n != null ? `<span class="num">#${String(c.n).padStart(2, '0')}${c.sub || ''}</span>` : ''}${q ? '<span class="inqueue">In merge queue</span>' : ''}${c.used ? `<span class="used" title="Shorts (9:16) and 16:9 videos are tracked separately">${ic('stack')}${usedLabel(c)}</span>` : ''}</div></div>`;
 }
 
 /* ---------- Merge queue ---------- */
@@ -436,14 +437,19 @@ function renderQueue() {
   const oldList = el.querySelector('#qlist'), qScroll = oldList ? oldList.scrollTop : 0;
   el.style.width = (S.queueW || 340) + 'px';
   const items = S.queue.map(clipOfPath).filter(Boolean), total = items.reduce((a, c) => a + c.len, 0);
+  // an Arena Breakout raid clip is a whole video: it merges alone (story style)
+  const raid = items.length === 1 && items[0].type === 'raid', canMerge = raid || (items.length >= 2 && !items.some(c => c.type === 'raid'));
   const limit = S.merge.fmt === 'short' ? 180 : null, scale = limit ? Math.max(limit, total) : Math.max(total, 1);
+  const scored = items.filter(c => c.score != null),
+    avgScore = scored.length ? Math.round(scored.reduce((a, c) => a + c.score, 0) / scored.length) : null;
   let acc = 0;
   const usable = D.tracks.filter(t => t.credit_state !== 'missing');
   if (S.qPlay && !items.some(c => c.path === S.qPlay)) S.qPlay = null;
   // the open short's player survives the redraw (the panel redraws often), so it keeps playing
   const oldVid = el.querySelector('.qvid .vwrap'), keepVid = oldVid && oldVid.dataset.p === S.qPlay ? oldVid : null;
   if (keepVid) keepVid.remove();
-  el.innerHTML = `${RESIZER}<div class="qhead"><h2>Merge queue</h2><span class="grow"></span><button class="linkbtn" data-action="af-open" title="Fill the queue with favorites that fit a music track">Auto-fill</button>${items.length ? '<button class="linkbtn" data-action="q-clear">Clear</button>' : ''}<button class="iconbtn" data-action="toggle-queue" aria-label="Hide merge queue">${ic('x')}</button></div>
+  el.innerHTML = `${RESIZER}<div class="qhead"><h2>Merge queue</h2><span class="grow"></span><button class="linkbtn" data-action="sq-dialog" title="Save this queue, or open, update or delete a saved one">Saved</button><button class="linkbtn" data-action="af-open" title="Fill the queue with favorites that fit a music track">Auto-fill</button>${items.length ? '<button class="linkbtn" data-action="q-clear">Clear</button>' : ''}<button class="iconbtn" data-action="toggle-queue" aria-label="Hide merge queue">${ic('x')}</button></div>
+  ${savedQBar()}
   ${items.length ? `<ol class="qlist" id="qlist">${items.map((c, i) => { const open = S.qPlay === c.path;
     return `<li class="qitem ${open ? 'open' : ''}" data-qp="${esc(c.path)}" style="--qc:${QCOL[i % QCOL.length]}">
     <span class="grip" title="Drag to reorder">${ic('grip')}</span><button class="mini" data-action="q-play" data-p="${esc(c.path)}" aria-expanded="${open}" aria-label="${open ? 'Close' : 'Play'} ${esc(c.title)}" title="${open ? 'Close the player' : 'Play'}"><img src="${thumbUrl(c.path, 0.4)}" alt="" draggable="false"><span class="pl">${ic(open ? 'x' : 'play')}</span></button>
@@ -453,7 +459,7 @@ function renderQueue() {
    : `<div class="qempty">Select shorts and choose <b>Add to merge queue</b>. Drag them into the order you want.<div class="qor">or</div><button class="btn" data-action="af-open">${ic('sparkle')}Auto-fill from favorites</button></div><div style="flex:1"></div>`}
   ${items.length ? `<div class="timeline" title="Raw length of each short">${items.map((c, i) => { const op = limit && acc >= limit ? .35 : 1; acc += c.len;
       return `<i style="width:${c.len / scale * 100}%;background:${QCOL[i % QCOL.length]};opacity:${op}" title="${esc(c.title)} ${dur(c.len)}"></i>`; }).join('')}${limit ? `<span class="limit" style="left:${limit / scale * 100}%"></span>` : ''}</div>
-   <div class="tl-label num ${limit && total > limit ? 'over' : ''}"><span>${dur(total)} before trimming</span><span>${limit ? (total > limit ? `${dur(total - limit)} over 3:00, trimming may fix it` : '3:00 Short limit') : 'No length limit'}</span></div>` : ''}
+   <div class="tl-label num ${limit && total > limit ? 'over' : ''}"><span>${dur(total)} before trimming${avgScore != null ? ` · avg score ${avgScore}` : ''}</span><span>${limit ? (total > limit ? `${dur(total - limit)} over 3:00, trimming may fix it` : '3:00 Short limit') : 'No length limit'}</span></div>` : ''}
   <div class="qopts">
    <div class="field"><label for="outName">Name</label><input type="text" id="outName" value="${esc(S.merge.name)}" placeholder="Merged video name"></div>
    <div class="field"><label>Format</label><div class="seg" role="group"><button data-action="fmt" data-v="short" aria-pressed="${S.merge.fmt === 'short'}">Short 9:16</button><button data-action="fmt" data-v="long" aria-pressed="${S.merge.fmt === 'long'}">Long 16:9</button></div></div>
@@ -469,7 +475,8 @@ function renderQueue() {
    </div></details>
    <div class="field"><label>1440p</label><span style="display:flex;align-items:center;gap:8px"><button class="switch" data-action="hq" role="switch" aria-checked="${S.merge.hq}" aria-label="1440p output"></button><span class="note">${S.merge.hq ? 'Higher quality on YouTube' : '1080p'}</span></span></div>
   </div>
-  <div class="qactions"><button class="btn" data-action="preview" ${items.length < 2 ? 'disabled' : ''}>${ic('eye')}Preview cuts</button><button class="btn primary" data-action="merge" ${items.length < 2 ? 'disabled' : ''} title="${items.length < 2 ? 'Add at least 2 shorts' : ''}">${ic('stack')}Merge</button></div>`;
+  ${raid ? `<p class="note" style="margin:0 16px">${ic('sparkle')} Arena Breakout raid: merged on its own as a long 16:9 story video. Its cuts stay as they are, the music stays quiet and drops out in fights, and YouTube chapters are saved next to it. Format, style, opening and ending are not used.</p>` : ''}
+  <div class="qactions">${raid ? '' : `<button class="btn fitbtn" data-action="fit-open" ${items.length >= 3 && canMerge && usable.length ? '' : 'disabled'} title="${items.length < 3 ? 'Add at least 3 shorts' : !usable.length ? 'Add a music track with a credit first' : 'Reorder the shorts so kills land on the beats, the busiest shorts play over the loud parts and a multi-kill hits the drop'}">${ic('music')}Fit to music</button>`}<button class="btn" data-action="preview" ${!canMerge ? 'disabled' : ''}>${ic('eye')}Preview cuts</button><button class="btn primary" data-action="merge" ${!canMerge ? 'disabled' : ''} title="${!canMerge ? (items.some(c => c.type === 'raid') ? 'A raid is merged on its own: keep only that raid in the queue' : 'Add at least 2 shorts') : ''}">${ic('stack')}Merge</button></div>`;
   const newList = el.querySelector('#qlist'); if (newList) newList.scrollTop = qScroll;   // keep the scroll position
   bindDrag();  const slot = el.querySelector('.qvid');
   if (slot) {
@@ -478,7 +485,10 @@ function renderQueue() {
       slot.scrollIntoView({block: 'nearest', behavior: 'smooth'}); }
   } else if (keepVid) keepVid.querySelector('video').pause();
 }
-function saveQueue() { if (!DEMO) lsSet('queue', S.queue); }
+// the queue and the collapsed groups go to the settings file too, so they survive even when the
+// page's localStorage doesn't (a different port is a different origin)
+function saveQueue() { if (!DEMO) { lsSet('queue', S.queue); API().settings_set({queue: S.queue}); } }
+function saveCollapsed() { const c = [...S.collapsed]; lsSet('collapsed', c); API().settings_set({collapsed: c}); }
 /* resize a side panel (merge queue or details) by dragging its left edge; double-click to reset */
 const QMIN = 280, QDEF = 340, DDEF = 420, qMax = () => Math.max(QMIN, Math.min(900, window.innerWidth - 460));
 const RESIZER = '<div class="qresize" title="Drag to resize. Double-click to reset." role="separator" aria-orientation="vertical" aria-label="Resize panel"></div>';
@@ -749,7 +759,7 @@ function afRender() {
 function afRender2() {
   const a = S.af, r = a.res;
   const mix = Object.entries(r.kill_mix || {}).sort((x, y) => ['single', 'double', 'triple', 'quad+'].indexOf(y[0]) - ['single', 'double', 'triple', 'quad+'].indexOf(x[0])).map(([k, n]) => `${n} ${AFKILL[k]}`).join(', ');
-  const rows = r.clips.map((c, i) => { const cl = clipOfPath(c.path), title = cl ? cl.title : c.file.replace(/^\d+\s*-\s*|\.mp4$/g, '');
+  const rows = r.clips.map((c, i) => { const cl = clipOfPath(c.path), title = cl ? cl.title : c.file.replace(/^\d+[a-z]*\s*-\s*|\.mp4$/g, '');
     return `<div class="afrow ${a.playing === i ? 'open' : ''}"><button class="afthumb" data-action="af-play" data-i="${i}" title="Play" aria-label="Play ${esc(title)}"><img src="${thumbUrl(c.path, 0.4, 240)}" alt=""><span class="pl">${ic(a.playing === i ? 'x' : 'play')}</span></button>
       <span class="t"><b title="${esc(title)}">${i + 1}. ${esc(title)}</b><span class="num">${c.role ? `<i class="role">${c.role === 'opener' ? 'Opener' : 'Finale'}</i>` : ''}${c.match_end ? `<i class="role mend" title="From the last round of its match">${c.match_end === 'victory' ? 'Match win' : 'Match end'}</i>` : ''}Score ${c.score} · ${c.length.toFixed(1)}s · ${c.kills} kill${c.kills === 1 ? '' : 's'}${c.reused ? ` · <i class="reused">Used in ${r.format === 'long' ? `${c.used} 16:9` : plural(c.used, 'Short')}</i>` : ''}</span></span>
       <button class="btn sm ghost" data-action="af-swap" data-i="${i}" ${a.busy ? 'disabled' : ''} title="Replace with another favorite that keeps the fit">${ic('retry')}Swap</button>
@@ -780,7 +790,7 @@ function afOpening(r) {
   if (!r.intro || r.intro === 'none') return end;
   const nm = INTRO_NAME[r.intro] || r.intro;
   if (r.intro === 'cold') return `. ${nm}: the music comes in at ${dur(r.music_in)}${end}`;
-  if (r.intro === 'tease') return `. ${nm} from ${esc((r.teaser || '').replace(/^\d+\s*-\s*|\.mp4$/g, ''))}, music at ${dur(r.music_in)}${end}`;
+  if (r.intro === 'tease') return `. ${nm} from ${esc((r.teaser || '').replace(/^\d+[a-z]*\s*-\s*|\.mp4$/g, ''))}, music at ${dur(r.music_in)}${end}`;
   return `. ${nm}${end}`;
 }
 async function afGenerate(extra = {}) {
@@ -824,24 +834,54 @@ function mergedAvg(m) {
     .filter(x => x != null);
   return xs.length ? {avg: Math.round(xs.reduce((a, b) => a + b, 0) / xs.length), n: xs.length} : null;
 }
-function pageMerged() {
-  if (!D.loaded.merged) return loadingPage('Merged');
-  let h = `<div class="page"><div class="pagehead"><h1>Merged</h1><span class="sub num">${plural(D.merged.length, 'video')} in ${esc(D.roots.merged)}, ${size(D.merged.reduce((a, m) => a + m.size, 0))}</span></div>
-   <div class="toolbar"><button class="btn ghost" data-action="open-folder" data-k="merged">${ic('folder')}Open folder</button><button class="btn ghost" data-action="refresh">${ic('refresh')}Refresh</button></div>`;
-  if (!D.merged.length) h += `<div class="empty"><b>Nothing merged yet</b>Build a merge queue on the Shorts page, then choose Merge.</div>`;
-  h += `<div class="mgrid">${D.merged.map(m => {
-    const t = trackOfPath(m.music), sc = mergedAvg(m);
-    return `<article class="mcard ${m.fmt}">
-    <div class="mthumb"><div class="thumb ${m.fmt === 'short' ? 'portrait' : ''}" data-action="play-merged" data-id="${m.id}"><img loading="lazy" src="${m.thumb && !m.thumb.old && m.fmt === 'long' ? thumbFile(m.thumb.path, m.thumb.v) : thumbUrl(m.path, 0.3, m.fmt === 'short' ? 360 : 640)}" alt="">${sc ? `<span class="score num ${sc.avg >= 85 ? 'top' : ''}" title="Average score of ${plural(sc.n, 'short')}">${sc.avg}</span>` : ''}<span class="dur num">${dur(m.len)}</span></div></div>
+// Vertical shorts made from a merged video (Make shorts) live in <merged>\\Shorts\\<video name>\\ and
+// show beside their video; if that video is gone they show as ordinary cards.
+function mergedTop() {
+  const names = new Set(D.merged.filter(m => !m.parent).map(m => m.name.toLowerCase()));
+  return D.merged.filter(m => !m.parent || !names.has(m.parent.toLowerCase()));
+}
+function vshortsOf(m) { const n = m.name.toLowerCase(); return D.merged.filter(x => x.parent && x.parent.toLowerCase() === n); }
+function vshortJobs(m) {
+  const dir = `\\shorts\\${m.name.toLowerCase()}\\`;
+  return (D.jobs || []).filter(j => j.kind === 'merge' && ['queued', 'running'].includes(j.state) && String(j.path || '').toLowerCase().includes(dir));
+}
+function vshortLabel(x, m) { return x.name.startsWith(m.name + ' - ') ? x.name.slice(m.name.length + 3) : x.name; }
+function vshortNum(x) { const k = /Short (\d+)$/.exec(x.name || x.title || ''); return k ? +k[1] : 0; }
+// a placeholder card while a vertical Short is still in the job queue
+function pendingCard(j, m) {
+  const run = j.state === 'running';
+  return `<article class="mcard short vchild pending"><div class="mthumb"><div class="thumb portrait ph">${ic('loader', run ? 'spin' : '')}<span>${run ? 'Rendering' : 'Waiting'}</span></div></div>
+    <div class="info"><div class="mhead"><h3 title="${esc(j.title)}">${esc(j.title)}</h3></div>
+     <dl class="facts num"><dt>Format</dt><dd>Short, 9:16</dd><dt>Status</dt><dd>${run ? esc(j.activity || 'Rendering') : 'In the job queue'}</dd></dl>
+     <div class="mchips"><span class="chip vschip">${ic('phone')}Short from ${esc(m.name)}</span></div></div>
+    <div class="mactions"><button class="btn sm ghost" data-action="toggle-jobs">${ic('activity')}Open Jobs</button></div></article>`;
+}
+function mergedCard(m, parent) {
+  const t = trackOfPath(m.music), sc = mergedAvg(m);
+  const nv = m.parent ? 0 : vshortsOf(m).length, nj = m.parent ? 0 : vshortJobs(m).length;
+  return `<article class="mcard ${m.fmt} ${parent ? 'vchild' : ''}">
+    <div class="mthumb"><div class="thumb ${m.fmt === 'short' ? 'portrait' : ''}" data-action="play-merged" data-id="${m.id}"><img loading="lazy" src="${m.thumb && !m.thumb.old && (m.fmt === 'long' || m.thumb.vertical) ? thumbFile(m.thumb.path, m.thumb.v) : thumbUrl(m.path, 0.3, m.fmt === 'short' ? 360 : 640)}" alt="">${sc ? `<span class="score num ${sc.avg >= 85 ? 'top' : ''}" title="Average score of ${plural(sc.n, 'short')}">${sc.avg}</span>` : ''}<span class="dur num">${dur(m.len)}</span></div></div>
     <div class="info"><div class="mhead"><h3 title="${esc(m.name)}">${esc(m.name)}</h3><button class="iconbtn" data-action="reveal" data-p="${esc(m.path)}" title="Show in folder" aria-label="Show in folder">${ic('folder')}</button></div>
      <dl class="facts num"><dt>Format</dt><dd>${m.fmt === 'short' ? 'Short, 9:16' : 'Long, 16:9'}, ${m.w}×${m.h}</dd><dt>Music</dt><dd title="${esc(m.music || '')}">${t ? esc(trackLabel(t)) : m.music ? esc(base(m.music)) : 'None'}</dd><dt>Made</dt><dd>${esc(when(m.ts))}</dd><dt>Size</dt><dd>${size(m.size)}</dd></dl>
      <div class="mchips">${m.clips.length ? `<div class="clipspop"><button class="chip clipsbtn" aria-haspopup="true">${ic('scissors')}Made from ${plural(m.clips.length, 'short')}</button>
        <div class="pop" role="tooltip"><div class="pop-in"><ol>${m.clips.map(p => { const c = clipOfPath(p);
          return `<li title="${esc(p)}"><span>${esc(c ? c.title : base(p).replace(/\.mp4$/i, ''))}</span>${c ? `<small>${esc(c.game)}${c.score != null ? `, score ${c.score}` : ''}</small>` : '<small>Deleted short</small>'}</li>`; }).join('')}</ol></div></div></div>` : ''}${(m.youtube || []).length ? (() => { const y = m.youtube[m.youtube.length - 1];
-       return `<button class="tpill st-done btnlike" data-action="open-url" data-url="${esc(y.studio)}" title="Open in YouTube Studio">${ic('check')}On YouTube, ${esc(y.privacy_requested === 'scheduled' ? 'scheduled' : y.privacy)}${m.youtube.length > 1 ? ` (${m.youtube.length} uploads)` : ''}</button>`; })() : ''}</div>
+       return `<button class="tpill st-done btnlike" data-action="open-url" data-url="${esc(y.studio)}" title="Open in YouTube Studio">${ic('check')}On YouTube, ${esc(y.privacy_requested === 'scheduled' ? 'scheduled' : y.privacy)}${m.youtube.length > 1 ? ` (${m.youtube.length} uploads)` : ''}</button>`; })() : ''}${nv || nj ? `<span class="chip vschip">${ic('phone')}${[nv ? plural(nv, 'vertical short') : '', nj ? `${nj} on the way` : ''].filter(Boolean).join(', ')}</span>` : ''}${parent ? `<span class="chip vschip" title="Made with Make shorts from ${esc(parent.name)}">${ic('phone')}Short from ${esc(parent.name)}</span>` : ''}</div>
      </div><div class="mactions"><div class="mrow"><button class="btn sm" data-action="play-merged" data-id="${m.id}">${ic('play')}Play</button>${thumbBtn(m)}<button class="btn sm primary" data-action="upload-yt" data-id="${m.id}">${ic('play')}Upload to YouTube</button></div>
+      ${m.fmt === 'long' && !m.parent && m.clips.length >= 2 ? `<button class="btn sm ghost" data-action="ms-open" data-id="${m.id}" title="Cut vertical 9:16 Shorts from this video's best moments">${ic('phone')}Make shorts</button>` : ''}
       ${m.clips.length ? `<button class="btn sm ghost" data-action="remerge" data-id="${m.id}">${ic('retry')}Merge again</button>` : ''}
-      <button class="btn sm ghost danger" data-action="del-merged" data-id="${m.id}">${ic('trash')}Delete</button></div></article>`; }).join('')}</div></div>`;
+      <button class="btn sm ghost danger" data-action="del-merged" data-id="${m.id}">${ic('trash')}Delete</button></div></article>`;
+}
+function pageMerged() {
+  if (!D.loaded.merged) return loadingPage('Merged');
+  const top = mergedTop();
+  let h = `<div class="page"><div class="pagehead"><h1>Merged</h1><span class="sub num">${plural(top.length, 'video')} in ${esc(D.roots.merged)}, ${size(D.merged.reduce((a, m) => a + m.size, 0))}</span></div>
+   <div class="toolbar"><button class="btn ghost" data-action="open-folder" data-k="merged">${ic('folder')}Open folder</button><button class="btn ghost" data-action="refresh">${ic('refresh')}Refresh</button></div>`;
+  if (!top.length) h += `<div class="empty"><b>Nothing merged yet</b>Build a merge queue on the Shorts page, then choose Merge.</div>`;
+  // each video, then right after it the vertical Shorts made from it (Make shorts), in order
+  h += `<div class="mgrid">${top.map(m => m.parent ? mergedCard(m) : mergedCard(m)
+    + vshortsOf(m).sort((a, b) => vshortNum(a) - vshortNum(b)).map(x => mergedCard(x, m)).join('')
+    + vshortJobs(m).sort((a, b) => vshortNum(a) - vshortNum(b)).map(j => pendingCard(j, m)).join('')).join('')}</div></div>`;
   return h;
 }
 
@@ -856,18 +896,20 @@ function thumbBtn(m) {
 async function thumbDialog(m) {
   openDialog(`<div class="dlg-body"><h2>Thumbnail</h2><div class="loading">${ic('loader', 'spin')}Grabbing frames at the kill moments…</div></div>
     <div class="dlg-foot"><button class="btn" data-action="dlg-close">Close</button></div>`, 'thumbdlg');
+  S.thOpen = m.path;
   const r = await API().thumb_prepare(m.path);
   if (!dlg.open) return;
   if (!r.ok) { openDialog(`<div class="dlg-body"><h2>Thumbnail</h2><div class="report bad">${esc(r.error)}</div></div><div class="dlg-foot"><button class="btn" data-action="dlg-close">Close</button></div>`, 'thumbdlg'); return; }
   const src = r.saved || {};
   const ns = new Set(r.candidates.map(c => c.n));
-  S.th = {path: m.path, name: m.name, cands: r.candidates, saved: r.saved, prev: {}, err: '',
+  S.th = {path: m.path, name: m.name, vert: m.fmt === 'short', cands: r.candidates, saved: r.saved, prev: {}, err: '', length: r.length || m.length || 0, at: '', atNote: '',
     pick: ns.has(src.pick) ? src.pick : r.candidates[0].n, layout: THSTYLES.some(x => x[0] === src.layout) ? src.layout : 'clean',
     title: src.title || r.default_title || ''};
   thRender(); thPreview(S.th.pick); loadIdeas('thTitle', m.path, m.fmt);
 }
 /* Recommended titles (titles.py, from the video's kills, multi-kills, maps, length; no Claude).
-   Click one to put it in the title box; "More ideas" shows other picks. */
+   Click one to put it in the title box; "More ideas" shows the next page of about 80 (no repeats
+   until the list wraps; titles already used on other videos come last). */
 const IDEAS = {};
 function ideasBox(inputId) {
   return `<div class="ideas" id="ideas-${inputId}"><span class="ideas-h">${ic('sparkle')}Recommended titles</span><span class="ideas-list">${ic('loader', 'spin')}</span></div>`;
@@ -901,11 +943,17 @@ function thBig(th) {  // the chosen frame and style, large
 }
 function thRender() {
   const th = S.th; if (!th || !dlg.open) return;
-  openDialog(`<div class="dlg-body"><h2>Thumbnail</h2>
-    <p>Pick a frame, then a style. Save makes it the thumbnail that goes with the YouTube upload. 1280×720, no text.</p>
+  openDialog(`<div class="dlg-body ${th.vert ? 'thv' : ''}"><h2>Thumbnail</h2>
+    <p>Pick a frame, then a style. Save makes it the thumbnail that goes with the YouTube upload. ${th.vert ? '1080×1920 for a Short: a vertical slice of the full game frame' : '1280×720'}, no text.</p>
     <div class="thstatus" id="thStatus">${thStatus(th)}</div>
     <div class="thstep"><b>1</b>Frame <span class="note">Click a frame: every style below updates to it</span></div>
-    <div class="tframes">${th.cands.map(c => `<button class="tframe" data-action="thumb-pick" data-n="${c.n}" aria-pressed="${c.n === th.pick}" title="${esc(c.title)}, ${c.time}s"><img loading="lazy" src="${mediaUrl(c.file)}" alt=""><span class="num">${c.n}</span></button>`).join('')}</div>
+    <div class="tframes" id="thFrames">${thFrames(th)}</div>
+    <div class="that"><label for="thAt">Or the frame at a time in the video</label>
+      <button class="btn sm" data-action="thumb-at-nudge" data-d="-0.1" title="0.1 s earlier">−0.1s</button>
+      <input type="text" id="thAt" class="num" placeholder="1:23.5" value="${esc(th.at || '')}" spellcheck="false" autocomplete="off">
+      <button class="btn sm" data-action="thumb-at-nudge" data-d="0.1" title="0.1 s later">+0.1s</button>
+      <button class="btn sm primary" data-action="thumb-at" id="thAtGo">${ic('image')}Use frame</button>
+      <span class="note" id="thAtNote">${th.atNote ? esc(th.atNote) : (th.length ? `0:00 to ${fmtAt(th.length)}` : '')}</span></div>
     <div class="thstep"><b>2</b>Style <span class="note" id="thFrameNote">Frame ${th.pick}, ${esc(thLabel(th.layout))}</span></div>
     <div class="thpick"><div class="thleft"><div class="thbig" id="thBig">${thBig(th)}</div>
       <div class="form"><label><span class="thlabel"><span class="thstep inl"><b>3</b>YouTube title</span><span class="count-hint num" id="thCount">${th.title.length}/100</span></span><input type="text" id="thTitle" maxlength="100" value="${esc(th.title)}"><small class="note">The upload form starts with this title.</small></label></div>
@@ -914,6 +962,36 @@ function thRender() {
   </div>
   <div class="dlg-foot thfoot"><span class="grow"></span>
     <button class="btn" data-action="dlg-close">Close</button><button class="btn primary" data-action="thumb-save" id="thSave" ${th.prev[th.pick] && thDirty(th) ? '' : 'disabled'}>${ic('check')}Save thumbnail</button></div>`, 'thumbdlg');
+}
+function thFrames(th) {  // the frame grid; frames picked by time are labelled with that time
+  return th.cands.map(c => `<button class="tframe" data-action="thumb-pick" data-n="${c.n}" aria-pressed="${c.n === th.pick}" title="${c.at != null ? `At ${fmtAt(c.at)} of the video: ` : ''}${esc(c.title)}, ${c.time}s"><img loading="lazy" src="${mediaUrl(c.file)}" alt=""><span class="num">${c.at != null ? fmtAt(c.at) : c.n}</span></button>`).join('');
+}
+/* Times typed as 83, 83.5, 1:23, 1:23.5 or 1:02:03 -> seconds (NaN when it can't be read). */
+function parseAt(s) {
+  s = String(s || '').trim().replace(',', '.');
+  if (!/^\d+(:\d{1,2})*(\.\d+)?$/.test(s)) return NaN;
+  return s.split(':').reduce((a, p) => a * 60 + parseFloat(p), 0);
+}
+function fmtAt(t) {
+  const m = Math.floor(t / 60), s = t - m * 60;
+  const ss = (Math.round(s * 10) / 10).toFixed(Math.abs(s - Math.round(s)) < 0.05 ? 0 : 1);
+  return `${m}:${s < 10 ? '0' : ''}${ss}`;
+}
+async function thFrameAt(t) {
+  const th = S.th; if (!th) return;
+  const note = $('#thAtNote'), go = $('#thAtGo');
+  if (!(t >= 0)) { th.atNote = 'Type a time like 1:23 or 1:23.5'; if (note) note.textContent = th.atNote; return; }
+  if (th.length && t > th.length) { th.atNote = `The video is ${fmtAt(th.length)} long`; if (note) note.textContent = th.atNote; return; }
+  th.at = fmtAt(t); const inp = $('#thAt'); if (inp) inp.value = th.at;
+  th.atNote = `Grabbing ${th.at}…`; if (note) note.textContent = th.atNote; if (go) go.disabled = true;
+  const r = await API().thumb_frame_at(th.path, t);
+  if (S.th !== th) return;
+  if (go) go.disabled = false;
+  if (!r.ok) { th.atNote = r.error || "Couldn't grab that frame"; if (note) note.textContent = th.atNote; return; }
+  if (!th.cands.some(c => c.n === r.cand.n)) th.cands.push(r.cand);
+  th.atNote = `${fmtAt(t)}: ${r.cand.title}`; if (note) note.textContent = th.atNote;
+  th.pick = r.cand.n; const fr = $('#thFrames'); if (fr) fr.innerHTML = thFrames(th);
+  thPreview(th.pick);
 }
 function thUpdate() {  // refresh the parts that change, without reloading the frame grid
   const th = S.th; if (!th || !dlg.open || !$('#thStyles')) return;
@@ -1165,13 +1243,14 @@ function renderDetail() {
   const parts = scoreParts(c);
   const html = `<div class="flyout" role="dialog" aria-label="${esc(c.title)}"><div class="flyhead"><h2 title="${esc(c.title)}">${esc(c.title)}</h2><button class="iconbtn" data-action="close-detail" aria-label="Close">${ic('x')}</button></div>
    <div class="flybody">${videoBox(c.path, c.title)}
-   <div class="cmeta num" style="padding:0"><span>${dur(c.len)}</span>${c.n != null ? `<span>#${String(c.n).padStart(2, '0')}</span>` : ''}<span>${esc(c.game)}</span>${c.used ? `<span>${usedLabel(c)}</span>` : ''}</div>
+   <div class="cmeta num" style="padding:0"><span>${dur(c.len)}</span>${c.n != null ? `<span>#${String(c.n).padStart(2, '0')}${c.sub || ''}</span>` : ''}<span>${esc(c.game)}</span>${c.used ? `<span>${usedLabel(c)}</span>` : ''}</div>
    <div class="scorebox"><div class="scorehead"><span>Score</span><b class="num">${c.score ?? '-'}</b>${c.score_edited ? `<span class="note">set by you${c.score_auto != null ? `, was ${c.score_auto}` : ''}</span><button class="linkbtn" data-action="score-reset" data-id="${c.id}">Reset</button>` : `<span class="note">${c.parts && typeof c.parts === 'object' ? 'Adjust with − and +' : 'No breakdown yet: the parts are estimated from the total'}</span>`}</div>
     <div class="meters">${[['hook', 'Hook', 'Something happens in the first 2 seconds'], ['action', 'Action', 'How intense the play is'], ['payoff', 'Payoff', 'A clear ending: kill, clutch, round win']].map(([k, l, tip]) => `<div class="meter" title="${tip}"><div class="mtop">${l}<span class="num">${parts[k]}/10</span><span class="stepper"><button class="iconbtn" data-action="score-step" data-id="${c.id}" data-k="${k}" data-d="-1" ${parts[k] <= 0 ? 'disabled' : ''} aria-label="Lower ${l}">−</button><button class="iconbtn" data-action="score-step" data-id="${c.id}" data-k="${k}" data-d="1" ${parts[k] >= 10 ? 'disabled' : ''} aria-label="Raise ${l}">+</button></span></div><div class="bar"><i style="width:${parts[k] * 10}%"></i></div></div>`).join('')}</div></div>
    ${c.title || c.desc || c.tags ? `<div class="sectionlabel">For YouTube</div><div class="yt">${yt('Title', c.title, 'title')}${yt('Description', c.desc, 'desc')}${yt('Hashtags', c.tags, 'tags')}${yt('Hook idea', c.hook, 'hook')}</div>` : ''}
    ${c.story ? `<div class="sectionlabel">What happens</div><p style="margin:0;font-size:13px;color:var(--fg2)">${esc(c.story)}</p>` : ''}
    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ${q ? '' : 'primary'}" data-action="${q ? 'q-remove' : 'add-one'}" data-p="${esc(c.path)}">${q ? ic('x') + 'Remove from queue' : ic('plus') + 'Add to merge queue'}</button>
     <button class="btn ${c.fav ? 'favon' : 'ghost'}" data-action="fav" data-id="${c.id}" aria-pressed="${!!c.fav}">${ic('star')}${c.fav ? 'Favorite' : 'Add to favorites'}</button>
+    ${c.kills >= 2 ? `<button class="btn ghost" data-action="split-open" data-id="${c.id}" title="Make a smaller short of each kill in this one (this short stays)">${ic('scissors')}Split by kill</button>` : ''}
     <button class="btn ghost" data-action="reveal" data-p="${esc(c.path)}">${ic('folder')}Show in folder</button><button class="btn ghost danger" data-action="del-one" data-id="${c.id}">${ic('trash')}Delete</button></div>
    <p class="note" style="margin:0">${esc(s ? s.label : '')}</p></div></div>`;
   // unchanged panel: leave it alone so a playing video keeps playing
@@ -1240,7 +1319,7 @@ function uploadCard(j) {
   if (j.state === 'done') return `<div class="job"><div class="top"><span class="${j.forced_private ? 'bad' : 'ok'}">${ic(j.forced_private ? 'warn' : 'check')}</span><div class="grow"><b>${name}</b><span>Uploaded in ${el}</span></div></div>
     <div class="report">${esc(j.report)}</div><div class="jobacts"><button class="btn sm ${j.forced_private ? 'primary' : ''}" data-action="open-url" data-url="${esc(j.studio)}">Open in YouTube Studio</button><button class="btn sm ghost" data-action="open-url" data-url="${esc(j.out)}">Watch</button></div></div>`;
   return `<div class="job"><div class="top"><span class="bad">${ic('warn')}</span><div class="grow"><b>${name}</b><span>${j.state === 'cancelled' ? 'Cancelled' : 'Failed'} after ${el}</span></div></div>
-    ${j.error ? `<div class="report ${j.state === 'cancelled' ? '' : 'bad'}">${esc(j.error)}</div>` : ''}<div class="jobacts"><button class="btn sm" data-action="nav" data-page="merged">Back to Merged</button></div></div>`;
+    ${j.error ? `<div class="report ${j.state === 'cancelled' ? '' : 'bad'}">${esc(j.error)}</div>` : ''}<div class="jobacts">${j.meta ? `<button class="btn sm" data-action="retry-job" data-id="${j.id}">${ic('retry')}Retry</button>` : ''}<button class="btn sm ghost" data-action="nav" data-page="merged">Back to Merged</button></div></div>`;
 }
 function jobCard(j) {
   if (j.kind === 'upload') return uploadCard(j);
@@ -1265,9 +1344,92 @@ function jobCard(j) {
     return `<div class="job"><div class="top"><span class="ok">${ic('check')}</span><div class="grow"><b>${name}</b><span>${j.kind === 'merge' ? 'Saved' : j.kind === 'thumb' ? 'Suggestion ready' : `${j.clips != null ? plural(j.clips, 'short') : 'Done'}`}, took ${el}${usage ? ', ' + usage : ''}</span></div></div>
       ${j.report ? `<div class="report">${esc(j.report)}</div>` : ''}<div class="jobacts">${acts}</div></div>`;
   }
-  const retry = j.kind === 'highlight' && j.state === 'failed' ? `<button class="btn sm" data-action="retry" data-p="${esc(j.path)}">${ic('retry')}Retry</button>` : '';
+  const retry = j.kind === 'highlight' && j.state === 'failed' ? `<button class="btn sm" data-action="retry" data-p="${esc(j.path)}">${ic('retry')}Retry</button>`
+    : j.kind === 'merge' && j.args ? `<button class="btn sm" data-action="retry-job" data-id="${j.id}" title="Runs the same merge again: same shorts, music and settings">${ic('retry')}Retry</button>` : '';
   return `<div class="job"><div class="top"><span class="bad">${ic('warn')}</span><div class="grow"><b>${name}</b><span>${j.state === 'cancelled' ? 'Cancelled' : 'Failed'} after ${el}${usage ? ', ' + usage : ''}</span></div></div>
     ${j.error && j.state !== 'cancelled' ? `<div class="report bad">${esc(j.error)}</div>` : ''}<div class="jobacts">${retry}<button class="btn sm ghost" data-action="open-folder" data-k="logs">Open logs</button></div></div>`;
+}
+
+/* Make shorts: vertical 9:16 Shorts from a merged 16:9 video. The API runs auto-fill on that
+   video's own shorts once per Short (best scores first, any order), each on another part of the
+   song with a drop on its first kill, then queues one ordinary merge per Short. No Claude. */
+function msDialog(m) {
+  const own = m.music && trackOfPath(m.music) && trackOfPath(m.music).credit_state !== 'missing';
+  S.ms = {m, step: 1, length: lsGet('msLen', 60), count: lsGet('msCount', 3), music: own ? 'same' : 'any', busy: false, error: '', res: null, seed: 1, own};
+  msRender();
+}
+function msTracks() { return D.tracks.filter(t => t.credit_state !== 'missing'); }
+function msRender() {
+  const a = S.ms; if (!a) return;
+  if (a.step === 2 && a.res) return msRender2();
+  const m = a.m, ot = trackOfPath(m.music);
+  const opts = [a.own ? `<option value="same" ${a.music === 'same' ? 'selected' : ''}>This video's track: ${esc(trackLabel(ot))}</option>` : '',
+    `<option value="any" ${a.music === 'any' ? 'selected' : ''}>Shuffle: a different track for each Short</option>`,
+    ...msTracks().map(t => `<option value="${esc(t.path)}" ${a.music === t.path ? 'selected' : ''}>${esc(trackLabel(t))} · ${dur(t.len)}</option>`)].join('');
+  openDialog(`<div class="dlg-body"><h2>Make shorts</h2><p>Picks the best moments of <b>${esc(m.name)}</b> and renders them as vertical 9:16 Shorts. Each Short gets its own part of the song, with a drop on its first kill, and repeats as few shorts as the video allows.</p>
+    <div class="afform">
+     <div class="field"><label for="msLen">Length</label><span class="aflen"><input type="number" id="msLen" min="15" max="60" step="5" value="${a.length}"><span class="note">seconds, about. Each Short ends on a phrase of the music.</span></span></div>
+     <div class="field"><label>How many</label><div class="seg" role="group">${[2, 3, 4, 5].map(n => `<button data-action="ms-count" data-v="${n}" aria-pressed="${a.count === n}">${n}</button>`).join('')}</div></div>
+     <div class="field"><label for="msMusic">Music</label><select class="select" id="msMusic">${opts}</select></div>
+     <div class="field"><span></span><span class="note wrap">From ${plural(m.clips.length, 'short')} in this video. The crop is the same as your 9:16 merges. Style, opening, ending, sound mix and quality come from the merge queue settings.</span></div>
+    </div>
+    ${a.error ? `<div class="report bad">${esc(a.error)}</div>` : ''}${a.busy ? `<div class="loading">${ic('loader', 'spin')}Picking moments and timing them to the music…</div>` : ''}</div>
+   <div class="dlg-foot"><button class="btn" data-action="dlg-close">Cancel</button><button class="btn primary" data-action="ms-plan" ${a.busy ? 'disabled' : ''}>${ic('sparkle')}Plan shorts</button></div>`, 'af msdlg');
+}
+function msRender2() {
+  const a = S.ms, r = a.res;
+  const rows = r.plans.map((p, i) => { const t = trackOfPath(p.music);
+    return `<div class="msrow"><div class="msclips">${p.clips.map(c => { const cl = clipOfPath(c.path);
+        return `<img src="${thumbUrl(c.path, 0.4, 200)}" alt="" title="${esc(cl ? cl.title : c.file)} · score ${c.score} · ${c.kills} kill${c.kills === 1 ? '' : 's'}">`; }).join('')}</div>
+      <span class="t"><b>Short ${i + 1}</b><span class="num">${dur(p.planned)} · ${plural(p.clips.length, 'short')} · avg score ${p.avg_score}</span>
+        <span class="num note">${ic('music')}${esc(t ? trackLabel(t) : base(p.music))}: ${dur(p.music_start)} to ${dur(p.music_end)}${p.drop != null ? ', drop on the first kill' : ''}${afOpening(p)}</span>
+        ${(p.notes || []).map(n => `<span class="note warn">${esc(n)}</span>`).join('')}</span>
+      <button class="btn sm ghost" data-action="ms-redo" data-i="${i}" ${a.busy ? 'disabled' : ''} title="Pick other shorts for this part of the song">${ic('refresh')}Another mix</button>
+      <button class="iconbtn" data-action="ms-del" data-i="${i}" ${a.busy || r.plans.length <= 1 ? 'disabled' : ''} title="Leave this one out" aria-label="Leave Short ${i + 1} out">${ic('x')}</button></div>`; }).join('');
+  const n = r.plans.length;
+  openDialog(`<div class="dlg-body"><h2>Your Shorts</h2><p class="num">${plural(n, 'vertical Short')} from ${plural(r.shorts, 'short')} of <b>${esc(a.m.name)}</b>${r.missing ? ` (${r.missing} no longer exist)` : ''}. Hover a picture to see which short it is.</p>
+    <div class="aflist">${rows}</div>
+    ${a.error ? `<div class="report bad">${esc(a.error)}</div>` : ''}${a.busy ? `<div class="loading">${ic('loader', 'spin')}${a.busy === 'make' ? 'Adding to the job queue…' : 'Refitting…'}</div>` : ''}</div>
+   <div class="dlg-foot af2"><button class="btn ghost" data-action="ms-back">Back</button><span class="grow"></span>
+    <button class="btn primary" data-action="ms-make" ${a.busy ? 'disabled' : ''}>${ic('phone')}Make ${plural(n, 'Short')}</button></div>`, 'af wide msdlg');
+}
+function msBase() {
+  const a = S.ms;
+  return {id: a.m.id, length: a.length, count: a.count, music: a.music, style: S.merge.style, intro: S.merge.intro || 'auto', outro: S.merge.outro || 'auto', seed: a.seed};
+}
+async function msPlan() {
+  const a = S.ms; if (!a || a.busy) return;
+  const L = $('#msLen'), M = $('#msMusic');
+  if (L) a.length = Math.max(15, Math.min(60, +L.value || 60));
+  if (M) a.music = M.value;
+  lsSet('msLen', a.length); lsSet('msCount', a.count);
+  a.busy = true; a.error = ''; msRender();
+  const r = await API().mshorts_plan(msBase());
+  if (S.ms !== a) return;
+  a.busy = false;
+  if (!r.ok) { a.error = r.error || 'Planning failed'; msRender(); return; }
+  a.res = r; a.step = 2; msRender();
+}
+async function msRedo(i) {
+  const a = S.ms; if (!a || a.busy || !a.res) return;
+  a.busy = true; a.error = ''; a.seed++; msRender();
+  const r = await API().mshorts_plan({...msBase(), redo: i, plans: a.res.plans});
+  if (S.ms !== a) return;
+  a.busy = false;
+  if (!r.ok) a.error = r.error || 'Planning failed'; else a.res.plans = r.plans;
+  msRender();
+}
+async function msMake() {
+  const a = S.ms; if (!a || a.busy || !a.res) return;
+  a.busy = 'make'; a.error = ''; msRender();
+  const r = await API().mshorts_make({id: a.m.id, plans: a.res.plans.map(p => ({clips: p.clips.map(c => c.path), music: p.music, music_start: p.music_start})),
+    hq: S.merge.hq, style: S.merge.style, intro: S.merge.intro || 'auto', outro: S.merge.outro || 'auto', mix: S.merge.mix || 'music', mvol: S.merge.mvol ?? 50, ovol: S.merge.ovol ?? 50});
+  if (S.ms !== a) return;
+  a.busy = false;
+  if (!r.ok) { a.error = r.error || "Couldn't start"; msRender(); return; }
+  closeDialog(); S.ms = null;
+  toast(`Making ${plural(r.ids.length, 'Short')}`, 'They render one after another and show up right after the video.');
+  await pollJobs(); render();
 }
 
 /* ---------- dialogs and toasts ---------- */
@@ -1285,7 +1447,9 @@ function closeDialog() {
   dlg.querySelectorAll('video,audio').forEach(v => { try { v.pause(); } catch (_) {} }); if (dlg.open) dlg.close(); dlg.innerHTML = '';
 }
 dlg.addEventListener('cancel', e => { if (theaterEl) { e.preventDefault(); exitTheater(); } });
-dlg.addEventListener('close', () => { dlg.querySelectorAll('video').forEach(v => { try { v.pause(); v.removeAttribute('src'); v.load(); } catch (_) {} }); });
+dlg.addEventListener('close', () => {
+  if (S.thOpen && dlg.className === 'thumbdlg') { API().thumb_cleanup(S.thOpen); S.thOpen = null; }  // unsaved frames picked by time go
+  dlg.querySelectorAll('video').forEach(v => { try { v.pause(); v.removeAttribute('src'); v.load(); } catch (_) {} }); });
 let toastT;
 function toast(msg, sub, action) {
   clearTimeout(toastT);
@@ -1345,6 +1509,7 @@ function playerDialog(name, path, portrait) {
    <div class="pbar top"><b title="${esc(name)}">${esc(name)}</b><button class="btn sm ghost" data-action="reveal" data-p="${esc(path)}">${ic('folder')}Show in folder</button><button class="iconbtn" data-action="dlg-close" aria-label="Close">${ic('x')}</button></div>
    ${videoBox(path, name, true)}</div>`, 'player' + (portrait ? ' portrait' : ''));
 }
+/* Preview cuts: what the merge keeps from each short, nothing encoded. */
 async function previewDialog() {
   openDialog(`<div class="dlg-body"><h2>Preview cuts</h2><div class="loading">${ic('loader', 'spin')}Finding the action in each short and syncing to the music. This can take a minute…</div></div>
    <div class="dlg-foot"><button class="btn" data-action="dlg-close">Close</button></div>`, 'previewdlg');
@@ -1358,17 +1523,243 @@ async function previewDialog() {
   openDialog(`<div class="dlg-body"><h2>Preview cuts</h2><p>What the merge keeps from each short, cut to the beat. Nothing is encoded yet.</p>
    <div class="tablewrap"><table><thead><tr><th>#</th><th>Short</th><th>Keeps</th><th class="r">Length</th><th>Starts at</th><th>Transition</th></tr></thead><tbody>${rows}</tbody></table></div>
    <p class="num">Final length about <b>${dur(r.length)}</b>${r.music ? `, music: <b>${esc(t ? trackLabel(t) : base(r.music))}</b>${r.bpm ? ` (${r.bpm} BPM)` : ''}` : ''}.</p>
-   ${r.intro ? `<p class="num">Opening: <b>${esc(INTRO_NAME[r.intro] || r.intro)}</b>${r.intro_asked === 'auto' ? ` (auto${oddsText(r.intro_odds, INTRO_NAME)})` : ''}${r.teaser ? `, ${dur(r.teaser.out - r.teaser.in)} from ${esc(base(r.teaser.file).replace(/^\d+\s*-\s*|\.mp4$/g, ''))} plus a 1 s rewind` : ''}${r.music_in > 0 ? `, music comes in at ${dur(r.music_in)}` : ''}. Ending: <b>${OUTRO_NAME[r.outro] || r.outro}</b>${r.outro_asked === 'auto' ? ` (auto${oddsText(r.outro_odds, OUTRO_NAME)})` : ''}.</p>` : ''}
+   ${r.intro ? `<p class="num">Opening: <b>${esc(INTRO_NAME[r.intro] || r.intro)}</b>${r.intro_asked === 'auto' ? ` (auto${oddsText(r.intro_odds, INTRO_NAME)})` : ''}${r.teaser ? `, ${dur(r.teaser.out - r.teaser.in)} from ${esc(base(r.teaser.file).replace(/^\d+[a-z]*\s*-\s*|\.mp4$/g, ''))} plus a 1 s rewind` : ''}${r.music_in > 0 ? `, music comes in at ${dur(r.music_in)}` : ''}. Ending: <b>${OUTRO_NAME[r.outro] || r.outro}</b>${r.outro_asked === 'auto' ? ` (auto${oddsText(r.outro_odds, OUTRO_NAME)})` : ''}.</p>` : ''}
    ${dropped > 0 ? `<div class="warnbox">${ic('warn')}<span>${plural(dropped, 'short')} with the lowest score ${dropped === 1 ? 'was' : 'were'} dropped to fit the 3:00 Short limit.</span></div>` : ''}</div>
    <div class="dlg-foot"><button class="btn primary" data-action="merge-preview">Merge like this</button><button class="btn" data-action="dlg-close">Close</button></div>`, 'previewdlg');
+}
+
+/* Fit to music (queue panel): merge_highlights --fit-music reorders the queue so kills land on the
+   beats, the busiest shorts play over the loud parts and a multi-kill hits the drop. Every order
+   is timed like the merge. With Music on shuffle a track is picked for it, and using the order
+   also sets Music to that track, so the merge plays the song the order was fitted to.
+   rerun: the keep-ends switch was changed, fit again to the same track. */
+async function fitDialog(rerun) {
+  const keep = !!lsGet('pvKeepEnds', false);
+  if (!rerun) S.fitMusic = null;
+  S.pvFit = null;
+  openDialog(`<div class="dlg-body"><h2>Fit to music</h2><div class="loading">${ic('loader', 'spin')}Trying the orders of your shorts against the music, timing each one like the merge does. This can take up to half a minute…</div></div>
+   <div class="dlg-foot"><button class="btn" data-action="dlg-close">Close</button></div>`, 'previewdlg');
+  const queue = S.queue.slice();
+  const o = mergeOpts(S.fitMusic || undefined);
+  o.fit = true; o.keep_ends = keep;
+  const r = await API().preview(o);
+  if (!dlg.open) return;
+  if (!r.ok || !r.fit) {
+    openDialog(`<div class="dlg-body"><h2>Couldn't fit the order</h2><div class="report bad">${esc(r.ok ? 'Fitting needs a music track and at least 3 shorts.' : r.error)}</div></div><div class="dlg-foot"><button class="btn" data-action="dlg-close">Close</button></div>`, 'previewdlg');
+    return;
+  }
+  S.fitMusic = r.music;
+  const f = r.fit, shuffled = S.merge.music === 'any';
+  S.pvFit = {order: f.order.map(i => queue[i]), from: queue, music: r.music};
+  const moved = f.order.some((g, i) => g !== i);
+  const t = trackOfPath(r.music), tname = esc(t ? trackLabel(t) : base(r.music));
+  const pct = v => Math.round((v || 0) * 100) + '%';
+  const rows = f.order.map((g, i) => {
+    const p = queue[g], cl = clipOfPath(p), c = r.clips.find(x => x.was === g);
+    const was = g !== i ? `<span class="pvwas" title="Was number ${g + 1} in your queue">${g < i ? '↓' : '↑'} was ${g + 1}</span>` : '';
+    return `<tr><td class="num">${i + 1}${was}</td><td class="pvname" title="${esc(cl ? cl.title : base(p))}">${esc(cl ? cl.title : base(p))}</td><td class="num">${c ? dur(c.starts_at) : '<span class="note">dropped (3:00)</span>'}</td><td class="r num">${c ? (c.out - c.in).toFixed(1) + 's' : ''}</td></tr>`;
+  }).join('');
+  openDialog(`<div class="dlg-body"><h2>Fit to music</h2>
+   <p>Fitted to <b>${tname}</b>${r.bpm ? ` (${r.bpm} BPM)` : ''}.${shuffled ? ' Music is on shuffle, so this track was picked for it; using this order also sets Music to this track.' : ''} Nothing is encoded yet.</p>
+   <div class="pvfit">
+     <div class="pvscore"><span>Music fit</span><b class="num">${Math.round(f.before.score)} → ${Math.round(f.after.score)}</b></div>
+     <ul>
+      <li>Kills right on a beat: <b class="num">${f.before.on_beat} → ${f.after.on_beat}</b> of ${f.after.kills}</li>
+      <li>Busiest shorts over the loudest music: <b class="num">${pct(f.before.energy)} → ${pct(f.after.energy)}</b></li>
+      ${f.after.drops_n ? `<li>${f.after.drops_n === 1 ? 'The drop lands' : 'Drops land'} on a kill: <b class="num">${pct(f.before.drops)} → ${pct(f.after.drops)}</b></li>` : '<li>No drop of the song falls inside this video.</li>'}
+     </ul>
+     ${moved ? '' : `<p>Your order already fits this track best${f.keep_ends ? ' with your first and last short kept in place' : ''}.</p>`}</div>
+   <div class="tablewrap"><table><thead><tr><th>#</th><th>Short</th><th>Starts at</th><th class="r">Keeps</th></tr></thead><tbody>${rows}</tbody></table></div>
+   <p class="num">Final length about <b>${dur(r.length)}</b>.</p>
+   ${queue.length >= 4 ? `<label class="pvkeep"><input type="checkbox" id="pvKeep" ${keep ? 'checked' : ''}> Keep my first and last short in place</label>` : ''}</div>
+   <div class="dlg-foot">${moved
+     ? `<button class="btn primary" data-action="fit-merge">Merge in this order</button><button class="btn" data-action="fit-use">Use this order</button><button class="btn" data-action="dlg-close">Cancel</button>`
+     : `<button class="btn" data-action="dlg-close">Close</button>`}</div>`, 'previewdlg');
+  const cb = $('#pvKeep');
+  if (cb) cb.onchange = () => { lsSet('pvKeepEnds', cb.checked); fitDialog(true); };
+}
+// the fitted order replaces the queue (only if the queue didn't change meanwhile); with Music on
+// shuffle, Music becomes the track it was fitted to
+function applyFitOrder() {
+  const f = S.pvFit;
+  if (!f) return false;
+  if (f.from.join('\n') !== S.queue.join('\n')) { toast('The queue changed', 'Fit to music again.'); return false; }
+  S.queue = f.order.slice(); saveQueue();
+  if (S.merge.music === 'any' && f.music) { S.merge.music = f.music; saveMergeOpts(); }
+  S.pvFit = null; render();
+  return true;
 }
 async function doMerge(music) {
   closeDialog();
   const r = await API().merge(mergeOpts(music));
   if (!r.ok) { toast("Can't merge yet", r.error); return; }
   toast('Merge started', 'It runs in the background. Watch it under Jobs.');
-  S.queue = []; saveQueue(); S.merge.name = ''; setMusicStart(null); S.jobsOpen = true; S.detail = null;
+  S.queue = []; saveQueue(); linkSavedQ(null); S.merge.name = ''; setMusicStart(null); S.jobsOpen = true; S.detail = null;
   await pollJobs(); render();
+}
+/* Split by kill: split_kills.py plans one piece per kill (kills close together stay together,
+   pieces never overlap) and cuts the ticked ones into ONE new short next to the original
+   (user request 2026-12-05: separate shorts = split again). */
+async function splitDialog(c) {
+  S.split = {c, plan: null, busy: false, playing: null};
+  openDialog(`<div class="dlg-body"><h2>Split by kill</h2><div class="loading">${ic('loader', 'spin')}Reading the kill times…</div></div>
+   <div class="dlg-foot"><button class="btn" data-action="dlg-close">Close</button></div>`, 'splitdlg');
+  const r = await API().split_plan(c.path);
+  if (!dlg.open || !S.split || S.split.c !== c) return;
+  if (!r.ok) { openDialog(`<div class="dlg-body"><h2>Can't split this short</h2><div class="report bad">${esc(r.error)}</div></div><div class="dlg-foot"><button class="btn" data-action="dlg-close">Close</button></div>`, 'splitdlg'); return; }
+  S.split.plan = r;
+  const ps = r.pieces;
+  const rows = ps.map(p => `<label class="splitrow"><input type="checkbox" class="splitpick" data-i="${p.i}">
+     <b>${esc(p.label)}</b><span class="grow num">${dur(p.in)} to ${dur(p.out)} · ${p.len.toFixed(1)}s${p.count > 1 ? ` · ${p.count} kills together` : ''}</span>
+     ${p.done ? '<span class="done">Already made</span>' : ''}<button class="btn sm ghost" data-action="split-play" data-i="${p.i}">${ic('play')}Play</button></label>`).join('');
+  openDialog(`<div class="dlg-body"><h2>Split by kill</h2>
+   <p>${esc(c.title)} has ${r.kills} kills. The pieces you tick go together into <b>one</b> new short in the same folder; this short stays as it is. For separate shorts, split again with another pick. Kills less than 2.5 s apart stay together, and pieces next to each other keep the footage between them.</p>
+   ${videoBox(c.path, c.title)}
+   ${ps.length ? `<div class="splitlist">${rows}</div>` : `<div class="warnbox">${ic('warn')}<span>${esc(r.note || 'Nothing to split.')}</span></div>`}</div>
+   <div class="dlg-foot"><button class="btn primary" data-action="split-make" disabled>${ic('scissors')}<span id="splitN">Tick the pieces to keep</span></button><button class="btn" data-action="dlg-close">Close</button></div>`, 'splitdlg');
+  dlg.querySelectorAll('.splitpick').forEach(cb => cb.addEventListener('change', () => {
+    cb.closest('.splitrow').classList.toggle('on', cb.checked);
+    const n = dlg.querySelectorAll('.splitpick:checked').length;
+    $('#splitN').textContent = n ? `Make 1 short${n > 1 ? ` of ${n} pieces` : ''}` : 'Tick the pieces to keep';
+    dlg.querySelector('[data-action="split-make"]').disabled = !n;
+  }));
+}
+// play one piece inside the original short (stops at the piece's end)
+function splitPlay(i) {
+  const p = S.split && S.split.plan && S.split.plan.pieces.find(x => x.i === i);
+  const v = dlg.querySelector('.splitdlg video, video');
+  if (!p || !v) return;
+  if (S.split.stop) v.removeEventListener('timeupdate', S.split.stop);
+  S.split.stop = () => { if (v.currentTime >= p.out) { v.pause(); v.removeEventListener('timeupdate', S.split.stop); } };
+  v.addEventListener('timeupdate', S.split.stop);
+  v.currentTime = p.in; v.play().catch(() => {});
+}
+async function splitMake() {
+  const sp = S.split;
+  if (!sp || sp.busy) return;
+  const picks = [...dlg.querySelectorAll('.splitpick:checked')].map(cb => +cb.dataset.i);
+  if (!picks.length) return;
+  sp.busy = true;
+  const btn = dlg.querySelector('[data-action="split-make"]');
+  btn.disabled = true; btn.innerHTML = `${ic('loader', 'spin')}Cutting the short…`;
+  const r = await API().split_make(sp.c.path, picks);
+  sp.busy = false;
+  if (!r.ok) { toast("Couldn't split the short", r.error); if (dlg.open) { btn.disabled = false; btn.innerHTML = `${ic('scissors')}Try again`; } return; }
+  closeDialog();
+  toast(r.made.length ? 'Made 1 short' : 'Already made', r.made.length ? `Next to ${sp.c.title}, in the same recording.` : (r.note || ''));
+  await loadShorts(); render();
+}
+/* Saved merge queues: the queue with its settings, saved under a name (DATA/queues.json via the
+   API) to open again later, update, rename or delete. S.savedQ links the current queue to the
+   saved one it was opened from or saved as, so the panel can say when it has unsaved changes. */
+function qSnapshot() {
+  const m = {fmt: S.merge.fmt, hq: S.merge.hq, style: S.merge.style, intro: S.merge.intro || 'auto', outro: S.merge.outro || 'auto',
+    music: S.merge.music, mix: S.merge.mix || 'music', mvol: S.merge.mvol ?? 50, ovol: S.merge.ovol ?? 50, name: S.merge.name || ''};
+  if (msActive()) Object.assign(m, {musicStart: S.merge.musicStart, musicStartFor: S.merge.musicStartFor, musicDrop: S.merge.musicDrop});
+  return {clips: S.queue.slice(), merge: m};
+}
+const qSig = snap => JSON.stringify([snap.clips.map(p => p.toLowerCase()), Object.keys(snap.merge).sort().map(k => [k, snap.merge[k] ?? null])]);
+const qChanged = () => !!S.savedQ && qSig(qSnapshot()) !== S.savedQ.sig;
+function linkSavedQ(q) { S.savedQ = q ? {id: q.id, title: q.title, sig: qSig({clips: q.clips, merge: q.merge || {}})} : null; lsSet('savedQ', S.savedQ); }
+function savedQBar() {
+  if (!S.savedQ) return '';
+  const ch = qChanged();
+  return `<div class="qsaved"><span class="ic-wrap">${ic('book')}</span><span class="grow" title="${esc(S.savedQ.title)}">Saved queue <b>${esc(S.savedQ.title)}</b>${ch ? ' <span class="note">· changed</span>' : ''}</span>
+   ${ch ? `<button class="linkbtn" data-action="sq-update-cur">Save changes</button>` : ''}<button class="iconbtn" data-action="sq-unlink" title="Stop linking this queue to the saved one (the saved queue stays)" aria-label="Unlink">${ic('x')}</button></div>`;
+}
+async function queuesDialog(note) {
+  const list = DEMO ? [] : await API().queues();
+  S.sqList = list;
+  const cur = S.queue.length, curLen = S.queue.map(clipOfPath).filter(Boolean).reduce((a, c) => a + c.len, 0);
+  const fmtName = f => f === 'long' ? '16:9' : 'Short';
+  const rows = list.map(q => {
+    const lens = q.clips.map(clipOfPath).filter(Boolean), len = lens.reduce((a, c) => a + c.len, 0), m = q.merge || {};
+    const t = m.music && m.music !== 'any' ? trackOfPath(m.music) : null, linked = S.savedQ && S.savedQ.id === q.id;
+    const when = (q.updated || '').replace('T', ' ').slice(0, 16);
+    const confirmDel = S.sqConfirm === 'del:' + q.id, confirmOpen = S.sqConfirm === 'open:' + q.id, renaming = S.sqRename === q.id;
+    return `<div class="sqrow ${linked ? 'linked' : ''}">
+     <div class="sqmain">${renaming
+       ? `<input type="text" class="sqname" id="sqRename" value="${esc(q.title)}" maxlength="80" aria-label="New name">`
+       : `<b title="${esc(q.title)}">${esc(q.title)}</b>${linked ? ' <span class="tag">Open now</span>' : ''}`}
+      <span class="note num">${plural(q.clips.length, 'short')} · ${dur(len)} · ${fmtName(m.fmt)}${t ? ` · ${esc(trackLabel(t))}` : m.music === 'any' ? ' · shuffled music' : ''} · saved ${esc(when)}</span>
+      ${q.missing ? `<span class="note bad">${plural(q.missing, 'short')} no longer ${q.missing === 1 ? 'exists' : 'exist'} and will be left out</span>` : ''}</div>
+     <div class="sqbtns">${confirmDel
+       ? `<span class="note">Delete this saved queue?</span><button class="btn sm danger" data-action="sq-del-yes" data-id="${q.id}">Delete</button><button class="btn sm" data-action="sq-cancel">Keep</button>`
+       : confirmOpen
+       ? `<span class="note">Replace the ${plural(cur, 'short')} in the queue now?</span><button class="btn sm primary" data-action="sq-open-yes" data-id="${q.id}">Replace</button><button class="btn sm" data-action="sq-cancel">Cancel</button>`
+       : renaming
+       ? `<button class="btn sm primary" data-action="sq-rename-save" data-id="${q.id}">Save name</button><button class="btn sm" data-action="sq-cancel">Cancel</button>`
+       : `<button class="btn sm primary" data-action="sq-open" data-id="${q.id}">Open</button>
+          <button class="btn sm" data-action="sq-update" data-id="${q.id}" ${cur ? '' : 'disabled'} title="${cur ? `Replace it with the queue now (${plural(cur, 'short')}) and its settings` : 'The merge queue is empty'}">Update</button>
+          <button class="iconbtn" data-action="sq-rename" data-id="${q.id}" title="Rename" aria-label="Rename">${ic('edit')}</button>
+          <button class="iconbtn danger" data-action="sq-del" data-id="${q.id}" title="Delete" aria-label="Delete">${ic('trash')}</button>`}</div></div>`;
+  }).join('');
+  openDialog(`<div class="dlg-body"><h2>Saved queues</h2>
+   ${note ? `<p class="note">${esc(note)}</p>` : ''}
+   <div class="sqsave">${cur
+     ? `<label for="sqTitle">Save the queue now (${plural(cur, 'short')}, ${dur(curLen)}) with its settings</label>
+        <div class="sqsaverow"><input type="text" id="sqTitle" maxlength="80" placeholder="Name" value="${esc(S.merge.name || defaultName())}"><button class="btn primary" data-action="sq-save">${ic('plus')}Save as new</button></div>`
+     : '<p class="note" style="margin:0">The merge queue is empty. Open a saved queue, or add shorts first to save one.</p>'}</div>
+   ${list.length ? `<div class="sqlist">${rows}</div>` : '<p class="note">No saved queues yet.</p>'}</div>
+   <div class="dlg-foot"><button class="btn" data-action="dlg-close">Close</button></div>`, 'sqdlg');
+  const ren = $('#sqRename'); if (ren) { ren.focus(); ren.select(); ren.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); sqAction('sq-rename-save', S.sqRename); } }; }
+  const ti = $('#sqTitle'); if (ti) ti.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); sqAction('sq-save'); } };
+}
+function openSavedQ(q) {
+  const m = q.merge || {};
+  S.queue = q.clips.filter(p => clipByPath.has(p.toLowerCase()));
+  for (const k of ['fmt', 'hq', 'style', 'intro', 'outro', 'mix', 'mvol', 'ovol', 'name']) if (m[k] !== undefined) S.merge[k] = m[k];
+  // the music: a track that has since been removed falls back to shuffle
+  S.merge.music = m.music && (m.music === 'any' || D.tracks.some(t => t.path === m.music)) ? m.music : 'any';
+  setMusicStart(m.musicStart != null && m.musicStartFor === S.merge.music ? {start: m.musicStart, track: m.musicStartFor, drop: m.musicDrop} : null);
+  saveQueue(); saveMergeOpts(); S.qPlay = null; S.queueOpen = true;
+  linkSavedQ({...q, clips: S.queue.slice(), merge: q.merge});   // a short that's gone doesn't count as a change
+  const gone = q.clips.length - S.queue.length;
+  closeDialog(); render();
+  toast(`Opened "${q.title}"`, gone ? `${plural(gone, 'short')} no longer ${gone === 1 ? 'exists' : 'exist'} and ${gone === 1 ? 'was' : 'were'} left out.` : `${plural(S.queue.length, 'short')} in the merge queue.`);
+}
+async function sqAction(a, id) {
+  const q = (S.sqList || []).find(x => x.id === id);
+  switch (a) {
+    case 'sq-save': {
+      const title = ($('#sqTitle')?.value || '').trim();
+      if (!title) { toast('Give the queue a name'); return; }
+      const r = await API().queue_save({title, ...qSnapshot()});
+      if (!r.ok) { toast("Couldn't save the queue", r.error); return; }
+      linkSavedQ(r.queue); S.sqConfirm = S.sqRename = null; render(); queuesDialog(`Saved as "${r.queue.title}".`); return;
+    }
+    case 'sq-update': case 'sq-update-cur': {
+      const qid = a === 'sq-update-cur' ? S.savedQ && S.savedQ.id : id;
+      if (!qid) return;
+      const r = await API().queue_save({id: qid, ...qSnapshot()});
+      if (!r.ok) { toast("Couldn't update the saved queue", r.error); return; }
+      linkSavedQ(r.queue); render();
+      if (a === 'sq-update' && dlg.open) queuesDialog(`Updated "${r.queue.title}" with the queue now.`); else toast(`Saved changes to "${r.queue.title}"`);
+      return;
+    }
+    case 'sq-open':
+      if (!q) return;
+      // the queue now would be lost: ask first unless it's empty or already saved as it is
+      if (S.queue.length && !(S.savedQ && !qChanged()) && !(S.savedQ && S.savedQ.id === q.id && !qChanged())) { S.sqConfirm = 'open:' + id; queuesDialog(); return; }
+      openSavedQ(q); return;
+    case 'sq-open-yes': if (q) openSavedQ(q); S.sqConfirm = null; return;
+    case 'sq-del': S.sqConfirm = 'del:' + id; S.sqRename = null; queuesDialog(); return;
+    case 'sq-del-yes': {
+      const r = await API().queue_delete(id);
+      if (!r.ok) { toast("Couldn't delete it", r.error); return; }
+      if (S.savedQ && S.savedQ.id === id) { linkSavedQ(null); render(); }
+      S.sqConfirm = null; queuesDialog(q ? `Deleted "${q.title}". The merge queue itself didn't change.` : ''); return;
+    }
+    case 'sq-rename': S.sqRename = id; S.sqConfirm = null; queuesDialog(); return;
+    case 'sq-rename-save': {
+      const r = await API().queue_rename(id, $('#sqRename')?.value || '');
+      if (!r.ok) { toast("Couldn't rename it", r.error); return; }
+      if (S.savedQ && S.savedQ.id === id) { S.savedQ.title = r.queue.title; lsSet('savedQ', S.savedQ); render(); }
+      S.sqRename = null; queuesDialog(); return;
+    }
+    case 'sq-cancel': S.sqConfirm = S.sqRename = null; queuesDialog(); return;
+    case 'sq-unlink': linkSavedQ(null); render(); return;
+  }
 }
 function creditDialog(t) {
   S.creditFile = t.file;
@@ -1489,7 +1880,7 @@ function uploadDialog(m) {
      <div class="two"><label>Made for kids<select id="yKids"><option value="0" selected>No, it's not made for kids</option><option value="1">Yes, it's made for kids</option></select></label>
       <label>Category<select disabled><option>Gaming</option></select></label></div>
      <label class="checkline"><input type="checkbox" id="yNotify" checked> Notify subscribers</label>
-     ${m.thumb ? `<div class="ythumb"><img src="${thumbFile(m.thumb.path, m.thumb.v)}" alt=""><label class="checkline"><input type="checkbox" id="yThumb" ${short ? '' : 'checked'}> Use this thumbnail${short ? '<small class="note">YouTube usually ignores custom thumbnails on Shorts</small>' : '<small class="note">Needs a verified channel (youtube.com/verify)</small>'}</label></div>`
+     ${m.thumb ? `<div class="ythumb ${m.thumb.vertical ? 'vert' : ''}"><img src="${thumbFile(m.thumb.path, m.thumb.v)}" alt=""><label class="checkline"><input type="checkbox" id="yThumb" checked> Use this thumbnail<small class="note">Needs a verified channel (youtube.com/verify).${short && !m.thumb.vertical ? ' This one is 16:9: Make thumbnail again for a vertical one.' : ''}</small></label></div>`
        : `<p class="note" style="margin:0">No thumbnail yet. Use Make thumbnail on the card first if you want one.</p>`}
      ${short ? `<p class="note" style="margin:0">This is vertical and ${dur(m.len)} long, so YouTube shows it as a Short automatically.</p>` : ''}
     </div></div>
@@ -1663,7 +2054,7 @@ document.addEventListener('click', async e => {
     case 'clear-jobs': await API().clear_jobs(); await pollJobs(); render(); break;
     case 'view': S.view = t.dataset.view; lsSet('view', S.view); render(); break;
     case 'refresh': t.disabled = true; await Promise.all([loadFootage(), loadShorts(), loadMerged(), loadMusic(), loadDisk(false)]); render(); toast('Folders scanned again'); break;
-    case 'collapse': { const g = t.dataset.g; S.collapsed.has(g) ? S.collapsed.delete(g) : S.collapsed.add(g); lsSet('collapsed', [...S.collapsed]); render(); break; }
+    case 'collapse': { const g = t.dataset.g; S.collapsed.has(g) ? S.collapsed.delete(g) : S.collapsed.add(g); saveCollapsed(); render(); break; }
     case 'fav': { e.stopPropagation(); const c = clipById.get(id); if (!c) break; await setFav([c], !c.fav); break; }
     case 'fav-sel': await setFav([...S.sel.shorts].map(i => clipById.get(i)).filter(Boolean), t.dataset.on === '1'); break;
     case 'fav-only': S.favOnly = !S.favOnly; lsSet('favOnly', S.favOnly); render(); $('#main').scrollTop = 0; break;
@@ -1682,12 +2073,12 @@ document.addEventListener('click', async e => {
     case 'score-reset': { const c = clipById.get(id); if (c) await saveScore(c, null); break; }
     case 'close-detail': S.detail = null; S.detailRec = null; render(); break;
     case 'view-set': { const set = D.sets.find(s => s.id === id); if (!set) break;
-      S.page = 'shorts'; S.detailRec = null; S.q = ''; S.minScore = 0; S.collapsed.delete('s:' + set.game); S.collapsed.delete('r:' + set.id); lsSet('collapsed', [...S.collapsed]);
+      S.page = 'shorts'; S.detailRec = null; S.q = ''; S.minScore = 0; S.collapsed.delete('s:' + set.game); S.collapsed.delete('r:' + set.id); saveCollapsed();
       render(); const el = document.querySelector(`[data-set-id="${set.id}"]`); if (el) el.scrollIntoView({block: 'start'}); break; }
     case 'make-one': { await startHighlights([t.dataset.p], 'Started a highlight job'); render(); break; }
     case 'del-rec-one': deleteDialog('footage', [recById.get(id)].filter(Boolean)); break;
     case 'collapse-sets': { const sets = D.sets.filter(s => s.game === t.dataset.g);
-      sets.forEach(s => t.dataset.mode === 'collapse' ? S.collapsed.add('r:' + s.id) : S.collapsed.delete('r:' + s.id)); lsSet('collapsed', [...S.collapsed]); render(); break; }
+      sets.forEach(s => t.dataset.mode === 'collapse' ? S.collapsed.add('r:' + s.id) : S.collapsed.delete('r:' + s.id)); saveCollapsed(); render(); break; }
     case 'open-url': e.preventDefault(); API().open_url(t.dataset.url); break;
     case 'rec-toggle': {
       t.disabled = true;
@@ -1727,6 +2118,11 @@ document.addEventListener('click', async e => {
     case 'thumb-open': { const m = D.merged.find(x => x.id === id); if (m) thumbDialog(m); break; }
     case 'thumb-open-p': { const p = t.dataset.p || S.lastThumb; if (!p) break; S.page = 'merged'; S.jobsOpen = false; $('#toastHost').innerHTML = ''; await reopenThumb(p); break; }
     case 'thumb-pick': if (S.th) { S.th.pick = +t.dataset.n; thPreview(S.th.pick); } break;
+    case 'thumb-at': if (S.th) thFrameAt(parseAt($('#thAt')?.value)); break;
+    case 'thumb-at-nudge': if (S.th) {   // step from the typed time (or the picked time frame)
+      const cur = parseAt($('#thAt')?.value), base = cur >= 0 ? cur : (S.th.cands.find(c => c.n === S.th.pick) || {}).at;
+      if (base != null && base >= 0) thFrameAt(Math.max(0, Math.round((base + +t.dataset.d) * 10) / 10)); else thFrameAt(NaN);
+    } break;
     case 'thumb-layout': if (S.th) { S.th.layout = t.dataset.v; thUpdate(); } break;
     case 'thumb-save': { const th = S.th; if (!th) break; t.disabled = true;
       const r = await API().thumb_save(th.path, th.pick, th.layout, th.title);
@@ -1773,6 +2169,9 @@ document.addEventListener('click', async e => {
       toast('Rerunning highlights', `${plural(r.removed, 'old short')} moved to the Recycle Bin. Follow the new run under Jobs.`, ['Show jobs', 'show-jobs']);
       await Promise.all([loadShorts(), loadFootage()]); await pollJobs(); render(); break; }
     case 'retry': { await startHighlights([t.dataset.p], 'Retrying'); render(); break; }
+    case 'retry-job': { const r = await API().retry_job(t.dataset.id);
+      if (!r.ok) { toast("Can't retry", r.error); break; }
+      toast('Retrying', 'Same settings as before. Follow it under Jobs.'); await pollJobs(); render(); break; }
     case 'release': { await API().release_job(t.dataset.id); toast('Checking again', 'It starts if the estimate now fits.'); await pollJobs(); render(); break; }
     case 'guard-fits': case 'guard-hold': case 'guard-key': { const g = S.guard; if (!g) break; closeDialog();
       let n = 0;
@@ -1794,7 +2193,10 @@ document.addEventListener('click', async e => {
     case 'add-one': if (!S.queue.some(p => p.toLowerCase() === t.dataset.p.toLowerCase())) S.queue.push(t.dataset.p); S.queueOpen = true; saveQueue(); render(); break;
     case 'q-remove': S.queue = S.queue.filter(p => p.toLowerCase() !== t.dataset.p.toLowerCase()); saveQueue(); render(); break;
     case 'q-play': S.qPlay = S.qPlay === t.dataset.p ? null : t.dataset.p; renderQueue(); break;
-    case 'q-clear': S.queue = []; saveQueue(); render(); break;
+    case 'q-clear': S.queue = []; saveQueue(); linkSavedQ(null); render(); break;
+    case 'sq-dialog': S.sqConfirm = S.sqRename = null; queuesDialog(); break;
+    case 'sq-save': case 'sq-update': case 'sq-update-cur': case 'sq-open': case 'sq-open-yes': case 'sq-del': case 'sq-del-yes':
+    case 'sq-rename': case 'sq-rename-save': case 'sq-cancel': case 'sq-unlink': sqAction(a, id); break;
     case 'fmt': S.merge.fmt = t.dataset.v; saveMergeOpts(); render(); break;
     case 'hq': S.merge.hq = !S.merge.hq; saveMergeOpts(); render(); break;
     case 'af-open': afOpen(); break;
@@ -1823,6 +2225,20 @@ document.addEventListener('click', async e => {
     case 'preview': previewDialog(); break;
     case 'merge': doMerge(); break;
     case 'merge-preview': doMerge(S.previewMusic); break;
+    case 'split-open': { const c = clipById.get(id); if (c) splitDialog(c); break; }
+    case 'split-play': splitPlay(+t.dataset.i); break;
+    case 'split-make': splitMake(); break;
+    case 'fit-open': fitDialog(); break;
+    case 'fit-use': { const m = S.pvFit && S.pvFit.music, sh = S.merge.music === 'any';
+      if (applyFitOrder()) { closeDialog(); const t = trackOfPath(m); toast('Queue reordered to the music', sh && m ? `Music is now ${t ? trackLabel(t) : base(m)}, the track it was fitted to.` : ''); } break; }
+    case 'fit-merge': { const m = S.pvFit && S.pvFit.music; if (applyFitOrder()) doMerge(m); break; }
+    case 'ms-open': { const m = D.merged.find(x => x.id === id); if (m) msDialog(m); break; }
+    case 'ms-count': if (S.ms) { const L = $('#msLen'), M = $('#msMusic'); if (L) S.ms.length = Math.max(15, Math.min(60, +L.value || 60)); if (M) S.ms.music = M.value; S.ms.count = +t.dataset.v; msRender(); } break;
+    case 'ms-plan': if (S.ms) { S.ms.seed = 1; msPlan(); } break;
+    case 'ms-back': if (S.ms) { S.ms.step = 1; S.ms.error = ''; msRender(); } break;
+    case 'ms-redo': msRedo(+t.dataset.i); break;
+    case 'ms-del': if (S.ms && S.ms.res && S.ms.res.plans.length > 1) { S.ms.res.plans.splice(+t.dataset.i, 1); msRender(); } break;
+    case 'ms-make': msMake(); break;
     case 'remerge': { const m = D.merged.find(x => x.id === id); const ok = m.clips.filter(p => clipOfPath(p));
       S.queue = ok; S.merge.fmt = m.fmt; S.merge.name = nextVersion(m.name); saveQueue(); S.page = 'shorts'; S.queueOpen = true; render();
       toast(`Loaded ${plural(ok.length, 'short')} from "${m.name}" into the queue`, ok.length < m.clips.length ? `${m.clips.length - ok.length} no longer exist.` : 'Change the order or settings, then merge.'); break; }
@@ -1935,6 +2351,7 @@ document.addEventListener('keydown', e => {
   }
   if (theaterEl && e.key === 'Escape') { e.preventDefault(); exitTheater(); return; }
   if (e.target.id === 'ncsQ' && e.key === 'Enter') { ncsSearch(); return; }
+  if (e.target.id === 'thAt' && e.key === 'Enter') { e.preventDefault(); thFrameAt(parseAt(e.target.value)); return; }
   if (e.target.id === 'linkIn' && e.key === 'Enter') { document.querySelector('[data-action="lookup"]')?.click(); return; }
   if (e.target.matches('input,select,textarea') || dlg.open) return;
   if (e.key === 'Escape') {  // closes the Jobs popup first, then the details panel
@@ -2000,7 +2417,9 @@ async function boot() {
   Object.assign(S.merge, S.settings.merge || {});
   setMusicStart(DEMO ? null : lsGet('musicStart', null));
   S.musicVol = lsGet('musicVol', 0.5); S.volOpen = lsGet('volOpen', false); S.detailW = lsGet('detailW', DDEF);
-  S.queue = lsGet('queue', []); S.queueW = lsGet('queueW', QDEF); S.view = lsGet('view', 'grid'); S.sort = lsGet('sort', 'newest'); S.favOnly = lsGet('favOnly', false); S.collapsed = new Set(lsGet('collapsed', []));
+  S.queue = DEMO ? [] : (S.settings.queue || lsGet('queue', [])); S.queueW = lsGet('queueW', QDEF); S.view = lsGet('view', 'grid'); S.sort = lsGet('sort', 'newest'); S.favOnly = lsGet('favOnly', false);
+  S.collapsed = new Set(S.settings.collapsed || lsGet('collapsed', []));
+  S.savedQ = DEMO ? null : lsGet('savedQ', null);
   const open = /open=([a-z]+)(?::([a-z]+))?/.exec(location.hash || '');
   if (open) { S.page = open[1]; if (open[2] === 'queue') S.queueOpen = true; else if (open[2] === 'jobs') S.jobsOpen = true; else if (open[2] && S.page === 'music') S.musicTab = open[2]; }
   S.queueOpen = S.queueOpen || (S.page === 'shorts' && S.queue.length > 0);

@@ -51,6 +51,8 @@ Chain commands in one call where this card does, so the run takes few turns.
    - **defuse rows** (one round per row, once a second up to the round-win banner): the user
      defused if their own view looks down at the spike with their hand on it and a defuse
      progress bar. Most rows show nothing like it (a teammate won, time ran out).
+     A defuse inside a smoke (grey screen) still counts if the progress bar shows. Kills after
+     the round-win banner stay in the same clip: the planner runs it through the defuse to them.
    - **killfeed_01 (spot check):** each strip shows a gold-outlined "Me": on the left for a
      K strip (a kill), on the right for a D strip (a death).
 3. **Cross-check** each match: the scoreboard's K and D against the detector's K/D.
@@ -74,7 +76,7 @@ Chain commands in one call where this card does, so the run takes few turns.
    PLAYER >" bottom left). A clip that ends on a death (not a trade) must end just BEFORE it: no red
    death camera, no grey screen. To fix one, end it earlier in one command (it saves plan.json and re-renders only that clip):
    `python render_clip.py "<work>\plan.json" --check-dir "<work>\checks" --end NN=<source time>`,
-   then view its new check image. In a trade (the death within 1.5 s of the last kill) the planner
+   then view its new check image. In a trade (the death within 3 s of the last kill) the planner
    shows the death and runs 1 s (+ one keyframe) past it: the last check frame shows the death
    screen, which is correct; don't cut it earlier. render_clip.py prints FAILED for a technical problem: report it.
 6. **Finish in one command:**

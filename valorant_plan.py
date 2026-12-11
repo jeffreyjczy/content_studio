@@ -17,10 +17,15 @@ Cut rules (from games/Valorant.md):
     (hard cuts), waiting in between dropped; never starts before the round goes live
   - start 6 s before the first kill (never before the round goes live), 3 s before
     later segments; segments at least 4 s long
+  - the gunfight before a kill is never cut: if the user's shots (ammo counter, fire_check.py)
+    start earlier than that, the segment starts PRE_FIRE s before the first shot (at most
+    MAX_LEAD s before the kill); a "fire" event marks the first shot for the merger
   - end kill_tail_seconds (settings.json, default 4 s) after the last kill of each group; if the user dies within 5 s of it, end just BEFORE
     the death, so it is never shown (the detected death time minus one keyframe interval
     minus 0.2 s, since the detector sees a death up to one keyframe late); if a round-end banner comes within 5 s while the
-    user is alive, the kill won the round: end 1.5 s after the banner
+    user is alive, the kill won the round: end 2 s after the banner
+  - kills after the round-end banner (after a defuse or win) don't change how the round ended;
+    the clip runs on in one piece through the defuse/banner to them (+ the kill tail)
   - 3+ kills: the last 2.5 s get "layout": "blur" (the merger shows the whole kill feed)
   - kills after the user's death in that round (utility) are skipped: the view is
     spectating by then
@@ -41,17 +46,22 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 from paths import BIN, HIGHLIGHTS_ROOT  # noqa: E402  (ffmpeg folder, found per PC)
+from fire_check import fire_starts  # noqa: E402
 
 JOIN_GAP = 10.0       # kills closer than this share a segment
 LEAD_SINGLE, LEAD_FIRST, LEAD_LATER = 6.0, 6.0, 3.0   # 6 s: the merger's cold/riser intro keeps up to 6 s (INTRO_LEAD)
+# The gunfight before a kill (the user's first shot, from the ammo counter) is kept in full,
+# with PRE_FIRE s before the first shot (the peek / the moment the fight starts), user's ask.
+PRE_FIRE, MAX_LEAD = 2.0, 15.0
 TAIL, DEATH_NEAR = 4.0, 5.0   # TAIL: default for settings.json "kill_tail_seconds"
-WIN_NEAR, WIN_TAIL = 5.0, 1.5
+WIN_NEAR, WIN_TAIL = 5.0, 2.0
 DEATH_GAP = 0.2       # end this long before the earliest possible moment of the user's death
 # A trade (the death within TRADE_SHOW s of the last kill) shows the death instead and runs on
 # DEATH_SHOW s after it, so the death animation plays out instead of cutting off on the kill.
 # The detected death time can be up to one keyframe early or late, so one keyframe is added.
-TRADE_SHOW, DEATH_SHOW = 1.5, 1.0
+TRADE_SHOW, DEATH_SHOW = 3.0, 1.0
 MIN_SEG, BLUR_TAIL = 4.0, 2.5
+POST_SLACK = 0.5      # a kill seen this long after the round-end banner can still be the one that ended it
 DEFUSE_NEAR = 30.0    # a won round whose banner comes this long after the user's last kill may be a defuse
 # Multi-kill pace: the average gap between consecutive kills (first to last kill / (n - 1)).
 # A double in one spray beats one with a pause in between, and so on for 3K+.
@@ -139,7 +149,11 @@ def main(profile="valorant", doc=None):
                     help="a kill that took only 1-3 bullets (from tap_check.py), e.g. 1753.44=1")
     ap.add_argument("--defuse", action="append", default=[], type=int, metavar="ROUND",
                     help="the user defused in this round (index from the defuse candidates; check with defuse_check.py)")
+    ap.add_argument("--no-fire", action="store_true",
+                    help="don't read the ammo counter for the start of each gunfight (fixed leads only)")
     a = ap.parse_args()
+    fire_cache = Path(a.kills).with_suffix(".fire.json")
+    n_fire = 0
 
     d = json.loads(Path(a.kills).read_text(encoding="utf-8"))
     settings = json.loads((HERE / "settings.json").read_text(encoding="utf-8"))
@@ -221,24 +235,48 @@ def main(profile="valorant", doc=None):
             if near:
                 used_taps.add(near[0])
                 clip_taps.append(taps[near[0]])
+        rend = r.get("end")
+        # Kills after the round-end banner (the losers hunted down before the restart, e.g.
+        # after a defuse) don't change how the round ended: judge that on the kills before it.
+        post = [t for t in kts if rend is not None and t > rend + POST_SLACK]
+        pre = [t for t in kts if t not in post]
         died = c["died_at"] is not None and c["died_at"] - kts[-1] <= DEATH_NEAR
+        # a death after the banner (in the post-round) doesn't undo the round win
+        died_late = died and rend is not None and c["died_at"] > rend
+        died_in_round = died and not died_late
         # A round-end banner right after the user's kill, with the user alive, means that
         # kill ended the round, so it was won. This also covers CLUTCH/ACE-type banners,
         # whose result the detector leaves unknown.
-        won_after = (not died and r.get("result") != "lost" and r.get("end") is not None
-                     and 0 <= r["end"] - kts[-1] <= WIN_NEAR)
+        won_after = (not died_in_round and bool(pre) and r.get("result") != "lost" and rend is not None
+                     and 0 <= rend - pre[-1] <= WIN_NEAR)
         live = r.get("start", 0.0) or 0.0
-        last_kill[c["round"]] = kts[-1]
-        defused = (c["round"] in defuse and not died and alive_win(c["round"]) and r["end"] > kts[-1])
+        last_kill[c["round"]] = pre[-1] if pre else None
+        defused = (c["round"] in defuse and not died_in_round and alive_win(c["round"])
+                   and (not pre or rend > pre[-1]))
         if defused:
             used_defuse.add(c["round"])
+        # carry: the clip runs on through the round end (defuse / win banner) to the kills after
+        # it in one piece, so the cut never skips the defuse between them
+        carry = bool(post) and (won_after or defused)
+        died = died_in_round            # a post-round death only trims the end (below)
 
-        groups = [[kts[0]]]
-        for t in kts[1:]:
+        segs, fires = [], []
+        cut = pre if carry else kts
+        groups = [[cut[0]]] if cut else []
+        for t in cut[1:]:
             (groups[-1].append(t) if t - groups[-1][-1] <= JOIN_GAP else groups.append([t]))
-        segs = []
+        if not groups:
+            # a defuse with no kills before it, then kills after the banner
+            segs.append({"start": round(max(rend - P["defuse_lead"] - 1.0, live), 2),
+                         "end": round(rend + WIN_TAIL, 2), "label": "defuse"})
         for gi, g in enumerate(groups):
             lead = LEAD_SINGLE if n == 1 else (LEAD_FIRST if gi == 0 else LEAD_LATER)
+            fs = None if a.no_fire else fire_starts(a.src, [g[0]], profile, fire_cache)[g[0]]
+            if fs is not None:
+                fires.append(fs)
+                if g[0] - (fs - PRE_FIRE) > lead:
+                    lead = min(MAX_LEAD, g[0] - (fs - PRE_FIRE))
+                    n_fire += 1
             s, e = g[0] - lead, g[-1] + tail
             if gi == len(groups) - 1:
                 if died and c["died_at"] - g[-1] <= TRADE_SHOW:
@@ -258,12 +296,12 @@ def main(profile="valorant", doc=None):
                 continue
             segs.append({"start": round(s, 2), "end": round(e, 2),
                          "label": f"{len(g)} kill(s)" + (" + death" if died and gi == len(groups) - 1 else "")})
-        if n >= 3 and segs[-1]["end"] - segs[-1]["start"] >= BLUR_TAIL + 3.5:
+        if n >= 3 and not carry and segs[-1]["end"] - segs[-1]["start"] >= BLUR_TAIL + 3.5:
             last = segs[-1]
             cut = round(last["end"] - BLUR_TAIL, 2)
             segs[-1] = {"start": last["start"], "end": cut, "label": last["label"]}
             segs.append({"start": cut, "end": last["end"], "label": "multi-kill feed", "layout": "blur"})
-        if defused and r["end"] + WIN_TAIL > segs[-1]["end"]:
+        if defused and groups and r["end"] + WIN_TAIL > segs[-1]["end"]:
             # the defuse up to the round-win banner: cut in just before it, or carry on if close
             last, de = segs[-1], round(r["end"] + WIN_TAIL, 2)
             ds = max(r["end"] - P["defuse_lead"], last["end"], live)
@@ -273,6 +311,26 @@ def main(profile="valorant", doc=None):
             else:
                 segs.append({"start": round(last["end"] if ds - last["end"] < 3.0 else ds, 2),
                              "end": de, "label": "defuse"})
+        if carry:
+            # on through the kills after the round end; a post-round death is never shown
+            pe = round(post[-1] + tail, 2)
+            last = segs[-1]
+            lab = f" + {len(post)} kill(s) after the round"
+            if pe > last["end"]:
+                if "layout" in last:
+                    segs.append({"start": last["end"], "end": pe, "label": lab[3:]})
+                else:
+                    last["end"] = pe
+                    last["label"] += lab
+        if died_late and segs[-1]["end"] > c["died_at"] - kf - DEATH_GAP:
+            # killed in the post-round: never shown, end just before it (not before the last kill)
+            segs[-1]["end"] = round(max(c["died_at"] - kf - DEATH_GAP, kts[-1], segs[-1]["start"] + 1.0), 2)
+        if carry and n >= 3 and segs[-1]["end"] - segs[-1]["start"] >= BLUR_TAIL + 3.5:
+            # the kill feed at the very end, after the last kill
+            last = segs[-1]
+            bc = round(last["end"] - BLUR_TAIL, 2)
+            segs[-1] = {"start": last["start"], "end": bc, "label": last["label"]}
+            segs.append({"start": bc, "end": last["end"], "label": "multi-kill feed", "layout": "blur"})
 
         mi = r.get("match")
         mm = info.get(mi, {})
@@ -281,7 +339,9 @@ def main(profile="valorant", doc=None):
             if c["round"] else None
         word = P["words"].get(n, "ACE")
         tapword = ("One Tap" if min(clip_taps) == 1 else "Burst Kill") if clip_taps else None
-        if defused:
+        if defused and not pre:
+            base = "Defuse Then " + (tapword or word)
+        elif defused:
             base = (tapword or word) + " Then Defuse"
         elif n == 1 and tapword:
             base = ("Round-Winning " + tapword) if won_after else (tapword + " Before Going Down" if died else tapword)
@@ -296,7 +356,9 @@ def main(profile="valorant", doc=None):
             title = f"{title} {title_count[title]}"
         sc, parts = score(n, died, won_after, clip_taps, defused, kts)
         pc = pace(kts)
-        if defused:
+        if defused and not pre:
+            hook = f"DEFUSES / THEN {(tapword or word).upper()}"
+        elif defused:
             hook = f"{(tapword or word).upper()} / THEN DEFUSES"
         elif n == 1 and tapword:
             hook = tapword.upper() + (" / WINS THE ROUND" if won_after else (" / THEN DOWN" if died else ""))
@@ -315,7 +377,8 @@ def main(profile="valorant", doc=None):
                  f"{' in round ' + str(rnd_in_match) if rnd_in_match else ''}"
                  f"{tapnote}"
                  f"{', then goes down' if died else ''}"
-                 f"{', then defuses to win the round' if defused else (' and the round is won' if won_after else '')}.")
+                 f"{', then defuses to win the round' if defused else (' and the round is won' if won_after else '')}"
+                 f"{(', ' + str(len(post)) + ' of them after the round is over') if carry else ''}.")
         tags = P["tags"] + [t for t in always if t not in P["tags"]]
         if clip_taps:
             tags.append("#onetap" if min(clip_taps) == 1 else "#tap")
@@ -323,6 +386,9 @@ def main(profile="valorant", doc=None):
             tags.append("#defuse")
         tags += [MAP_TAGS.get(x.lower(), f"#{x.lower().replace(' ', '')}") for x in (agent, mp) if x]
         events = [{"t": round(t - 0.3, 2), "type": "kill"} for t in kts]
+        # first shot of each gunfight, when it's inside the clip (the merger keeps it when trimming)
+        events += [{"t": round(f, 2), "type": "fire"} for f in fires
+                   if any(sg["start"] <= f <= sg["end"] for sg in segs)]
         if died:
             # the clip stops just before the death (or, in a trade, just after its animation):
             # mark its last moment, so the merger keeps it to the end and fades to black after it
@@ -441,6 +507,8 @@ def main(profile="valorant", doc=None):
 
     print(f"{len(clips)} clips, {sum(e['type'] == 'kill' for c in clips for e in c['events'])} kills"
           f" in clips, {len(skipped)} skipped; mic track: {plan['mic_track']}; out_dir: {plan['out_dir']}")
+    if not a.no_fire:
+        print(f"gunfights: {n_fire} segment(s) start earlier to show the whole fight (ammo counter)")
     for m in matches.values():
         end = f"{m['end']:.0f}s" if m["end"] is not None else "? (recording ends or match left)"
         unk = m.get("unknown", m["rounds"] - m["won"] - m["lost"])

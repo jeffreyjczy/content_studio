@@ -36,6 +36,31 @@ def _safe_name(s):
     return (s or "Merged video")[:80]
 
 
+def _loud_anchor(mmap, used, length, lead=3.0):
+    """A start for another Short on this track once its drops are used up: a bar line where the
+    music gets louder, whose whole window is loud and overlaps the parts already used
+    ([(start, end)] of the song) the least. None when the map is missing or nothing fits."""
+    if not mmap or not mmap.get("bars") or not mmap.get("energy"):
+        return None
+    bars, E, end = mmap["bars"], mmap["energy"], mmap["length"]
+    med = sorted(E)[len(E) // 2]
+    best = None
+    for i in range(2, len(E) - 4):
+        post, pre = sum(E[i:i + 4]) / 4, (E[i - 1] + E[i - 2]) / 2
+        t0 = bars[i] - lead
+        t1 = t0 + length
+        # the whole length must fit before the song ends (autofill would move it back otherwise),
+        # it must start into a loud part, and not the same part again
+        if post < med or t0 < 0 or t1 > end - 0.3 or any(abs(t0 - a) < 8 for a, _ in used):
+            continue
+        win = [E[j] for j in range(i, len(E)) if bars[j] < t1] or [post]
+        over = sum(max(0.0, min(t1, b) - max(t0, a)) for a, b in used) / length
+        score = sum(win) / len(win) + 0.5 * max(0.0, post - pre) - 2.0 * over
+        if best is None or score > best[0]:
+            best = (score, bars[i])
+    return best[1] if best else None
+
+
 class Api:
     def __init__(self, port):
         self._port = port
@@ -46,7 +71,7 @@ class Api:
         self._rec = recorder.Recorder()
         # a merge stopped by closing the app leaves "<name>.mp4.part": nothing is running now
         try:
-            for f in merged_root().glob("*.mp4.part"):
+            for f in [*merged_root().glob("*.mp4.part"), *merged_root().glob(f"{library.SHORTS_DIR}/*/*.mp4.part")]:
                 f.unlink()
         except OSError:
             pass
@@ -90,6 +115,52 @@ class Api:
         except (ValueError, OSError) as e:
             return {"ok": False, "error": str(e)}
 
+    def _split(self, args, timeout):
+        out = DATA / "tmp" / f"split-{int(time.time() * 1000)}.json"
+        out.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            r = run([PYTHON, str(PIPE / "split_kills.py"), *args, "--json", str(out)], timeout=timeout, cwd=str(PIPE))
+            if not out.exists():
+                return {"ok": False, "error": (r.stdout + r.stderr).strip()[-600:] or "Split failed"}
+            return json.loads(out.read_text(encoding="utf-8"))
+        finally:
+            out.unlink(missing_ok=True)
+
+    def split_plan(self, path):
+        """The pieces a multi-kill short splits into (one per kill; kills close together stay together)."""
+        if not (is_inside(path, [HIGHLIGHTS_ROOT]) and Path(path).suffix.lower() == ".mp4"):
+            return {"ok": False, "error": "Not a short."}
+        return self._split(["plan", path], 60)
+
+    def split_make(self, path, pieces):
+        """Cut the chosen pieces into ONE new short next to the original (which stays)."""
+        if not (is_inside(path, [HIGHLIGHTS_ROOT]) and Path(path).suffix.lower() == ".mp4"):
+            return {"ok": False, "error": "Not a short."}
+        pieces = [int(i) for i in pieces or []]
+        if not pieces:
+            return {"ok": False, "error": "Pick at least one piece."}
+        return self._split(["make", path, "--pieces", ",".join(map(str, pieces))], 900)
+
+    # ------------------------------------------------------------ saved merge queues
+    def queues(self):
+        return library.saved_queues()
+
+    def _queue_call(self, fn, *a):
+        try:
+            return {"ok": True, "queue": fn(*a)}
+        except (ValueError, OSError) as e:
+            return {"ok": False, "error": str(e)}
+
+    def queue_save(self, o):
+        """Save the merge queue as a new saved queue, or over one (o["id"])."""
+        return self._queue_call(library.save_queue, o)
+
+    def queue_rename(self, qid, title):
+        return self._queue_call(library.rename_queue, qid, title)
+
+    def queue_delete(self, qid):
+        return self._queue_call(library.delete_queue, qid)
+
     def merged(self):
         return library.scan_merged()
 
@@ -112,7 +183,7 @@ class Api:
     def settings_set(self, patch):
         for k, v in (patch or {}).items():
             if k in ("setup_done", "merged_root", "music_root", "recordings_root", "highlights_root", "work_root", "jobs_at_once", "valorant_model", "watch_downloads",
-                     "theme", "last_page", "merge", "window", "rec_hotkey",
+                     "theme", "last_page", "merge", "queue", "collapsed", "window", "rec_hotkey",
                      "yt_title_fmt", "yt_desc_head", "game_names"):
                 SETTINGS[k] = v
         save_settings(SETTINGS)
@@ -444,6 +515,22 @@ class Api:
         except Exception as e:
             return {"ok": False, "error": str(e)}
 
+    def thumb_frame_at(self, path, at):
+        """Add the frame at `at` seconds of the merged video as a candidate frame."""
+        import thumbs
+        try:
+            return {"ok": True, "cand": thumbs.add_frame(self._merged_video(path), float(at))}
+        except Exception as e:
+            return {"ok": False, "error": str(e)}
+
+    def thumb_cleanup(self, path):
+        """The thumbnail dialog closed: delete the frames picked by time that weren't saved."""
+        import thumbs
+        try:
+            return {"ok": True, "removed": thumbs.prune(self._merged_video(path))}
+        except Exception as e:
+            return {"ok": False, "error": str(e)}
+
     def thumb_save(self, path, pick, layout, title):
         """Make it the video's thumbnail: shown on the card and sent with the YouTube upload."""
         import thumbs
@@ -557,6 +644,12 @@ class Api:
     def cancel_job(self, jid):
         return self._jobs.cancel(jid)
 
+    def retry_job(self, jid):
+        """Run a failed merge or upload again with the same settings."""
+        nid = self._jobs.retry(jid)
+        return {"ok": bool(nid), "id": nid,
+                "error": None if nid else "This job can't be retried (it was started by an older app version)."}
+
     def clear_jobs(self):
         self._jobs.clear_finished()
 
@@ -605,10 +698,20 @@ class Api:
     # ------------------------------------------------------------ merge
     def _merge_args(self, o, out, plan_json=None):
         clips = [c for c in o.get("clips", []) if is_inside(c, [HIGHLIGHTS_ROOT]) and Path(c).exists()]
-        if len(clips) < 2:
-            raise ValueError("Add at least 2 shorts to the queue.")
-        args = [str(out), *clips, "--order", "given", "--format", o.get("fmt", "short"),
-                "--style", o.get("style") if o.get("style") in STYLES else "auto", *bookend_args(o)]
+        # an Arena Breakout raid clip (abi_plan.py) is a whole video on its own: merged alone in
+        # the story style (long 16:9, calm cuts, music out of the fights, chapters)
+        raid = len(clips) == 1 and library.clip_type(clips[0]) == "raid"
+        if len(clips) < 2 and not raid:
+            raise ValueError("Add at least 2 shorts to the queue (or one Arena Breakout raid).")
+        if raid:
+            args = [str(out), *clips, "--format", "long", "--style", "story"]
+        else:
+            args = [str(out), *clips, "--order", "given", "--format", o.get("fmt", "short"),
+                    "--style", o.get("style") if o.get("style") in STYLES else "auto", *bookend_args(o)]
+            # Shorts: the 4:5 crop cuts the kill feed off, so lay it over the top band around
+            # each kill (CS2 and Valorant; other games are left as they are)
+            if o.get("fmt", "short") == "short" and o.get("killfeed", True):
+                args.append("--killfeed")
         if o.get("hq"):
             args.append("--hq")
         # sound mix presets. The music level is set relative to the gameplay's measured
@@ -617,6 +720,8 @@ class Api:
         # the game, 50% = half the amplitude (-6 dB).
         import math
         rel = str(round(20 * math.log10(max(5, min(200, float(o.get("mvol") or 50))) / 100), 1))
+        if raid:   # a quiet bed: the slider's 50% = 20 dB under the game (14 dB lower than montages)
+            rel = str(round(float(rel) - 14, 1))
         mix = {"music": ["--music-level", rel, "--game-volume", "1.0", "--no-duck"],
                "musiconly": ["--music-volume", "-2", "--game-volume", "0", "--no-duck"],
                "balanced": ["--music-level", rel]}.get(o.get("mix", "music"), [])
@@ -663,6 +768,8 @@ class Api:
         try:
             plan = DATA / "tmp" / f"plan-{int(time.time() * 1000)}.json"
             args, clips, track = self._merge_args(o, DATA / "tmp" / "preview.mp4", plan)
+            if o.get("fit") and "--order" in args:   # reorder the shorts to the music (not a raid)
+                args += ["--fit-music"] + (["--keep-ends"] if o.get("keep_ends") else [])
             r = run([PYTHON, str(PIPE / "merge_highlights.py"), *args], timeout=600, cwd=str(PIPE))
             if not plan.exists():
                 return {"ok": False, "error": (r.stdout + r.stderr).strip()[-600:] or "Preview failed"}
@@ -767,6 +874,167 @@ class Api:
         finally:
             cj.unlink(missing_ok=True)
             out.unlink(missing_ok=True)
+
+    # ------------------------------------------------------------ vertical shorts from a merged video
+    # Make shorts (Merged page): a few 9:16 Shorts from one merged 16:9 video. Each one is an
+    # auto-fill of that video's own shorts (best scores first, in any order) on another part of
+    # the song, then an ordinary merge job. Nothing here calls Claude.
+    def _merged_by_id(self, mid):
+        return next((m for m in library.scan_merged() if m["id"] == mid and not m.get("parent")), None)
+
+    def _mshorts_tracks(self, m, choice, count):
+        """One track per Short: the video's own track ('same'), a track you picked, or a shuffle
+        (different tracks while there are enough)."""
+        tracks = [t["path"] for t in music.list_tracks() if t["credit_state"] != "missing"]
+        if not tracks:
+            raise ValueError("Add at least one track with a credit line on the Music page first.")
+        if choice in (None, "", "same"):
+            own = next((t for t in tracks if m.get("music") and t.lower() == str(Path(m["music"])).lower()), None)
+            if not own:
+                raise ValueError("This video's track isn't in your music library with a credit line any more. "
+                                 "Pick another track.")
+            return [own] * count
+        if choice == "any":
+            pool = random.sample(tracks, len(tracks))
+            return [pool[k % len(pool)] for k in range(count)]
+        if choice not in tracks:
+            raise ValueError("That track needs a credit line first (Music page).")
+        return [choice] * count
+
+    def _autofill_run(self, rows, track, o, length, seed, section, exclude=(), anchor=None):
+        """autofill.py on these rows as a 9:16 Short, from any match, best shorts first."""
+        stamp = f"{int(time.time() * 1000)}-{random.randrange(10 ** 6)}"
+        cj, out = DATA / "tmp" / f"ms-in-{stamp}.json", DATA / "tmp" / f"ms-out-{stamp}.json"
+        cj.parent.mkdir(parents=True, exist_ok=True)
+        cj.write_text(json.dumps(rows), encoding="utf-8")
+        args = [PYTHON, str(PIPE / "autofill.py"), "--clips", str(cj), "--music", track, "--format", "short",
+                "--style", o.get("style") if o.get("style") in STYLES else "auto", *bookend_args(o),
+                "--length", str(length), "--seed", str(seed), "--section", str(section),
+                "--any-match", "--grouping", "mix", "--json", str(out)]
+        if exclude:
+            args += ["--exclude", *exclude]
+        if anchor is not None:
+            args += ["--anchor", f"{float(anchor):.3f}"]
+        try:
+            r = run(args, timeout=600, cwd=str(PIPE))
+            if not out.exists():
+                return {"ok": False, "error": (r.stdout + r.stderr).strip()[-600:] or "Auto-fill failed"}
+            res = json.loads(out.read_text(encoding="utf-8"))
+            res["anchor"] = anchor
+            return res
+        finally:
+            cj.unlink(missing_ok=True)
+            out.unlink(missing_ok=True)
+
+    def _mshort_one(self, clips, track, o, length, k, others, section, anchor=None):
+        """Short number k: its own part of the song (the k-th best drop of the track) and, when the
+        video has enough shorts, none of the shorts the other Shorts use. With too few left, shorts
+        may repeat, but never the same set and preferably not the same opener."""
+        rows = [{"path": c, "used": 0} for c in clips]   # a merged video's shorts are all fair game
+        seed = int(o.get("seed") or 1) + 31 * k
+        taken = {c["path"].lower() for p in others for c in p["clips"]}
+        sets = [frozenset(c["path"].lower() for c in p["clips"]) for p in others]
+        openers = {p["clips"][0]["path"].lower() for p in others if p.get("clips")}
+        tries = []
+        free = [c for c in clips if c.lower() not in taken]
+        if taken and len(free) >= 2:
+            tries.append((seed, [c for c in clips if c.lower() in taken]))
+        tries += [(seed + 7 * i, []) for i in range(4)]
+        best = None
+        for sd, excl in tries:
+            res = self._autofill_run(rows, track, o, length, sd, section, excl, anchor)
+            if not res.get("ok"):
+                if best is None:
+                    best = res
+                continue
+            key = frozenset(c["path"].lower() for c in res["clips"])
+            # rank: a set no other Short has, fits the length, its own opener
+            rank = (key not in sets, bool(res.get("fits")), res["clips"][0]["path"].lower() not in openers)
+            if best is None or not best.get("ok") or rank > best["_rank"]:
+                best = {**res, "_rank": rank}
+            if all(rank):
+                break
+        if best and best.get("ok"):
+            best.pop("_rank", None)
+            best["index"] = k
+        return best
+
+    def mshorts_plan(self, o):
+        """Plan vertical Shorts from a merged 16:9 video. o = {id, length, count, music
+        ('same' | 'any' | track path), style, intro, outro, seed}; with `redo` (an index) and
+        `plans` (the current plans), only that Short is planned again (Another mix)."""
+        try:
+            m = self._merged_by_id(o.get("id"))
+            if not m:
+                return {"ok": False, "error": "That merged video is gone. Refresh the Merged page."}
+            clips = [c for c in m["clips"] if c and is_inside(c, [HIGHLIGHTS_ROOT]) and Path(c).exists()]
+            if len(clips) < 2:
+                return {"ok": False, "error": f"Only {len(clips)} of this video's {len(m['clips'])} shorts still "
+                                              "exist, and a Short needs at least 2."}
+            length = max(15.0, min(60.0, float(o.get("length") or 60)))
+            redo = o.get("redo")
+            if redo is not None:
+                plans = list(o.get("plans") or [])
+                k = int(redo)
+                if not 0 <= k < len(plans):
+                    return {"ok": False, "error": "That Short isn't in the plan any more."}
+                track = plans[k]["music"]
+                res = self._mshort_one(clips, track, o, length, k, [p for i, p in enumerate(plans) if i != k],
+                                       int(plans[k].get("section") or 0), plans[k].get("anchor"))
+                if not res or not res.get("ok"):
+                    return res or {"ok": False, "error": "Auto-fill failed"}
+                plans[k] = res
+            else:
+                count = max(1, min(5, int(o.get("count") or 3)))
+                tracks = self._mshorts_tracks(m, o.get("music"), count)
+                plans = []
+                for k in range(count):
+                    # each Short on a track gets its next-best drop; when the drops run out, the
+                    # loud part of the song the earlier Shorts overlap least
+                    same = [p for p in plans if p["music"] == tracks[k]]
+                    n_sec = max(1, int(same[0].get("sections") or 1)) if same else 1
+                    anchor = None
+                    if len(same) >= n_sec:
+                        anchor = _loud_anchor(same[0].get("music_map"),
+                                              [(p["music_start"], p["music_end"]) for p in same], length)
+                    res = self._mshort_one(clips, tracks[k], o, length, k, plans, len(same) % n_sec, anchor)
+                    if not res or not res.get("ok"):
+                        err = (res or {}).get("error") or "Auto-fill failed"
+                        return {"ok": False, "error": f"Short {k + 1}: {err}", "plans": plans}
+                    plans.append(res)
+            return {"ok": True, "plans": plans, "shorts": len(clips), "missing": len(m["clips"]) - len(clips),
+                    "name": m["name"]}
+        except ValueError as e:
+            return {"ok": False, "error": str(e)}
+
+    def mshorts_make(self, o):
+        """Queue one 9:16 merge per planned Short, into <merged root>/Shorts/<video name>/.
+        o = {id, plans: [{clips: [path], music, music_start}], hq, style, intro, outro, mix, mvol, ovol}."""
+        m = self._merged_by_id(o.get("id"))
+        if not m:
+            return {"ok": False, "error": "That merged video is gone. Refresh the Merged page."}
+        folder = library.merged_shorts_dir(m["path"])
+        folder.mkdir(parents=True, exist_ok=True)
+        base_name = _safe_name(m["name"])[:60].rstrip()
+        pat = re.compile(re.escape(base_name) + r" - Short (\d+)", re.I)
+        used_n = [int(x.group(1)) for f in [*folder.glob("*.mp4"), *(Path(j.get("path") or "") for j in self._jobs.jobs)]
+                  if Path(f).parent == folder and (x := pat.fullmatch(Path(f).stem))]
+        n = max(used_n, default=0)
+        ids = []
+        try:
+            for p in o.get("plans") or []:
+                n += 1
+                name = f"{base_name} - Short {n}"
+                out = folder / f"{name}.mp4"
+                mo = {**o, "clips": [c["path"] if isinstance(c, dict) else c for c in p.get("clips") or []],
+                      "fmt": "short", "music": p.get("music"), "music_start": p.get("music_start")}
+                args, clips, track = self._merge_args(mo, out)
+                ids.append(self._jobs.add_merge(out, clips, args, name, track))
+        except ValueError as e:
+            return {"ok": False, "error": str(e), "ids": ids}
+        if not ids:
+            return {"ok": False, "error": "Nothing to make."}
+        return {"ok": True, "ids": ids, "folder": str(folder)}
 
     # ------------------------------------------------------------ music
     def _with_usage(self, tracks):

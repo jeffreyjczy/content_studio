@@ -3,8 +3,10 @@ record hotkey, and read the recording state from the recordings folder.
 
 Neither recorder has an API, so the app presses the same hotkey the user would. Whether a
 recording is running is read from disk: the recorder keeps the file it records into
-locked (LastWriteTime is no use - Windows updates it late for open files) and the file
-keeps growing; the file's creation time is when the recording started.
+locked, and an MP4 still being recorded has no index yet - the recorder writes the 'moov'
+box at the end only when it stops (see _finished). Growth is only a fallback for files
+whose layout can't be read: a game in the background renders nothing, so the file can
+stand still mid-recording. The file's creation time is when the recording started.
 Which recorder: setting "recorder" ("amd" / "nvidia"), else detected (detect()).
 """
 import ctypes
@@ -18,8 +20,11 @@ from pathlib import Path
 from common import NO_WINDOW, RECORDINGS_ROOT, SETTINGS, ledger
 
 RECENT = 24 * 3600     # only files created in the last day can be the live recording
-GROW_WINDOW = 12.0     # a recording file grows every second; still this long = not recording
-HANDSHAKE = 8.0        # seconds to wait for Adrenalin to start/stop after the key press
+GROW_WINDOW = 12.0     # fallback only: a file of unknown layout still this long = not recording
+HANDSHAKE = 30.0       # seconds to wait for the recorder to stop: Adrenalin took 10-25 s to
+                       # finish the file and move it into the game folder (30 Nov)
+START_WAIT = 12.0      # seconds to wait for a new file after a start press (seen: 1-6 s)
+AUDIO_EXTS = {".m4a"}  # Adrenalin's separate audio track; a game-less recording writes only this
 
 # ---------------------------------------------------------------- hotkey
 _MODS = {"ctrl": 0x11, "control": 0x11, "shift": 0x10, "alt": 0x12, "win": 0x5B}
@@ -58,14 +63,31 @@ def parse_hotkey(text):
     return mods, key
 
 
+def _send_key(vk, flags):
+    u32 = ctypes.windll.user32
+    inp = _INPUT(type=1)  # INPUT_KEYBOARD
+    # pass the scan code too: hotkey listeners that read raw input ignore vk-only events
+    inp.ki = _KEYBDINPUT(vk, u32.MapVirtualKeyW(vk, 0), flags, 0, 0)
+    u32.SendInput(1, ctypes.byref(inp), ctypes.sizeof(_INPUT))
+
+
 def press(text):
+    """Press the hotkey like a person would. Adrenalin doesn't register its hotkey with Windows
+    (RegisterHotKey finds Ctrl+Shift+E free), it watches the keyboard itself, and short taps
+    (30 ms, then 120 ms) were often missed on 30 Nov while a manual press always worked. A
+    person holds the modifiers well before and after the key, so do the same."""
     mods, key = parse_hotkey(text)
-    seq = [(vk, 0) for vk in mods] + [(key, 0), (key, KEYEVENTF_KEYUP)] + [(vk, KEYEVENTF_KEYUP) for vk in reversed(mods)]
-    for vk, flags in seq:
-        inp = _INPUT(type=1)  # INPUT_KEYBOARD
-        inp.ki = _KEYBDINPUT(vk, 0, flags, 0, 0)
-        ctypes.windll.user32.SendInput(1, ctypes.byref(inp), ctypes.sizeof(_INPUT))
-        time.sleep(0.03)
+    for vk in mods:
+        _send_key(vk, 0)
+        time.sleep(0.08)
+    time.sleep(0.15)
+    _send_key(key, 0)
+    time.sleep(0.35)
+    _send_key(key, KEYEVENTF_KEYUP)
+    time.sleep(0.15)
+    for vk in reversed(mods):
+        _send_key(vk, KEYEVENTF_KEYUP)
+        time.sleep(0.05)
 
 
 # ---------------------------------------------------------------- game focus
@@ -121,6 +143,14 @@ def _fullscreen_windows():
     return found
 
 
+def _game_title():
+    try:
+        wins = _fullscreen_windows()
+        return wins[0][1].strip() if wins else ""
+    except Exception:
+        return ""
+
+
 def focus_game():
     """Give focus to the topmost fullscreen window of another app (the game).
     Returns its title, or None if there was none / it couldn't be focused."""
@@ -131,6 +161,7 @@ def focus_game():
         return None
     hwnd, title = wins[0]
     if u32.GetForegroundWindow() == hwnd:
+        _log(f"'{title}' already focused")
         return title
 
     def landed():
@@ -163,7 +194,9 @@ def focus_game():
                 u32.AttachThreadInput(me_t, fg_t, False)
         if landed():
             _log(f"focused '{title}' on attempt {attempt + 1}")
-            time.sleep(0.2)  # let Adrenalin see the new foreground before the hotkey
+            # A fullscreen game needs a moment to take its display back after the switch;
+            # presses 0.2 s after it were ignored by Adrenalin (29-30 Nov). Give it 0.8 s.
+            time.sleep(0.8)
             return title
     _log(f"could not focus '{title}' (foreground stayed {u32.GetForegroundWindow()})")
     return None
@@ -302,52 +335,111 @@ def output_dir():
 
 
 # ---------------------------------------------------------------- state
+def _finished(path, size):
+    """Read the MP4's top-level boxes. True: a finished file (it has its 'moov' index, which
+    the recorder writes when it stops). False: still being recorded (ftyp + an open mdat,
+    no moov yet). None: not an MP4 we can read - fall back to the growth check."""
+    try:
+        with open(path, "rb") as f:
+            pos, first = 0, True
+            for _ in range(16):
+                if pos + 8 > size:
+                    break
+                f.seek(pos)
+                h = f.read(16)
+                if len(h) < 8:
+                    break
+                n, typ = int.from_bytes(h[:4], "big"), h[4:8]
+                if first and typ != b"ftyp":
+                    return None
+                first = False
+                if typ == b"moov":
+                    return True
+                if n == 1 and len(h) >= 16:
+                    n = int.from_bytes(h[8:16], "big")
+                if n == 0:
+                    return False  # box runs to end of file: the mdat is still open
+                if n < 8 or pos + n > size:
+                    break  # placeholder size / data being written
+                pos += n
+            return None if first else False
+    except OSError:
+        return None
+
+
+def _recording_files(now):
+    """Recent recorder files: video plus Adrenalin's .m4a (a game-less recording writes only that)."""
+    if not RECORDINGS_ROOT.exists():
+        return
+    exts = ledger.VIDEO_EXTS | AUDIO_EXTS
+    for p in RECORDINGS_ROOT.rglob("*"):
+        if p.suffix.lower() not in exts:
+            continue
+        try:
+            st = p.stat()
+        except OSError:
+            continue
+        if now - st.st_ctime <= RECENT and p.is_file():
+            yield p, st
+
+
 class Recorder:
     def __init__(self):
         self._lock = threading.Lock()
         self._cache = (0.0, None)
-        self._sizes = {}  # path -> (size, when it last changed)
+        self._sizes = {}  # path -> (size, when it last changed); fallback for unknown layouts
         self._phase, self._phase_at, self._error = "", 0.0, ""
+        self._press_at, self._retried, self._token = 0.0, False, 0
+        self._last_live = None
+        self._game = ""
 
     def _scan(self):
-        """The live recording: a recent file that Adrenalin keeps open AND that is still
-        growing. (Adrenalin sometimes keeps a finished file open for hours, so a lock
-        alone isn't proof.) The size is read through a handle, because the directory
-        entry's size also lags for open files."""
-        now, live, seen = time.time(), None, {}
-        for p in ledger.iter_recordings():
-            try:
-                st = p.stat()
-            except OSError:
-                continue
-            if now - st.st_ctime > RECENT or not ledger.is_locked(p):
+        """The live recording: a recent file the recorder keeps open that isn't finished yet
+        (no moov index). Adrenalin sometimes keeps a FINISHED file open for hours, so the lock
+        alone isn't proof; and a recording doesn't always grow (a game in the background
+        renders nothing), so growth isn't either - on 29 Nov that made Studio think nothing
+        was recording, and its 'start' press stopped the real recording. The size is read
+        through a handle, because the directory entry's size lags for open files."""
+        now, cands, seen = time.time(), [], {}
+        for p, st in _recording_files(now):
+            if not ledger.is_locked(p):
                 continue
             try:
                 with open(p, "rb") as f:
                     size = f.seek(0, 2)
             except OSError:
                 continue
-            key = str(p)
-            prev = self._sizes.get(key)
-            changed = prev[1] if prev and prev[0] == size else now
-            if prev is None and now - st.st_ctime > 30:
-                # first look at an older open file (e.g. the app was just reopened mid-recording):
-                # check right away whether it is still growing instead of waiting for the next poll
-                time.sleep(1.5)
-                try:
-                    with open(p, "rb") as f:
-                        changed = now if f.seek(0, 2) != size else 0.0
-                except OSError:
-                    changed = 0.0
-            seen[key] = (size, changed)
-            if now - changed <= GROW_WINDOW and (live is None or st.st_ctime > live[1].st_ctime):
-                live = (p, st, size)
+            done = _finished(p, size)
+            if done:
+                continue
+            if done is None:  # unknown layout: the old rule, still growing
+                key = str(p)
+                prev = self._sizes.get(key)
+                changed = prev[1] if prev and prev[0] == size else now
+                if prev is None and now - st.st_ctime > 30:
+                    time.sleep(1.5)
+                    try:
+                        with open(p, "rb") as f:
+                            changed = now if f.seek(0, 2) != size else 0.0
+                    except OSError:
+                        changed = 0.0
+                seen[key] = (size, changed)
+                if now - changed > GROW_WINDOW:
+                    continue
+            cands.append((p, st, size))
         self._sizes = seen
-        if not live:
+        if not cands:
             return None
-        p, st, size = live
-        game = p.parent.name if p.parent != RECORDINGS_ROOT else p.stem
-        return {"path": str(p), "game": game, "started_at": st.st_ctime, "size": size}
+        # newest first; of one recording's files (same start) prefer the video over the .m4a
+        newest = max(st.st_ctime for _, st, _ in cands)
+        same = [c for c in cands if newest - c[1].st_ctime <= 5]
+        p, st, size = min(same, key=lambda c: (c[0].suffix.lower() in AUDIO_EXTS, -c[1].st_ctime))
+        audio_only = p.suffix.lower() in AUDIO_EXTS
+        # Adrenalin records into the root under a date-only name and moves the file into
+        # "<game>\<game>_<date>.mp4" when it stops, so name the game from what Studio focused
+        game = p.parent.name if p.parent != RECORDINGS_ROOT else \
+            ("No game" if audio_only else (self._game or _game_title() or p.stem))
+        return {"path": str(p), "game": game, "started_at": st.st_ctime, "size": size, "audio_only": audio_only}
 
     def status(self):
         with self._lock:
@@ -355,22 +447,67 @@ class Recorder:
             if time.time() - t > 1.0:
                 live = self._scan()
                 self._cache = (time.time(), live)
+                was = self._last_live
+                if (was and was["path"]) != (live and live["path"]):
+                    _log(f"recording started: {live['path']}" if live else f"recording ended: {was['path']}")
+                self._last_live = live
             # finish the start/stop handshake
             if self._phase in ("starting", "stopping"):
+                now = time.time()
                 done = (self._phase == "starting" and live and live["started_at"] >= self._phase_at - 5) or \
                        (self._phase == "stopping" and not live)
+                # a start gets one automatic second press (_watch_start), then START_WAIT more
+                limit = (START_WAIT if self._retried else 2 * START_WAIT + 3) if self._phase == "starting" else HANDSHAKE
                 if done:
                     self._phase = ""
-                elif time.time() - self._phase_at > HANDSHAKE:
+                elif now - self._press_at > limit:
                     b = backend()
-                    self._error = (f"{b.label} didn't start recording. Is it running, and does the hotkey match "
+                    self._error = (f"{b.label} didn't start recording. Is the game running, and does the hotkey match "
                                    "its record hotkey?") if self._phase == "starting" else \
                                   f"{b.label} didn't stop recording. Check the hotkey, or stop it in {b.app}."
-                    self._phase, self._phase_at = "failed", time.time()
+                    _log(f"{self._phase} failed: {self._error}")
+                    self._phase, self._phase_at = "failed", now
             elif self._phase == "failed" and time.time() - self._phase_at > 15:
                 self._phase, self._error = "", ""
             return {"recording": bool(live), **(live or {}), "phase": self._phase, "error": self._error,
                     "hotkey": hotkey(), "recorder": backend().id}
+
+    def _watch_start(self, token, hk):
+        """Adrenalin sometimes ignores a start press (29-30 Nov: 7 presses, no file). Every
+        start so far made its file within 1-6 s, so if nothing appeared after START_WAIT,
+        focus the game again and press once more."""
+        while True:
+            time.sleep(1.0)
+            with self._lock:
+                if self._token != token:
+                    return
+                waited = time.time() - self._press_at
+            st = self.status()
+            if st["phase"] != "starting":
+                return
+            if waited >= START_WAIT:
+                break
+        if st["recording"]:  # something older is recording: a press would stop it
+            _log(f"start not confirmed, but {st['path']} is live: not pressing again")
+            with self._lock:
+                self._retried = True
+            return
+        try:
+            game = focus_game()
+        except Exception as e:
+            _log(f"focus_game failed on retry: {e!r}")
+            game = None
+        with self._lock:
+            if self._token != token or self._phase != "starting":
+                return
+            self._retried = True
+            if not game:
+                _log("no new recording file; could not refocus the game, so not pressing again")
+                return
+            _log(f"no new recording file after {START_WAIT:.0f} s: pressing {hk} again")
+            press(hk)
+            self._press_at = time.time()
+            self._cache = (0.0, self._cache[1])
 
     def toggle(self):
         hk, b = hotkey(), backend()
@@ -381,8 +518,11 @@ class Recorder:
         if not b.running():
             return {"ok": False, "error": f"{b.label} isn't running. Open {b.app}, then try again."}
         with self._lock:
+            if self._phase in ("starting", "stopping"):
+                return {"ok": False, "error": f"Still waiting for {b.label} to {'start' if self._phase == 'starting' else 'stop'}."}
             self._cache = (0.0, self._cache[1])  # re-check right away
-        recording = self.status()["recording"]
+        st = self.status()
+        recording = st["recording"]
         if not recording:
             # With Record Desktop off, pressing the hotkey while the game isn't focused makes
             # Adrenalin start an empty, game-less recording and its toggle falls out of step
@@ -397,10 +537,27 @@ class Recorder:
                 return {"ok": False, "error": "Couldn't switch to the game window, so recording wasn't started "
                         f"({b.label} would record nothing). Make sure the game is running fullscreen or "
                         f"borderless, or click into the game and press {hk}."}
+            _log(f"start: pressing {hk} in '{game}'")
+            self._game = game
+        else:
+            # Adrenalin's hotkey handling lives with its in-game overlay: a stop pressed while
+            # Studio had focus was ignored (30 Nov 11:28). Hand focus to the game first, but
+            # stop anyway if there's no game window (e.g. it was closed).
+            try:
+                game = focus_game()
+            except Exception as e:
+                _log(f"focus_game failed: {e!r}")
+                game = None
+            _log(f"stop: pressing {hk} in '{game}' (live: {st.get('path')})")
         press(hk)
         with self._lock:
-            self._phase, self._phase_at, self._error = ("stopping" if recording else "starting"), time.time(), ""
+            now = time.time()
+            self._phase, self._phase_at, self._press_at, self._error = ("stopping" if recording else "starting"), now, now, ""
+            self._retried, self._token = False, self._token + 1
             self._cache = (0.0, self._cache[1])
+            token = self._token
+        if not recording:
+            threading.Thread(target=self._watch_start, args=(token, hk), daemon=True).start()
         return {"ok": True, "phase": self._phase}
 
     def info(self):

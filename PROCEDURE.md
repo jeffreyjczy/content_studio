@@ -18,7 +18,7 @@ video without re-encoding (exact recording quality, AV1). Never re-encode clips 
 | Recordings (input, read-only for you) | `<recordings>\<Game>\*.mp4`. One folder per game, created by the recorder |
 | Highlights (output) | `<highlights>\<Game>\<recording file name without extension>\` |
 | Ledger (state) | `<highlights>\_ledger.json`. Only ever change it through `ledger.py` |
-| Pipeline scripts | `<pipeline>\` (`ledger.py`, `sheets.py`, `transcribe.py`, `render_clip.py`, `merge_highlights.py`, `valorant_killfeed.py`, `valorant_plan.py`, `cs2_killfeed.py`, `cs2_plan.py`, `wardogs_killfeed.py`, `wardogs_plan.py`, `tap_check.py`, `defuse_check.py`, `prep.py`) |
+| Pipeline scripts | `<pipeline>\` (`ledger.py`, `sheets.py`, `transcribe.py`, `render_clip.py`, `merge_highlights.py`, `valorant_killfeed.py`, `valorant_plan.py`, `cs2_killfeed.py`, `cs2_plan.py`, `wardogs_killfeed.py`, `wardogs_plan.py`, `abi_prep.py`, `abi_detect.py`, `abi_plan.py`, `tap_check.py`, `defuse_check.py`, `prep.py`) |
 | Run cards (scripted games) | `<pipeline>\cards\<Game>.md`: the short version of this file plus the playbook, for a normal run |
 | **Game playbooks** | `<pipeline>\games\<Game folder name>.md`, with `_default.md` as the fallback |
 | Detector templates | `<pipeline>\templates\<game>\` |
@@ -57,15 +57,15 @@ so the number of turns matters most:
   to fix or redo their work. If a script fails or its output looks wrong, use the playbook's
   guidance; otherwise report the exact output.
 
-Scripted games (Valorant, Counter-Strike 2, Wardogs) have a short **run card** in `cards\<Game>.md`
-for a normal run of one recording: `prep.py` does the claim, probe, detector, first pass and
+Scripted games (Valorant, Counter-Strike 2, Wardogs, Arena Breakout Infinite) have a short **run card** in `cards\<Game>.md`
+for a normal run of one recording: `prep.py` (Arena Breakout: `abi_prep.py`) does the claim, probe, detector, first pass and
 every check image in one call. The highlight-maker reads the card instead of this file.
 
 # Processing one recording
 
 1. **Claim:** run `ledger.py scan`, pick the target, then `ledger.py claim "<path>"`. If claim fails, don't continue with that file.
 2. **Probe:** use ffprobe to get duration, resolution, fps and the number of audio tracks.
-3. **Read the playbook:** `games\<Game folder name>.md`, or `_default.md` if there isn't one. It defines how the game's phases look, which kinds of short to make, and how to cut them. **Follow it.** If the playbook gives its own step-by-step flow (Valorant, Counter-Strike 2 and Wardogs do), follow that flow instead of steps 4-9 below, and come back for steps 10-12. If the folder is `Desktop` or the footage shows several different games, identify the game for each part and use the matching playbook for each.
+3. **Read the playbook:** `games\<Game folder name>.md`, or `_default.md` if there isn't one. It defines how the game's phases look, which kinds of short to make, and how to cut them. **Follow it.** If the playbook gives its own step-by-step flow (Valorant, Counter-Strike 2 and Wardogs do; Arena Breakout Infinite from step 6, with one raid clip per raid via `abi_plan.py`), follow that flow instead of steps 4-9 below, and come back for steps 10-12. If the folder is `Desktop` or the footage shows several different games, identify the game for each part and use the matching playbook for each.
 4. **Audio signals** (run from the work folder, which must be the current directory):
    - Loudness per second for each audio track (takes seconds):
      ```

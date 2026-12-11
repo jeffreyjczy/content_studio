@@ -1,6 +1,6 @@
 """Local HTTP server for the UI files, video/audio (with Range, so seeking works) and thumbnails.
 
-Bound to 127.0.0.1 on a random port. Media and thumbnail routes need the per-run token,
+Bound to 127.0.0.1 on a fixed port (a random one if that is taken). Media and thumbnail routes need the per-run token,
 and only serve files inside the app's folders (recordings, highlights, merged, music)."""
 import mimetypes
 import secrets
@@ -105,8 +105,21 @@ class Handler(BaseHTTPRequestHandler):
         return self._fail(404)
 
 
+# A fixed port keeps the page's origin the same between launches, so what the UI remembers in
+# localStorage (collapsed games and sets, view, sort, queue, volumes) survives a restart. A random
+# port would be a new origin, with empty storage, every time. Fall back to one if this is taken.
+PORT = 47815
+
+
+class _Server(ThreadingHTTPServer):
+    allow_reuse_address = False  # on Windows, reuse would let us share a port another app holds
+
+
 def start():
-    srv = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    try:
+        srv = _Server(("127.0.0.1", PORT), Handler)
+    except OSError:
+        srv = _Server(("127.0.0.1", 0), Handler)
     srv.daemon_threads = True
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     return srv.server_address[1]
