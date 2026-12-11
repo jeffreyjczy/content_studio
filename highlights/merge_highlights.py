@@ -54,9 +54,10 @@ Options:
                         riser: the music's build-up plays quiet and muffled under the first short
                         and opens up to full on its first kill (put the drop there with --music-start);
                         tease: 7-10 s from one continuous take (no hard cuts) of the finale (or the
-                        best short that has one), a 1 s rewind, then the video with the music;
-                        auto: tease for about 1 in 3 videos (when a take fits), riser when a drop of
-                        the track lands on the first kill, otherwise cold
+                        best short that has one), a 1 s rewind, then the video with the music
+                        (16:9 only; a Short asked for a teaser gets auto);
+                        auto: tease for about 1 in 3 16:9 videos (when a take fits), riser when a drop
+                        of the track lands on the first kill, otherwise cold (Shorts: cold or riser)
   --outro NAME          how the video ends (default none: music and picture fade out together,
                         picture 1 s, music 2 s):
                         fade: the same, slower: picture and game sound over 2.5 s, music over 4 s
@@ -640,14 +641,19 @@ def resolve_intro(items, a, ms, sections, has_music):
     """The opening actually used. auto: a pick by chance from the openings that fit (a teaser needs
     an uncut take; cold and riser need music), where openings used in the last few merged videos
     (a.history) get less chance. A riser fits a Short best: there the song's drop lands on the
-    first kill. The odds are kept in a.intro_odds."""
+    first kill. The odds are kept in a.intro_odds.
+    A Short (9:16) never gets the teaser: its 1 s rewind and replayed take cost too much of a short video
+    (user rule 2026-12-11). There auto picks only cold or riser, and an asked-for teaser becomes auto."""
     want = getattr(a, "intro", "none") or "none"
     a.intro_odds = {}
+    short = getattr(a, "format", "short") == "short"
+    if want == "tease" and short:
+        want = "auto"
     if want == "auto":
         music = has_music and bool(items[0]["actions"])
         fit = {"cold": 1.0 if music else 0.0,
                "riser": (1.0 if getattr(a, "format", "short") == "short" else 0.6) if music else 0.0,
-               "tease": 1.0 if teaser_pick(items) else 0.0}
+               "tease": 1.0 if not short and teaser_pick(items) else 0.0}
         pick, a.intro_odds = weighted_pick(fit, shorts_key(items), getattr(a, "history", []), "intro", "intro")
         return pick or "none"
     if want in ("cold", "riser") and not (has_music and items[0]["actions"]):
