@@ -1,4 +1,4 @@
-# Publishing Highlight Studio
+# Publishing Content Studio
 
 How to build the installer and share it with friends. The app runs on any Windows 10/11 PC with
 an AMD or NVIDIA graphics card. Each user pays for their own AI use, with their own Anthropic API
@@ -54,7 +54,7 @@ This makes `build\ContentStudio-0.1.0-setup.exe` (about 230 MB). It needs:
 - a working ffmpeg (the build copies the one this PC uses)
 
 The installer:
-- installs per user, with no admin rights, to `%LOCALAPPDATA%\Programs\Highlight Studio`
+- installs per user, with no admin rights, to `%LOCALAPPDATA%\Programs\Content Studio`
 - ships its own Python with every dependency, plus ffmpeg (GPL; licence and source note in `app\bin`)
 - offers to install Claude Code if it is missing
 - opens the **Get started** checklist on first start
