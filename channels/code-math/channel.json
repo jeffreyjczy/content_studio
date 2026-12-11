@@ -1,0 +1,57 @@
+{
+  "template": "code-math",
+  "template_label": "Coding problems, maths and code",
+  "template_about": "Animated code, arrays, trees, graphs, DP tables, equations and plots. Solutions are tested before the script.",
+  "tagline": "โค้ดวันละโค้ด: วันละโจทย์ เข้าใจในหนึ่งนาที กด Subscribe แล้วเก่งขึ้นทุกวัน",
+  "voice": "Charon",
+  "tts_model": "gemini-3.8-flash-tts",
+  "voice_style": "speak natural, friendly Thai like a favourite tutor explaining to a friend; clear and upbeat, not rushed; say programming terms (array, hash map, pointer, loop, Big O) in English the way Thai developers do",
+  "hashtags": [
+    "#โค้ดวันละโค้ด",
+    "#Coding",
+    "#LeetCode",
+    "#Shorts"
+  ],
+  "accent": "#4fd1c5",
+  "caption_accent": "#4fd1c5",
+  "music": "off",
+  "category": "27",
+  "upload_privacy": "private",
+  "kinds": [
+    {
+      "id": "problem",
+      "label": "Problem",
+      "hint": "Problem: a coding interview puzzle, solved",
+      "tested": true,
+      "ideas": "classic coding-interview problems (arrays, strings, hash maps, two pointers, sliding window, trees, graphs, DP), each with one clean insight that makes the fast solution click",
+      "web": "coding-problem sites and their public problem lists (LeetCode, NeetCode's problem lists, HackerRank, Codeforces, AtCoder, CodeChef, GeeksforGeeks, InterviewBit, CodeSignal, Exercism, Project Euler (maths)), and editorials or discussion posts about them: find real problems that are popular, interview-relevant and have one clean insight",
+      "series": "ONE connected run: a pattern taught across problems (e.g. two pointers: easy, then medium, then hard), each episode one problem that builds on the last trick."
+    },
+    {
+      "id": "concept",
+      "label": "Concept",
+      "hint": "Concept: maths or a coding idea, explained",
+      "sources": true,
+      "ideas": "maths and computer-science ideas explained visually (Big-O, recursion, binary search, primes, probability, proofs without words, number tricks, how hashing or sorting works)",
+      "web": "maths and computer-science explainers, Project Euler and other maths-puzzle sites, university course notes: surprising results, elegant proofs, how algorithms really work",
+      "series": "ONE connected course: each episode teaches one idea that the next one uses."
+    }
+  ],
+  "problem_sites": "LeetCode, NeetCode's problem lists, HackerRank, Codeforces, AtCoder, CodeChef, GeeksforGeeks, InterviewBit, CodeSignal, Exercism, Project Euler (maths)",
+  "ideas_rules": "- Problem ideas are REAL, already-solved, numbered LeetCode problems (user rule 2026-12-11), like the classic\n  interview lists (Blind 75, NeetCode 150, LeetCode Top Interview). At most one idea per batch may come from\n  another site (Codeforces, HackerRank, AtCoder…). Mostly Easy and Medium, at most one Hard per batch.\n- Problem TITLES must be exactly \"LeetCode ข้อ <number>: <what the short teaches, in Thai>\", e.g.\n  \"LeetCode ข้อ 1: Two Sum ใน 1 รอบด้วย Hash Map\". Use the problem's real LeetCode number. Other sites:\n  \"<Site> ข้อ <id>: …\". Concept titles stay free-form. Whole title ≤ 70 characters.\n- Each Problem idea's notes start with \"LeetCode <number>. <problem's own name> (<difficulty>):\" then the insight\n  the short teaches (e.g. \"LeetCode 1. Two Sum (Easy): one pass with a hash map of what we still need\").\n- The same problem often appears on several sites under different names: never add a problem already on the list\n  under another name or from another site.\n- After \"LeetCode ข้อ <number>:\" the title is our own words (the problem's common name may be in it). Never copy a problem statement or examples.\n- Write every title, hook and note in Thai (natural spoken Thai). Keep problem names, site names and programming terms in English where Thai developers would (e.g. \"Two Sum ด้วย Hash Map ใน 1 รอบ\").\n- Only problems whose correct solution is already published and well established (an official editorial or the widely accepted solution). Check it before suggesting: put the known approach and its time/space complexity in the notes, plus the address of the editorial or solution write-up you checked as the source. Skip new contest problems, premium/locked problems and anything whose answer is unclear.",
+  "name": "โค้ดวันละโค้ด",
+  "style": "chalk",
+  "teacher": {
+    "skin": "#e3a87e",
+    "hair": "#2f2320",
+    "top": "#2f7f78",
+    "shirt": "#f4f1ea",
+    "glasses": true
+  },
+  "language": "th",
+  "length": [
+    60,
+    90
+  ],
+  "caption_font": "Kanit"
+}
