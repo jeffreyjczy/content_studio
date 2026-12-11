@@ -24,7 +24,8 @@ What it does by itself (each part can be switched off):
 Formats (the clips themselves are horizontal, full resolution):
   --format short        vertical 1080x1920 for YouTube Shorts / TikTok (default), max 180 s.
                         Each segment is framed by its clips.json "layout" hint:
-                        crop (zoom on the action, default) | blur (whole frame) | center
+                        crop (zoom on the action, default) | center (result screens); the planners'
+                        blur hint (whole 16:9 frame on multi-kills) is ignored: it stays on crop
   --format long         horizontal video, --size WxH (default 1920x1080), no length cap
   --hq                  1440p output: Shorts 1440x2560, long 2560x1440 (bitrate scaled up).
                         YouTube gives 1440p+ uploads a better encode; worth an A/B test.
@@ -262,13 +263,20 @@ def seg_positions(meta):
     return out
 
 
+# Layout hints a Short ignores. "blur" (pull back to the whole 16:9 frame) was set by the planners on
+# multi-kill moments to show the kill feed; on a phone it's hard to follow, and the feed now comes as
+# rows over the crop (--killfeed). User rule 2026-12-11: Shorts stay on the crop through kills.
+IGNORED_LAYOUTS = {"blur"}
+
+
 def layout_spans(it):
     """[(clip_t0, clip_t1, layout)] from the clip's segments."""
     meta = it.get("meta") or {}
     segs = meta.get("segments") or []
     spans, prev = [], 0.0
     for sg, (_, t1) in zip(segs, seg_positions(meta)):
-        spans.append((prev, t1, sg.get("layout") or "crop"))   # back to back from 0
+        lay = sg.get("layout") or "crop"
+        spans.append((prev, t1, "crop" if lay in IGNORED_LAYOUTS else lay))   # back to back from 0
         prev = t1
     return spans or [(0.0, it["dur"], "crop")]
 

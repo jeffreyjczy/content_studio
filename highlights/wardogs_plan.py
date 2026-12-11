@@ -20,8 +20,8 @@ Cut rules (games/Wardogs.md):
   - start 6 s before the first kill, 3 s before later segments; segments at least 4 s
   - end kill_tail_seconds (settings.json) after the last kill; if the user goes down within
     10 s, end just BEFORE the down (down time - one keyframe - 0.2 s): never shown
-  - a long-range kill (>= 80 m) or 3+ kills: the last 2.5 s get "layout": "blur" (the merger
-    keeps the whole frame, so the kill feed with the distance stays in vertical Shorts)
+  - a long-range kill (>= 80 m) or 3+ kills: the last 2.5 s get "layout": "blur" (ignored by the
+    merger since 2026-12-11: Shorts stay on the crop, so the feed's distance isn't shown on Shorts)
 Scores (hook/action/payoff 0-10, score = sum * 10 / 3):
   - kills: action 3 / 6 / 8 / 9 / 10 for 1 / 2 / 3 / 4 / 5+; hook 5 / 6 / 7
   - multi-kill pace (average gap between kills): <= 1.5 s +1 hook +2 action, <= 3.5 s +1

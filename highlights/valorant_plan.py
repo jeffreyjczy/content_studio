@@ -26,7 +26,7 @@ Cut rules (from games/Valorant.md):
     user is alive, the kill won the round: end 2 s after the banner
   - kills after the round-end banner (after a defuse or win) don't change how the round ended;
     the clip runs on in one piece through the defuse/banner to them (+ the kill tail)
-  - 3+ kills: the last 2.5 s get "layout": "blur" (the merger shows the whole kill feed)
+  - 3+ kills: the last 2.5 s get "layout": "blur" (ignored by the merger since 2026-12-11: Shorts stay on the crop)
   - kills after the user's death in that round (utility) are skipped: the view is
     spectating by then
 Scores: hook/action/payoff from the kill count and outcome (see score()), calibrated to
