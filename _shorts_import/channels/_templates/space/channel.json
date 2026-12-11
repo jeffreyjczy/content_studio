@@ -1,0 +1,21 @@
+{
+  "tagline": "{CHANNEL}: the cosmos, one short at a time. Subscribe for more.",
+  "voice": "Algieba",
+  "tts_model": "gemini-3.8-flash-tts",
+  "voice_style": "calm, warm documentary narrator with quiet awe; unhurried but never slow",
+  "hashtags": [
+    "#Space",
+    "#Shorts"
+  ],
+  "accent": "#a593ff",
+  "music": "off",
+  "category": "28",
+  "upload_privacy": "private",
+  "template": "space",
+  "template_label": "Space facts and fiction",
+  "template_about": "3D space scenes, NASA photos and models. Fact shorts need sources; fiction is labelled.",
+  "length": [
+    60,
+    75
+  ]
+}

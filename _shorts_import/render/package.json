@@ -1,0 +1,22 @@
+{
+  "name": "shorts-studio-render",
+  "private": true,
+  "description": "Remotion + three.js renderer for Shorts Studio (space scenes, word captions)",
+  "type": "module",
+  "scripts": {
+    "studio": "remotion studio src/index.ts",
+    "render": "node render.mjs"
+  },
+  "dependencies": {
+    "@react-three/fiber": "^9.8.2",
+    "@remotion/bundler": "^4.0.549",
+    "@remotion/cli": "^4.0.549",
+    "@remotion/renderer": "^4.0.549",
+    "@remotion/three": "^4.0.549",
+    "katex": "^0.16.47",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "remotion": "^4.0.549",
+    "three": "^0.187.0"
+  }
+}

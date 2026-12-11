@@ -1,0 +1,6360 @@
+{
+ "note": "Models the renderer may use (render scene 'Model'). Only license cc0 or nasa. Built by hand from the packs listed in LICENCES.md.",
+ "models": [
+  {
+   "id": "nasa/1999-rq36-asteroid",
+   "name": "1999 RQ36 asteroid",
+   "file": "nasa/1999 RQ36 asteroid/1999 RQ36 asteroid.glb",
+   "source": "NASA 3D Resources (github.com/nasa/NASA-3D-Resources)",
+   "license": "nasa",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1350.706,
+    1301.638,
+    1309.634
+   ],
+   "skinned": false,
+   "kb": 322
+  },
+  {
+   "id": "nasa/apollo-lunar-module",
+   "name": "Apollo Lunar Module",
+   "file": "nasa/Apollo Lunar Module/Apollo Lunar Module.glb",
+   "source": "NASA 3D Resources (github.com/nasa/NASA-3D-Resources)",
+   "license": "nasa",
+   "animations": [
+    "lunarlandeAction",
+    "group13 10Action",
+    "group13 11Action",
+    "group13 12Action",
+    "group13 13Action",
+    "group13 14Action",
+    "group13 g1Action",
+    "group13 g2Action",
+    "group13 g3Action",
+    "group13 g4Action",
+    "group13 g5Action",
+    "group13 g6Action",
+    "group13 g7Action",
+    "group13 g8Action",
+    "group13 g9Action",
+    "group13 grAction",
+    "group13 p1Action",
+    "group13 p2Action",
+    "group13 pCAction",
+    "group31 10Action",
+    "group31 11Action",
+    "group31 12Action",
+    "group31 13Action",
+    "group31 14Action",
+    "group31 15Action",
+    "group31 16Action",
+    "group31 17Action",
+    "group31 18Action",
+    "group31 19Action",
+    "group31 20Action",
+    "group31 21Action",
+    "group31 22Action",
+    "group31 g1Action",
+    "group31 g2Action",
+    "group31 g3Action",
+    "group31 g4Action",
+    "group31 g5Action",
+    "group31 g6Action",
+    "group31 g7Action",
+    "group31 g8Action",
+    "group31 g9Action",
+    "group31 grAction",
+    "group32 grAction",
+    "group51 10Action",
+    "group51 11Action",
+    "group51 12Action",
+    "group51 13Action",
+    "group51 14Action",
+    "group51 15Action",
+    "group51 16Action",
+    "group51 17Action",
+    "group51 18Action",
+    "group51 19Action",
+    "group51 20Action",
+    "group51 21Action",
+    "group51 g1Action",
+    "group51 g2Action",
+    "group51 g3Action",
+    "group51 g4Action",
+    "group51 g5Action",
+    "group51 g6Action",
+    "group51 g7Action",
+    "group51 g8Action",
+    "group51 g9Action",
+    "group51 grAction",
+    "group51 p1Action",
+    "group51 poAction",
+    "group51 pSAction",
+    "group61 p1Action",
+    "group61 p2Action",
+    "group61 pSAction",
+    "group73 g1Action",
+    "group73 g2Action",
+    "group73 grAction",
+    "group73 p1Action",
+    "group73 p2Action",
+    "group73 p3Action",
+    "group73 pCAction",
+    "group74 g1Action",
+    "group74 g2Action",
+    "group74 grAction",
+    "group74 p1Action",
+    "group74 p2Action",
+    "group74 p3Action",
+    "group74 pCAction",
+    "group75 10Action",
+    "group75 11Action",
+    "group75 g1Action",
+    "group75 g2Action",
+    "group75 g3Action",
+    "group75 grAction",
+    "group75 p1Action",
+    "group75 p2Action",
+    "group75 p3Action",
+    "group75 p4Action",
+    "group75 p5Action",
+    "group75 p6Action",
+    "group75 p7Action",
+    "group75 p8Action",
+    "group75 p9Action",
+    "group75 pCAction",
+    "group75 pPAction",
+    "pCone6Action",
+    "pCone7Action",
+    "pCube2Action",
+    "pCube27Action",
+    "pCube28Action",
+    "pCube29Action",
+    "pCube3Action",
+    "pCylinde10Action",
+    "pCylinde11Action",
+    "pCylinder1Action",
+    "pCylinder2Action",
+    "pCylinder3Action",
+    "pCylinder4Action",
+    "pCylinder5Action",
+    "pCylinder6Action",
+    "pCylinder7Action",
+    "pCylinder8Action",
+    "pCylinder9Action",
+    "polySurfa1Action",
+    "polySurfa2Action",
+    "polySurfa3Action",
+    "polySurfa4Action",
+    "polySurfacAction",
+    "pPipe1Action",
+    "pPipe2Action",
+    "pPlane1Action",
+    "pPlane2Action",
+    "pSphere20Action",
+    "pSphere26Action",
+    "pSphere27Action",
+    "pSphere28Action",
+    "pSphere29Action",
+    "pSphere30Action"
+   ],
+   "draco": true,
+   "mesh_size": [
+    6.427,
+    5.013,
+    6.427
+   ],
+   "skinned": false,
+   "kb": 700
+  },
+  {
+   "id": "nasa/astronaut",
+   "name": "Astronaut",
+   "file": "nasa/Astronaut/Astronaut.glb",
+   "source": "NASA 3D Resources (github.com/nasa/NASA-3D-Resources)",
+   "license": "nasa",
+   "animations": [],
+   "draco": true,
+   "mesh_size": [
+    68.909,
+    27.601,
+    74.263
+   ],
+   "skinned": false,
+   "kb": 745
+  },
+  {
+   "id": "nasa/cassini-huygens-a",
+   "name": "Cassini-Huygens (A)",
+   "file": "nasa/Cassini-Huygens (A)/Cassini-Huygens (A).glb",
+   "source": "NASA 3D Resources (github.com/nasa/NASA-3D-Resources)",
+   "license": "nasa",
+   "animations": [],
+   "draco": true,
+   "mesh_size": [
+    35.966,
+    23.325,
+    25.639
+   ],
+   "skinned": false,
+   "kb": 1622
+  },
+  {
+   "id": "nasa/chandra-x-ray-observatory",
+   "name": "Chandra X-ray Observatory",
+   "file": "nasa/Chandra X-ray Observatory/Chandra X-ray Observatory.glb",
+   "source": "NASA 3D Resources (github.com/nasa/NASA-3D-Resources)",
+   "license": "nasa",
+   "animations": [],
+   "draco": true,
+   "mesh_size": [
+    470.191,
+    10.841,
+    767.992
+   ],
+   "skinned": false,
+   "kb": 975
+  },
+  {
+   "id": "nasa/dawn",
+   "name": "Dawn",
+   "file": "nasa/Dawn/Dawn.glb",
+   "source": "NASA 3D Resources (github.com/nasa/NASA-3D-Resources)",
+   "license": "nasa",
+   "animations": [],
+   "draco": true,
+   "mesh_size": [
+    25.694,
+    2.87,
+    2.89
+   ],
+   "skinned": false,
+   "kb": 905
+  },
+  {
+   "id": "nasa/deep-space-network-70-meter",
+   "name": "Deep Space Network 70-meter",
+   "file": "nasa/Deep Space Network 70-meter/Deep Space Network 70-meter.glb",
+   "source": "NASA 3D Resources (github.com/nasa/NASA-3D-Resources)",
+   "license": "nasa",
+   "animations": [],
+   "draco": true,
+   "mesh_size": [
+    70.073,
+    51.341,
+    70.073
+   ],
+   "skinned": false,
+   "kb": 1824
+  },
+  {
+   "id": "nasa/extravehicular-mobility-unit",
+   "name": "Extravehicular Mobility Unit",
+   "file": "nasa/Extravehicular Mobility Unit/Extravehicular Mobility Unit.glb",
+   "source": "NASA 3D Resources (github.com/nasa/NASA-3D-Resources)",
+   "license": "nasa",
+   "animations": [],
+   "draco": true,
+   "mesh_size": [
+    1.135,
+    1.413,
+    2.003
+   ],
+   "skinned": false,
+   "kb": 3368
+  },
+  {
+   "id": "nasa/galileo",
+   "name": "Galileo",
+   "file": "nasa/Galileo/Galileo.glb",
+   "source": "NASA 3D Resources (github.com/nasa/NASA-3D-Resources)",
+   "license": "nasa",
+   "animations": [],
+   "draco": true,
+   "mesh_size": [
+    7556.962,
+    5714.143,
+    9041.108
+   ],
+   "skinned": false,
+   "kb": 243
+  },
+  {
+   "id": "nasa/helmet",
+   "name": "Helmet",
+   "file": "nasa/Helmet/Helmet.glb",
+   "source": "NASA 3D Resources (github.com/nasa/NASA-3D-Resources)",
+   "license": "nasa",
+   "animations": [
+    "helmet_uv2|Default LW Animation|Layer0"
+   ],
+   "draco": true,
+   "mesh_size": [
+    1406.637,
+    1407.323,
+    1373.055
+   ],
+   "skinned": false,
+   "kb": 227
+  },
+  {
+   "id": "nasa/hubble-space-telescope-a",
+   "name": "Hubble Space Telescope (A)",
+   "file": "nasa/Hubble Space Telescope (A)/Hubble Space Telescope (A).glb",
+   "source": "NASA 3D Resources (github.com/nasa/NASA-3D-Resources)",
+   "license": "nasa",
+   "animations": [],
+   "draco": true,
+   "mesh_size": [
+    458.247,
+    501.306,
+    525.488
+   ],
+   "skinned": false,
+   "kb": 1655
+  },
+  {
+   "id": "nasa/ingenuity-mars-helicopter",
+   "name": "Ingenuity Mars Helicopter",
+   "file": "nasa/Ingenuity Mars Helicopter/Ingenuity Mars Helicopter.glb",
+   "source": "NASA 3D Resources (github.com/nasa/NASA-3D-Resources)",
+   "license": "nasa",
+   "animations": [],
+   "draco": true,
+   "mesh_size": [
+    2.265,
+    1.398,
+    1.526
+   ],
+   "skinned": false,
+   "kb": 1972
+  },
+  {
+   "id": "nasa/international-space-station-iss-a",
+   "name": "International Space Station (ISS) (A)",
+   "file": "nasa/International Space Station (ISS) (A)/International Space Station (ISS) (A).glb",
+   "source": "NASA 3D Resources (github.com/nasa/NASA-3D-Resources)",
+   "license": "nasa",
+   "animations": [],
+   "draco": true,
+   "mesh_size": [
+    37.772,
+    22.671,
+    23.539
+   ],
+   "skinned": false,
+   "kb": 39
+  },
+  {
+   "id": "nasa/james-webb-space-telescope-a",
+   "name": "James Webb Space Telescope (A)",
+   "file": "nasa/James Webb Space Telescope (A)/James Webb Space Telescope (A).glb",
+   "source": "NASA 3D Resources (github.com/nasa/NASA-3D-Resources)",
+   "license": "nasa",
+   "animations": [],
+   "draco": true,
+   "mesh_size": [
+    21.198,
+    14.773,
+    14.038
+   ],
+   "skinned": false,
+   "kb": 4600
+  },
+  {
+   "id": "nasa/juno-a",
+   "name": "Juno (A)",
+   "file": "nasa/Juno (A)/Juno (A).glb",
+   "source": "NASA 3D Resources (github.com/nasa/NASA-3D-Resources)",
+   "license": "nasa",
+   "animations": [],
+   "draco": true,
+   "mesh_size": [
+    17.654,
+    18.543,
+    4.257
+   ],
+   "skinned": false,
+   "kb": 8788
+  },
+  {
+   "id": "nasa/kepler-a",
+   "name": "Kepler (A)",
+   "file": "nasa/Kepler (A)/Kepler (A).glb",
+   "source": "NASA 3D Resources (github.com/nasa/NASA-3D-Resources)",
+   "license": "nasa",
+   "animations": [],
+   "draco": true,
+   "mesh_size": [
+    2.651,
+    5.007,
+    2.365
+   ],
+   "skinned": false,
+   "kb": 1956
+  },
+  {
+   "id": "nasa/mars-2020-perseverance-rover",
+   "name": "Mars 2020 Perseverance Rover",
+   "file": "nasa/Mars 2020 Perseverance Rover/Mars 2020 Perseverance Rover.glb",
+   "source": "NASA 3D Resources (github.com/nasa/NASA-3D-Resources)",
+   "license": "nasa",
+   "animations": [
+    "CylinderAction",
+    "bottomAction",
+    "Empty.001Action.003",
+    "Action",
+    "topAction",
+    "Cylinder.002Action",
+    "ArmatureAction",
+    "haz_cov_front",
+    "e_covers_rear",
+    "haz_cov_rear_l",
+    "haz_cov_rear_r",
+    "arm.003Action",
+    "arm.002Action",
+    "armAction",
+    "arm.004Action",
+    "turret_objAction",
+    "turret_cam_cover_01",
+    "turret.001Action.001",
+    "hingeAction",
+    "Empty.002Action",
+    "Action",
+    "arm_01_pivotAction",
+    "arm_02_pivotAction"
+   ],
+   "draco": true,
+   "mesh_size": [
+    81.94,
+    175.626,
+    152.072
+   ],
+   "skinned": true,
+   "kb": 4870
+  },
+  {
+   "id": "nasa/parker-solar-probe",
+   "name": "Parker Solar Probe",
+   "file": "nasa/Parker Solar Probe/Parker Solar Probe.glb",
+   "source": "NASA 3D Resources (github.com/nasa/NASA-3D-Resources)",
+   "license": "nasa",
+   "animations": [],
+   "draco": true,
+   "mesh_size": [
+    6.08,
+    5.57,
+    6.212
+   ],
+   "skinned": false,
+   "kb": 433
+  },
+  {
+   "id": "nasa/pioneer-10",
+   "name": "Pioneer 10",
+   "file": "nasa/Pioneer 10/Pioneer 10.glb",
+   "source": "NASA 3D Resources (github.com/nasa/NASA-3D-Resources)",
+   "license": "nasa",
+   "animations": [],
+   "draco": true,
+   "mesh_size": [
+    505.106,
+    645.93,
+    203.486
+   ],
+   "skinned": false,
+   "kb": 2002
+  },
+  {
+   "id": "nasa/saturn-v",
+   "name": "Saturn V",
+   "file": "nasa/Saturn V/Saturn V.glb",
+   "source": "NASA 3D Resources (github.com/nasa/NASA-3D-Resources)",
+   "license": "nasa",
+   "animations": [
+    "saturnv_caAction",
+    "group1 groAction",
+    "group1 pCoAction",
+    "group10 pCAction",
+    "group11 pCAction",
+    "group3 groAction",
+    "group6 pCuAction",
+    "group7 pCuAction",
+    "group8 pCyAction",
+    "group9 pCyAction",
+    "pCone2 groAction",
+    "pCube1 gr1Action",
+    "pCube1 groAction",
+    "pCylinder1Action",
+    "pCylinder2Action",
+    "pCylinder3Action",
+    "pCylinder4Action",
+    "pCylinder5Action",
+    "polySurfa1Action",
+    "polySurfa2Action",
+    "polySurfa3Action",
+    "polySurfa4Action",
+    "polySurfacAction"
+   ],
+   "draco": false,
+   "mesh_size": [
+    2.014,
+    12.987,
+    2.014
+   ],
+   "skinned": false,
+   "kb": 905
+  },
+  {
+   "id": "nasa/solar-sail-concept",
+   "name": "Solar Sail Concept",
+   "file": "nasa/Solar Sail Concept/Solar Sail Concept.glb",
+   "source": "NASA 3D Resources (github.com/nasa/NASA-3D-Resources)",
+   "license": "nasa",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    5.051,
+    11.578,
+    11.578
+   ],
+   "skinned": false,
+   "kb": 230
+  },
+  {
+   "id": "nasa/space-exploration-vehicle",
+   "name": "Space Exploration Vehicle",
+   "file": "nasa/Space Exploration Vehicle/Space Exploration Vehicle.glb",
+   "source": "NASA 3D Resources (github.com/nasa/NASA-3D-Resources)",
+   "license": "nasa",
+   "animations": [],
+   "draco": true,
+   "mesh_size": [
+    4.038,
+    5.91,
+    3.969
+   ],
+   "skinned": false,
+   "kb": 21906
+  },
+  {
+   "id": "nasa/space-shuttle-a",
+   "name": "Space Shuttle (A)",
+   "file": "nasa/Space Shuttle (A)/Space Shuttle (A).glb",
+   "source": "NASA 3D Resources (github.com/nasa/NASA-3D-Resources)",
+   "license": "nasa",
+   "animations": [
+    "shuttleAction",
+    "group13 g1Action",
+    "group13 g2Action",
+    "group13 g3Action",
+    "group13 g4Action",
+    "group13 g5Action",
+    "group13 g6Action",
+    "group13 g7Action",
+    "group13 grAction",
+    "group20 pCAction",
+    "group25 grAction",
+    "pCube13 pCAction",
+    "pCube15Action",
+    "pCube16 grAction",
+    "pCube8 groAction",
+    "pCylinder4Action",
+    "pCylinder6Action",
+    "pCylinder8Action",
+    "polySur100Action",
+    "polySur101Action",
+    "polySur102Action",
+    "polySur103Action",
+    "polySur104Action",
+    "polySur105Action",
+    "polySur106Action",
+    "polySur107Action",
+    "polySur108Action",
+    "polySur109Action",
+    "polySur110Action",
+    "polySur111Action",
+    "polySur112Action",
+    "polySur113Action",
+    "polySur114Action",
+    "polySur115Action",
+    "polySur116Action",
+    "polySur117Action",
+    "polySur118Action",
+    "polySur119Action",
+    "polySur120Action",
+    "polySur121Action",
+    "polySur122Action",
+    "polySur123Action",
+    "polySur124Action",
+    "polySur125Action",
+    "polySur126Action",
+    "polySur127Action",
+    "polySur128Action",
+    "polySur129Action",
+    "polySur130Action",
+    "polySur131Action",
+    "polySur132Action",
+    "polySur133Action",
+    "polySur134Action",
+    "polySur135Action",
+    "polySur136Action",
+    "polySur137Action",
+    "polySur138Action",
+    "polySur139Action",
+    "polySur140Action",
+    "polySur141Action",
+    "polySur142Action",
+    "polySur143Action",
+    "polySur144Action",
+    "polySur145Action",
+    "polySur146Action",
+    "polySur147Action",
+    "polySur148Action",
+    "polySur149Action",
+    "polySur150Action",
+    "polySur151Action",
+    "polySur152Action",
+    "polySur153Action",
+    "polySur154Action",
+    "polySur155Action",
+    "polySur156Action",
+    "polySur157Action",
+    "polySurf10Action",
+    "polySurf11Action",
+    "polySurf12Action",
+    "polySurf13Action",
+    "polySurf14Action",
+    "polySurf15Action",
+    "polySurf16Action",
+    "polySurf17Action",
+    "polySurf18Action",
+    "polySurf19Action",
+    "polySurf20Action",
+    "polySurf21Action",
+    "polySurf22Action",
+    "polySurf23Action",
+    "polySurf24Action",
+    "polySurf25Action",
+    "polySurf26Action",
+    "polySurf27Action",
+    "polySurf28Action",
+    "polySurf29Action",
+    "polySurf30Action",
+    "polySurf31Action",
+    "polySurf32Action",
+    "polySurf33Action",
+    "polySurf34Action",
+    "polySurf35Action",
+    "polySurf36Action",
+    "polySurf37Action",
+    "polySurf38Action",
+    "polySurf39Action",
+    "polySurf40Action",
+    "polySurf41Action",
+    "polySurf42Action",
+    "polySurf43Action",
+    "polySurf44Action",
+    "polySurf45Action",
+    "polySurf46Action",
+    "polySurf47Action",
+    "polySurf48Action",
+    "polySurf49Action",
+    "polySurf50Action",
+    "polySurf51Action",
+    "polySurf52Action",
+    "polySurf53Action",
+    "polySurf54Action",
+    "polySurf55Action",
+    "polySurf56Action",
+    "polySurf57Action",
+    "polySurf58Action",
+    "polySurf59Action",
+    "polySurf60Action",
+    "polySurf61Action",
+    "polySurf62Action",
+    "polySurf63Action",
+    "polySurf64Action",
+    "polySurf65Action",
+    "polySurf66Action",
+    "polySurf67Action",
+    "polySurf68Action",
+    "polySurf69Action",
+    "polySurf70Action",
+    "polySurf71Action",
+    "polySurf72Action",
+    "polySurf73Action",
+    "polySurf74Action",
+    "polySurf75Action",
+    "polySurf76Action",
+    "polySurf77Action",
+    "polySurf78Action",
+    "polySurf79Action",
+    "polySurf80Action",
+    "polySurf81Action",
+    "polySurf82Action",
+    "polySurf83Action",
+    "polySurf84Action",
+    "polySurf85Action",
+    "polySurf86Action",
+    "polySurf87Action",
+    "polySurf88Action",
+    "polySurf89Action",
+    "polySurf90Action",
+    "polySurf91Action",
+    "polySurf92Action",
+    "polySurf93Action",
+    "polySurf94Action",
+    "polySurf95Action",
+    "polySurf96Action",
+    "polySurf97Action",
+    "polySurf98Action",
+    "polySurf99Action",
+    "polySurfa1Action",
+    "polySurfa2Action",
+    "polySurfa3Action",
+    "polySurfa4Action",
+    "polySurfa5Action",
+    "polySurfa6Action",
+    "polySurfa7Action",
+    "polySurfa8Action",
+    "polySurfa9Action",
+    "polySurfacAction",
+    "pSphere1Action"
+   ],
+   "draco": true,
+   "mesh_size": [
+    19.809,
+    14.243,
+    41.9
+   ],
+   "skinned": false,
+   "kb": 1166
+  },
+  {
+   "id": "nasa/tether",
+   "name": "Tether",
+   "file": "nasa/Tether/Tether.glb",
+   "source": "NASA 3D Resources (github.com/nasa/NASA-3D-Resources)",
+   "license": "nasa",
+   "animations": [
+    "tether2_UV_twist2|Default LW Animation|Layer0"
+   ],
+   "draco": false,
+   "mesh_size": [
+    3279.879,
+    16900.363,
+    3480.274
+   ],
+   "skinned": false,
+   "kb": 480
+  },
+  {
+   "id": "nasa/viking-lander",
+   "name": "Viking Lander",
+   "file": "nasa/Viking Lander/Viking Lander.glb",
+   "source": "NASA 3D Resources (github.com/nasa/NASA-3D-Resources)",
+   "license": "nasa",
+   "animations": [
+    "polySurfa1Action",
+    "polySurfa2Action"
+   ],
+   "draco": false,
+   "mesh_size": [
+    16.739,
+    8.972,
+    12.552
+   ],
+   "skinned": false,
+   "kb": 1806
+  },
+  {
+   "id": "nasa/voyager-probe-a",
+   "name": "Voyager Probe (A)",
+   "file": "nasa/Voyager Probe (A)/Voyager Probe (A).glb",
+   "source": "NASA 3D Resources (github.com/nasa/NASA-3D-Resources)",
+   "license": "nasa",
+   "animations": [],
+   "draco": true,
+   "mesh_size": [
+    0.1,
+    0.209,
+    0.337
+   ],
+   "skinned": false,
+   "kb": 279
+  },
+  {
+   "id": "nasa/z2-spacesuit",
+   "name": "Z2 Spacesuit",
+   "file": "nasa/Z2 Spacesuit/Z2 Spacesuit.glb",
+   "source": "NASA 3D Resources (github.com/nasa/NASA-3D-Resources)",
+   "license": "nasa",
+   "animations": [],
+   "draco": true,
+   "mesh_size": [
+    0.794,
+    1.041,
+    1.936
+   ],
+   "skinned": false,
+   "kb": 16536
+  },
+  {
+   "id": "kenney/alien",
+   "name": "alien",
+   "file": "kenney-space-kit/Models/GLTF format/alien.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.462,
+    1.776,
+    1.0
+   ],
+   "skinned": false,
+   "kb": 27
+  },
+  {
+   "id": "kenney/astronauta",
+   "name": "astronautA",
+   "file": "kenney-space-kit/Models/GLTF format/astronautA.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.462,
+    1.584,
+    1.0
+   ],
+   "skinned": false,
+   "kb": 27
+  },
+  {
+   "id": "kenney/astronautb",
+   "name": "astronautB",
+   "file": "kenney-space-kit/Models/GLTF format/astronautB.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.462,
+    1.584,
+    1.0
+   ],
+   "skinned": false,
+   "kb": 27
+  },
+  {
+   "id": "kenney/barrel",
+   "name": "barrel",
+   "file": "kenney-space-kit/Models/GLTF format/barrel.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.2,
+    0.25,
+    0.173
+   ],
+   "skinned": false,
+   "kb": 5
+  },
+  {
+   "id": "kenney/barrels",
+   "name": "barrels",
+   "file": "kenney-space-kit/Models/GLTF format/barrels.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.55,
+    0.25,
+    0.496
+   ],
+   "skinned": false,
+   "kb": 20
+  },
+  {
+   "id": "kenney/barrels-rail",
+   "name": "barrels_rail",
+   "file": "kenney-space-kit/Models/GLTF format/barrels_rail.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.55,
+    0.3,
+    0.496
+   ],
+   "skinned": false,
+   "kb": 30
+  },
+  {
+   "id": "kenney/bones",
+   "name": "bones",
+   "file": "kenney-space-kit/Models/GLTF format/bones.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.861,
+    0.442,
+    0.582
+   ],
+   "skinned": false,
+   "kb": 14
+  },
+  {
+   "id": "kenney/chimney",
+   "name": "chimney",
+   "file": "kenney-space-kit/Models/GLTF format/chimney.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.4,
+    2,
+    0.4
+   ],
+   "skinned": false,
+   "kb": 9
+  },
+  {
+   "id": "kenney/chimney-detailed",
+   "name": "chimney_detailed",
+   "file": "kenney-space-kit/Models/GLTF format/chimney_detailed.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.4,
+    2,
+    0.4
+   ],
+   "skinned": false,
+   "kb": 19
+  },
+  {
+   "id": "kenney/corridor",
+   "name": "corridor",
+   "file": "kenney-space-kit/Models/GLTF format/corridor.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.0,
+    1,
+    1.0
+   ],
+   "skinned": false,
+   "kb": 7
+  },
+  {
+   "id": "kenney/corridor-corner",
+   "name": "corridor_corner",
+   "file": "kenney-space-kit/Models/GLTF format/corridor_corner.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.0,
+    1,
+    1.0
+   ],
+   "skinned": false,
+   "kb": 8
+  },
+  {
+   "id": "kenney/corridor-cornerround",
+   "name": "corridor_cornerRound",
+   "file": "kenney-space-kit/Models/GLTF format/corridor_cornerRound.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "skinned": false,
+   "kb": 25
+  },
+  {
+   "id": "kenney/corridor-cornerroundwindow",
+   "name": "corridor_cornerRoundWindow",
+   "file": "kenney-space-kit/Models/GLTF format/corridor_cornerRoundWindow.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.0,
+    1,
+    1.0
+   ],
+   "skinned": false,
+   "kb": 30
+  },
+  {
+   "id": "kenney/corridor-cross",
+   "name": "corridor_cross",
+   "file": "kenney-space-kit/Models/GLTF format/corridor_cross.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "skinned": false,
+   "kb": 12
+  },
+  {
+   "id": "kenney/corridor-detailed",
+   "name": "corridor_detailed",
+   "file": "kenney-space-kit/Models/GLTF format/corridor_detailed.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.2,
+    1.1,
+    1.0
+   ],
+   "skinned": false,
+   "kb": 11
+  },
+  {
+   "id": "kenney/corridor-end",
+   "name": "corridor_end",
+   "file": "kenney-space-kit/Models/GLTF format/corridor_end.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.0,
+    1,
+    0.5
+   ],
+   "skinned": false,
+   "kb": 9
+  },
+  {
+   "id": "kenney/corridor-open",
+   "name": "corridor_open",
+   "file": "kenney-space-kit/Models/GLTF format/corridor_open.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.0,
+    1,
+    1.0
+   ],
+   "skinned": false,
+   "kb": 11
+  },
+  {
+   "id": "kenney/corridor-roof",
+   "name": "corridor_roof",
+   "file": "kenney-space-kit/Models/GLTF format/corridor_roof.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.0,
+    0.241,
+    1.0
+   ],
+   "skinned": false,
+   "kb": 4
+  },
+  {
+   "id": "kenney/corridor-split",
+   "name": "corridor_split",
+   "file": "kenney-space-kit/Models/GLTF format/corridor_split.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.0,
+    1,
+    1.0
+   ],
+   "skinned": false,
+   "kb": 10
+  },
+  {
+   "id": "kenney/corridor-wall",
+   "name": "corridor_wall",
+   "file": "kenney-space-kit/Models/GLTF format/corridor_wall.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.1,
+    0.8,
+    1.0
+   ],
+   "skinned": false,
+   "kb": 4
+  },
+  {
+   "id": "kenney/corridor-wallcorner",
+   "name": "corridor_wallCorner",
+   "file": "kenney-space-kit/Models/GLTF format/corridor_wallCorner.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.0,
+    0.8,
+    1.0
+   ],
+   "skinned": false,
+   "kb": 17
+  },
+  {
+   "id": "kenney/corridor-window",
+   "name": "corridor_window",
+   "file": "kenney-space-kit/Models/GLTF format/corridor_window.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.0,
+    1,
+    1.0
+   ],
+   "skinned": false,
+   "kb": 13
+  },
+  {
+   "id": "kenney/corridor-windowclosed",
+   "name": "corridor_windowClosed",
+   "file": "kenney-space-kit/Models/GLTF format/corridor_windowClosed.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.0,
+    1,
+    1.0
+   ],
+   "skinned": false,
+   "kb": 14
+  },
+  {
+   "id": "kenney/craft-cargoa",
+   "name": "craft_cargoA",
+   "file": "kenney-space-kit/Models/GLTF format/craft_cargoA.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.6,
+    0.8,
+    2.45
+   ],
+   "skinned": false,
+   "kb": 19
+  },
+  {
+   "id": "kenney/craft-cargob",
+   "name": "craft_cargoB",
+   "file": "kenney-space-kit/Models/GLTF format/craft_cargoB.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.5,
+    0.9,
+    2.5
+   ],
+   "skinned": false,
+   "kb": 26
+  },
+  {
+   "id": "kenney/craft-miner",
+   "name": "craft_miner",
+   "file": "kenney-space-kit/Models/GLTF format/craft_miner.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.8,
+    0.7,
+    2.6
+   ],
+   "skinned": false,
+   "kb": 26
+  },
+  {
+   "id": "kenney/craft-racer",
+   "name": "craft_racer",
+   "file": "kenney-space-kit/Models/GLTF format/craft_racer.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.2,
+    0.75,
+    2.026
+   ],
+   "skinned": false,
+   "kb": 19
+  },
+  {
+   "id": "kenney/craft-speedera",
+   "name": "craft_speederA",
+   "file": "kenney-space-kit/Models/GLTF format/craft_speederA.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    2,
+    0.8,
+    2.1
+   ],
+   "skinned": false,
+   "kb": 20
+  },
+  {
+   "id": "kenney/craft-speederb",
+   "name": "craft_speederB",
+   "file": "kenney-space-kit/Models/GLTF format/craft_speederB.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    2,
+    0.6,
+    2.026
+   ],
+   "skinned": false,
+   "kb": 19
+  },
+  {
+   "id": "kenney/craft-speederc",
+   "name": "craft_speederC",
+   "file": "kenney-space-kit/Models/GLTF format/craft_speederC.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    2.8,
+    0.6,
+    1.926
+   ],
+   "skinned": false,
+   "kb": 20
+  },
+  {
+   "id": "kenney/craft-speederd",
+   "name": "craft_speederD",
+   "file": "kenney-space-kit/Models/GLTF format/craft_speederD.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    2.8,
+    0.9,
+    2.226
+   ],
+   "skinned": false,
+   "kb": 22
+  },
+  {
+   "id": "kenney/crater",
+   "name": "crater",
+   "file": "kenney-space-kit/Models/GLTF format/crater.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.715,
+    0.118,
+    0.826
+   ],
+   "skinned": false,
+   "kb": 6
+  },
+  {
+   "id": "kenney/craterlarge",
+   "name": "craterLarge",
+   "file": "kenney-space-kit/Models/GLTF format/craterLarge.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.886,
+    0.12,
+    0.886
+   ],
+   "skinned": false,
+   "kb": 6
+  },
+  {
+   "id": "kenney/desk-chair",
+   "name": "desk_chair",
+   "file": "kenney-space-kit/Models/GLTF format/desk_chair.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.15,
+    0.294,
+    0.15
+   ],
+   "skinned": false,
+   "kb": 8
+  },
+  {
+   "id": "kenney/desk-chairarms",
+   "name": "desk_chairArms",
+   "file": "kenney-space-kit/Models/GLTF format/desk_chairArms.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.25,
+    0.344,
+    0.15
+   ],
+   "skinned": false,
+   "kb": 10
+  },
+  {
+   "id": "kenney/desk-chairstool",
+   "name": "desk_chairStool",
+   "file": "kenney-space-kit/Models/GLTF format/desk_chairStool.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.15,
+    0.169,
+    0.15
+   ],
+   "skinned": false,
+   "kb": 7
+  },
+  {
+   "id": "kenney/desk-computer",
+   "name": "desk_computer",
+   "file": "kenney-space-kit/Models/GLTF format/desk_computer.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.525,
+    0.375,
+    0.225
+   ],
+   "skinned": false,
+   "kb": 7
+  },
+  {
+   "id": "kenney/desk-computercorner",
+   "name": "desk_computerCorner",
+   "file": "kenney-space-kit/Models/GLTF format/desk_computerCorner.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.75,
+    0.375,
+    0.75
+   ],
+   "skinned": false,
+   "kb": 9
+  },
+  {
+   "id": "kenney/desk-computerscreen",
+   "name": "desk_computerScreen",
+   "file": "kenney-space-kit/Models/GLTF format/desk_computerScreen.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.525,
+    0.637,
+    0.225
+   ],
+   "skinned": false,
+   "kb": 8
+  },
+  {
+   "id": "kenney/gate-complex",
+   "name": "gate_complex",
+   "file": "kenney-space-kit/Models/GLTF format/gate_complex.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.0,
+    1.013,
+    0.5
+   ],
+   "skinned": false,
+   "kb": 29
+  },
+  {
+   "id": "kenney/gate-simple",
+   "name": "gate_simple",
+   "file": "kenney-space-kit/Models/GLTF format/gate_simple.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.0,
+    1.08,
+    0.5
+   ],
+   "skinned": false,
+   "kb": 15
+  },
+  {
+   "id": "kenney/hangar-largea",
+   "name": "hangar_largeA",
+   "file": "kenney-space-kit/Models/GLTF format/hangar_largeA.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    2,
+    1,
+    3.0
+   ],
+   "skinned": false,
+   "kb": 25
+  },
+  {
+   "id": "kenney/hangar-largeb",
+   "name": "hangar_largeB",
+   "file": "kenney-space-kit/Models/GLTF format/hangar_largeB.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    2.2,
+    1.1,
+    3.0
+   ],
+   "skinned": false,
+   "kb": 23
+  },
+  {
+   "id": "kenney/hangar-rounda",
+   "name": "hangar_roundA",
+   "file": "kenney-space-kit/Models/GLTF format/hangar_roundA.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    3.271,
+    1.5,
+    2.833
+   ],
+   "skinned": false,
+   "kb": 12
+  },
+  {
+   "id": "kenney/hangar-roundb",
+   "name": "hangar_roundB",
+   "file": "kenney-space-kit/Models/GLTF format/hangar_roundB.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    3.271,
+    1.8,
+    2.833
+   ],
+   "skinned": false,
+   "kb": 12
+  },
+  {
+   "id": "kenney/hangar-roundglass",
+   "name": "hangar_roundGlass",
+   "file": "kenney-space-kit/Models/GLTF format/hangar_roundGlass.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    3.271,
+    1.4,
+    2.833
+   ],
+   "skinned": false,
+   "kb": 10
+  },
+  {
+   "id": "kenney/hangar-smalla",
+   "name": "hangar_smallA",
+   "file": "kenney-space-kit/Models/GLTF format/hangar_smallA.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    2,
+    1,
+    2
+   ],
+   "skinned": false,
+   "kb": 18
+  },
+  {
+   "id": "kenney/hangar-smallb",
+   "name": "hangar_smallB",
+   "file": "kenney-space-kit/Models/GLTF format/hangar_smallB.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    2,
+    1,
+    2
+   ],
+   "skinned": false,
+   "kb": 19
+  },
+  {
+   "id": "kenney/machine-barrel",
+   "name": "machine_barrel",
+   "file": "kenney-space-kit/Models/GLTF format/machine_barrel.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.623,
+    0.6,
+    0.558
+   ],
+   "skinned": false,
+   "kb": 23
+  },
+  {
+   "id": "kenney/machine-barrellarge",
+   "name": "machine_barrelLarge",
+   "file": "kenney-space-kit/Models/GLTF format/machine_barrelLarge.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.754,
+    0.6,
+    0.754
+   ],
+   "skinned": false,
+   "kb": 14
+  },
+  {
+   "id": "kenney/machine-generator",
+   "name": "machine_generator",
+   "file": "kenney-space-kit/Models/GLTF format/machine_generator.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.95,
+    0.4,
+    0.55
+   ],
+   "skinned": false,
+   "kb": 27
+  },
+  {
+   "id": "kenney/machine-generatorlarge",
+   "name": "machine_generatorLarge",
+   "file": "kenney-space-kit/Models/GLTF format/machine_generatorLarge.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.0,
+    0.683,
+    1.3
+   ],
+   "skinned": false,
+   "kb": 10
+  },
+  {
+   "id": "kenney/machine-wireless",
+   "name": "machine_wireless",
+   "file": "kenney-space-kit/Models/GLTF format/machine_wireless.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.75,
+    0.6,
+    0.5
+   ],
+   "skinned": false,
+   "kb": 13
+  },
+  {
+   "id": "kenney/machine-wirelesscable",
+   "name": "machine_wirelessCable",
+   "file": "kenney-space-kit/Models/GLTF format/machine_wirelessCable.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.95,
+    0.8,
+    0.6
+   ],
+   "skinned": false,
+   "kb": 20
+  },
+  {
+   "id": "kenney/meteor",
+   "name": "meteor",
+   "file": "kenney-space-kit/Models/GLTF format/meteor.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.866,
+    0.735,
+    0.75
+   ],
+   "skinned": false,
+   "kb": 6
+  },
+  {
+   "id": "kenney/meteor-detailed",
+   "name": "meteor_detailed",
+   "file": "kenney-space-kit/Models/GLTF format/meteor_detailed.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.866,
+    0.735,
+    0.825
+   ],
+   "skinned": false,
+   "kb": 14
+  },
+  {
+   "id": "kenney/meteor-half",
+   "name": "meteor_half",
+   "file": "kenney-space-kit/Models/GLTF format/meteor_half.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.866,
+    0.367,
+    0.75
+   ],
+   "skinned": false,
+   "kb": 5
+  },
+  {
+   "id": "kenney/monorail-trackcornerlarge",
+   "name": "monorail_trackCornerLarge",
+   "file": "kenney-space-kit/Models/GLTF format/monorail_trackCornerLarge.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.6,
+    0.13,
+    1.6
+   ],
+   "skinned": false,
+   "kb": 14
+  },
+  {
+   "id": "kenney/monorail-trackcornersmall",
+   "name": "monorail_trackCornerSmall",
+   "file": "kenney-space-kit/Models/GLTF format/monorail_trackCornerSmall.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.6,
+    0.13,
+    0.6
+   ],
+   "skinned": false,
+   "kb": 26
+  },
+  {
+   "id": "kenney/monorail-trackslope",
+   "name": "monorail_trackSlope",
+   "file": "kenney-space-kit/Models/GLTF format/monorail_trackSlope.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.2,
+    0.63,
+    1.0
+   ],
+   "skinned": false,
+   "kb": 4
+  },
+  {
+   "id": "kenney/monorail-trackstraight",
+   "name": "monorail_trackStraight",
+   "file": "kenney-space-kit/Models/GLTF format/monorail_trackStraight.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.2,
+    0.13,
+    1.0
+   ],
+   "skinned": false,
+   "kb": 4
+  },
+  {
+   "id": "kenney/monorail-tracksupport",
+   "name": "monorail_trackSupport",
+   "file": "kenney-space-kit/Models/GLTF format/monorail_trackSupport.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.2,
+    0.5,
+    0.2
+   ],
+   "skinned": false,
+   "kb": 12
+  },
+  {
+   "id": "kenney/monorail-tracksupportcorner",
+   "name": "monorail_trackSupportCorner",
+   "file": "kenney-space-kit/Models/GLTF format/monorail_trackSupportCorner.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.2,
+    0.5,
+    0.2
+   ],
+   "skinned": false,
+   "kb": 11
+  },
+  {
+   "id": "kenney/monorail-trainbox",
+   "name": "monorail_trainBox",
+   "file": "kenney-space-kit/Models/GLTF format/monorail_trainBox.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.5,
+    0.8,
+    1.0
+   ],
+   "skinned": false,
+   "kb": 8
+  },
+  {
+   "id": "kenney/monorail-traincargo",
+   "name": "monorail_trainCargo",
+   "file": "kenney-space-kit/Models/GLTF format/monorail_trainCargo.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.5,
+    0.56,
+    1.0
+   ],
+   "skinned": false,
+   "kb": 50
+  },
+  {
+   "id": "kenney/monorail-trainend",
+   "name": "monorail_trainEnd",
+   "file": "kenney-space-kit/Models/GLTF format/monorail_trainEnd.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.5,
+    0.8,
+    1.0
+   ],
+   "skinned": false,
+   "kb": 13
+  },
+  {
+   "id": "kenney/monorail-trainflat",
+   "name": "monorail_trainFlat",
+   "file": "kenney-space-kit/Models/GLTF format/monorail_trainFlat.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.5,
+    0.25,
+    1.0
+   ],
+   "skinned": false,
+   "kb": 7
+  },
+  {
+   "id": "kenney/monorail-trainfront",
+   "name": "monorail_trainFront",
+   "file": "kenney-space-kit/Models/GLTF format/monorail_trainFront.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.6,
+    0.8,
+    1.05
+   ],
+   "skinned": false,
+   "kb": 17
+  },
+  {
+   "id": "kenney/monorail-trainpassenger",
+   "name": "monorail_trainPassenger",
+   "file": "kenney-space-kit/Models/GLTF format/monorail_trainPassenger.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.5,
+    0.8,
+    1.0
+   ],
+   "skinned": false,
+   "kb": 12
+  },
+  {
+   "id": "kenney/pipe-corner",
+   "name": "pipe_corner",
+   "file": "kenney-space-kit/Models/GLTF format/pipe_corner.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.846,
+    0.6,
+    0.846
+   ],
+   "skinned": false,
+   "kb": 7
+  },
+  {
+   "id": "kenney/pipe-cornerdiagonal",
+   "name": "pipe_cornerDiagonal",
+   "file": "kenney-space-kit/Models/GLTF format/pipe_cornerDiagonal.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.846,
+    0.6,
+    0.846
+   ],
+   "skinned": false,
+   "kb": 5
+  },
+  {
+   "id": "kenney/pipe-cornerround",
+   "name": "pipe_cornerRound",
+   "file": "kenney-space-kit/Models/GLTF format/pipe_cornerRound.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.846,
+    0.6,
+    0.846
+   ],
+   "skinned": false,
+   "kb": 22
+  },
+  {
+   "id": "kenney/pipe-cornerroundlarge",
+   "name": "pipe_cornerRoundLarge",
+   "file": "kenney-space-kit/Models/GLTF format/pipe_cornerRoundLarge.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.846,
+    0.6,
+    1.846
+   ],
+   "skinned": false,
+   "kb": 23
+  },
+  {
+   "id": "kenney/pipe-cross",
+   "name": "pipe_cross",
+   "file": "kenney-space-kit/Models/GLTF format/pipe_cross.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.0,
+    0.6,
+    1.0
+   ],
+   "skinned": false,
+   "kb": 13
+  },
+  {
+   "id": "kenney/pipe-end",
+   "name": "pipe_end",
+   "file": "kenney-space-kit/Models/GLTF format/pipe_end.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.693,
+    0.6,
+    1.0
+   ],
+   "skinned": false,
+   "kb": 7
+  },
+  {
+   "id": "kenney/pipe-entrance",
+   "name": "pipe_entrance",
+   "file": "kenney-space-kit/Models/GLTF format/pipe_entrance.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.924,
+    0.8,
+    0.6
+   ],
+   "skinned": false,
+   "kb": 9
+  },
+  {
+   "id": "kenney/pipe-open",
+   "name": "pipe_open",
+   "file": "kenney-space-kit/Models/GLTF format/pipe_open.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.693,
+    0.6,
+    1.0
+   ],
+   "skinned": false,
+   "kb": 7
+  },
+  {
+   "id": "kenney/pipe-ramplarge",
+   "name": "pipe_rampLarge",
+   "file": "kenney-space-kit/Models/GLTF format/pipe_rampLarge.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.693,
+    1.2,
+    2.0
+   ],
+   "skinned": false,
+   "kb": 11
+  },
+  {
+   "id": "kenney/pipe-rampsmall",
+   "name": "pipe_rampSmall",
+   "file": "kenney-space-kit/Models/GLTF format/pipe_rampSmall.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.693,
+    0.9,
+    2.0
+   ],
+   "skinned": false,
+   "kb": 11
+  },
+  {
+   "id": "kenney/pipe-ring",
+   "name": "pipe_ring",
+   "file": "kenney-space-kit/Models/GLTF format/pipe_ring.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.924,
+    0.8,
+    1.0
+   ],
+   "skinned": false,
+   "kb": 10
+  },
+  {
+   "id": "kenney/pipe-ringhigh",
+   "name": "pipe_ringHigh",
+   "file": "kenney-space-kit/Models/GLTF format/pipe_ringHigh.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.924,
+    1.3,
+    1.0
+   ],
+   "skinned": false,
+   "kb": 14
+  },
+  {
+   "id": "kenney/pipe-ringhighend",
+   "name": "pipe_ringHighEnd",
+   "file": "kenney-space-kit/Models/GLTF format/pipe_ringHighEnd.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.924,
+    1.3,
+    0.8
+   ],
+   "skinned": false,
+   "kb": 14
+  },
+  {
+   "id": "kenney/pipe-ringsupport",
+   "name": "pipe_ringSupport",
+   "file": "kenney-space-kit/Models/GLTF format/pipe_ringSupport.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.924,
+    1.3,
+    0.4
+   ],
+   "skinned": false,
+   "kb": 8
+  },
+  {
+   "id": "kenney/pipe-split",
+   "name": "pipe_split",
+   "file": "kenney-space-kit/Models/GLTF format/pipe_split.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.0,
+    0.6,
+    0.846
+   ],
+   "skinned": false,
+   "kb": 10
+  },
+  {
+   "id": "kenney/pipe-straight",
+   "name": "pipe_straight",
+   "file": "kenney-space-kit/Models/GLTF format/pipe_straight.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.693,
+    0.6,
+    1.0
+   ],
+   "skinned": false,
+   "kb": 6
+  },
+  {
+   "id": "kenney/pipe-supporthigh",
+   "name": "pipe_supportHigh",
+   "file": "kenney-space-kit/Models/GLTF format/pipe_supportHigh.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.4,
+    1.0,
+    0.4
+   ],
+   "skinned": false,
+   "kb": 5
+  },
+  {
+   "id": "kenney/pipe-supportlow",
+   "name": "pipe_supportLow",
+   "file": "kenney-space-kit/Models/GLTF format/pipe_supportLow.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.4,
+    0.5,
+    0.4
+   ],
+   "skinned": false,
+   "kb": 5
+  },
+  {
+   "id": "kenney/platform-center",
+   "name": "platform_center",
+   "file": "kenney-space-kit/Models/GLTF format/platform_center.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.0,
+    0.0,
+    1.0
+   ],
+   "skinned": false,
+   "kb": 2
+  },
+  {
+   "id": "kenney/platform-corner",
+   "name": "platform_corner",
+   "file": "kenney-space-kit/Models/GLTF format/platform_corner.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.0,
+    0.1,
+    1.0
+   ],
+   "skinned": false,
+   "kb": 7
+  },
+  {
+   "id": "kenney/platform-corneropen",
+   "name": "platform_cornerOpen",
+   "file": "kenney-space-kit/Models/GLTF format/platform_cornerOpen.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.0,
+    0.1,
+    1.0
+   ],
+   "skinned": false,
+   "kb": 5
+  },
+  {
+   "id": "kenney/platform-cornerround",
+   "name": "platform_cornerRound",
+   "file": "kenney-space-kit/Models/GLTF format/platform_cornerRound.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.0,
+    0.1,
+    1.0
+   ],
+   "skinned": false,
+   "kb": 19
+  },
+  {
+   "id": "kenney/platform-end",
+   "name": "platform_end",
+   "file": "kenney-space-kit/Models/GLTF format/platform_end.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.0,
+    0.1,
+    1.0
+   ],
+   "skinned": false,
+   "kb": 6
+  },
+  {
+   "id": "kenney/platform-high",
+   "name": "platform_high",
+   "file": "kenney-space-kit/Models/GLTF format/platform_high.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.0,
+    1,
+    1.0
+   ],
+   "skinned": false,
+   "kb": 16
+  },
+  {
+   "id": "kenney/platform-large",
+   "name": "platform_large",
+   "file": "kenney-space-kit/Models/GLTF format/platform_large.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    2,
+    0.1,
+    2
+   ],
+   "skinned": false,
+   "kb": 6
+  },
+  {
+   "id": "kenney/platform-long",
+   "name": "platform_long",
+   "file": "kenney-space-kit/Models/GLTF format/platform_long.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    2,
+    0.1,
+    1.0
+   ],
+   "skinned": false,
+   "kb": 6
+  },
+  {
+   "id": "kenney/platform-low",
+   "name": "platform_low",
+   "file": "kenney-space-kit/Models/GLTF format/platform_low.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "skinned": false,
+   "kb": 11
+  },
+  {
+   "id": "kenney/platform-side",
+   "name": "platform_side",
+   "file": "kenney-space-kit/Models/GLTF format/platform_side.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.0,
+    0.1,
+    1.0
+   ],
+   "skinned": false,
+   "kb": 5
+  },
+  {
+   "id": "kenney/platform-small",
+   "name": "platform_small",
+   "file": "kenney-space-kit/Models/GLTF format/platform_small.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.0,
+    0.1,
+    1.0
+   ],
+   "skinned": false,
+   "kb": 6
+  },
+  {
+   "id": "kenney/platform-smalldiagonal",
+   "name": "platform_smallDiagonal",
+   "file": "kenney-space-kit/Models/GLTF format/platform_smallDiagonal.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.0,
+    0.1,
+    1.0
+   ],
+   "skinned": false,
+   "kb": 6
+  },
+  {
+   "id": "kenney/platform-straight",
+   "name": "platform_straight",
+   "file": "kenney-space-kit/Models/GLTF format/platform_straight.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.0,
+    0.1,
+    1.0
+   ],
+   "skinned": false,
+   "kb": 6
+  },
+  {
+   "id": "kenney/rail",
+   "name": "rail",
+   "file": "kenney-space-kit/Models/GLTF format/rail.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.8,
+    0.25,
+    0.05
+   ],
+   "skinned": false,
+   "kb": 6
+  },
+  {
+   "id": "kenney/rail-corner",
+   "name": "rail_corner",
+   "file": "kenney-space-kit/Models/GLTF format/rail_corner.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.9,
+    0.25,
+    0.9
+   ],
+   "skinned": false,
+   "kb": 10
+  },
+  {
+   "id": "kenney/rail-end",
+   "name": "rail_end",
+   "file": "kenney-space-kit/Models/GLTF format/rail_end.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.9,
+    0.25,
+    0.05
+   ],
+   "skinned": false,
+   "kb": 5
+  },
+  {
+   "id": "kenney/rail-middle",
+   "name": "rail_middle",
+   "file": "kenney-space-kit/Models/GLTF format/rail_middle.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.0,
+    0.25,
+    0.05
+   ],
+   "skinned": false,
+   "kb": 5
+  },
+  {
+   "id": "kenney/rock",
+   "name": "rock",
+   "file": "kenney-space-kit/Models/GLTF format/rock.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.801,
+    0.3,
+    0.851
+   ],
+   "skinned": false,
+   "kb": 13
+  },
+  {
+   "id": "kenney/rock-crystals",
+   "name": "rock_crystals",
+   "file": "kenney-space-kit/Models/GLTF format/rock_crystals.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.851,
+    0.337,
+    0.801
+   ],
+   "skinned": false,
+   "kb": 25
+  },
+  {
+   "id": "kenney/rock-crystalslargea",
+   "name": "rock_crystalsLargeA",
+   "file": "kenney-space-kit/Models/GLTF format/rock_crystalsLargeA.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.834,
+    0.541,
+    0.919
+   ],
+   "skinned": false,
+   "kb": 26
+  },
+  {
+   "id": "kenney/rock-crystalslargeb",
+   "name": "rock_crystalsLargeB",
+   "file": "kenney-space-kit/Models/GLTF format/rock_crystalsLargeB.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.939,
+    0.55,
+    0.932
+   ],
+   "skinned": false,
+   "kb": 25
+  },
+  {
+   "id": "kenney/rock-largea",
+   "name": "rock_largeA",
+   "file": "kenney-space-kit/Models/GLTF format/rock_largeA.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.919,
+    0.5,
+    0.834
+   ],
+   "skinned": false,
+   "kb": 13
+  },
+  {
+   "id": "kenney/rock-largeb",
+   "name": "rock_largeB",
+   "file": "kenney-space-kit/Models/GLTF format/rock_largeB.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.928,
+    0.5,
+    0.939
+   ],
+   "skinned": false,
+   "kb": 13
+  },
+  {
+   "id": "kenney/rocket-basea",
+   "name": "rocket_baseA",
+   "file": "kenney-space-kit/Models/GLTF format/rocket_baseA.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.8,
+    1.6,
+    1.8
+   ],
+   "skinned": false,
+   "kb": 21
+  },
+  {
+   "id": "kenney/rocket-baseb",
+   "name": "rocket_baseB",
+   "file": "kenney-space-kit/Models/GLTF format/rocket_baseB.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.8,
+    1.3,
+    1.8
+   ],
+   "skinned": false,
+   "kb": 20
+  },
+  {
+   "id": "kenney/rocket-finsa",
+   "name": "rocket_finsA",
+   "file": "kenney-space-kit/Models/GLTF format/rocket_finsA.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.2,
+    0.7,
+    1.2
+   ],
+   "skinned": false,
+   "kb": 13
+  },
+  {
+   "id": "kenney/rocket-finsb",
+   "name": "rocket_finsB",
+   "file": "kenney-space-kit/Models/GLTF format/rocket_finsB.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.2,
+    0.7,
+    1.2
+   ],
+   "skinned": false,
+   "kb": 16
+  },
+  {
+   "id": "kenney/rocket-fuela",
+   "name": "rocket_fuelA",
+   "file": "kenney-space-kit/Models/GLTF format/rocket_fuelA.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "skinned": false,
+   "kb": 7
+  },
+  {
+   "id": "kenney/rocket-fuelb",
+   "name": "rocket_fuelB",
+   "file": "kenney-space-kit/Models/GLTF format/rocket_fuelB.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "skinned": false,
+   "kb": 8
+  },
+  {
+   "id": "kenney/rocket-sidesa",
+   "name": "rocket_sidesA",
+   "file": "kenney-space-kit/Models/GLTF format/rocket_sidesA.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.0,
+    1,
+    1.0
+   ],
+   "skinned": false,
+   "kb": 14
+  },
+  {
+   "id": "kenney/rocket-sidesb",
+   "name": "rocket_sidesB",
+   "file": "kenney-space-kit/Models/GLTF format/rocket_sidesB.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.3,
+    1,
+    1.3
+   ],
+   "skinned": false,
+   "kb": 13
+  },
+  {
+   "id": "kenney/rocket-topa",
+   "name": "rocket_topA",
+   "file": "kenney-space-kit/Models/GLTF format/rocket_topA.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.0,
+    0.8,
+    1.0
+   ],
+   "skinned": false,
+   "kb": 6
+  },
+  {
+   "id": "kenney/rocket-topb",
+   "name": "rocket_topB",
+   "file": "kenney-space-kit/Models/GLTF format/rocket_topB.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.0,
+    1.1,
+    1.0
+   ],
+   "skinned": false,
+   "kb": 8
+  },
+  {
+   "id": "kenney/rocks-smalla",
+   "name": "rocks_smallA",
+   "file": "kenney-space-kit/Models/GLTF format/rocks_smallA.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.937,
+    0.105,
+    0.87
+   ],
+   "skinned": false,
+   "kb": 6
+  },
+  {
+   "id": "kenney/rocks-smallb",
+   "name": "rocks_smallB",
+   "file": "kenney-space-kit/Models/GLTF format/rocks_smallB.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.729,
+    0.186,
+    0.699
+   ],
+   "skinned": false,
+   "kb": 5
+  },
+  {
+   "id": "kenney/rover",
+   "name": "rover",
+   "file": "kenney-space-kit/Models/GLTF format/rover.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.3,
+    0.385,
+    0.35
+   ],
+   "skinned": false,
+   "kb": 13
+  },
+  {
+   "id": "kenney/satellitedish",
+   "name": "satelliteDish",
+   "file": "kenney-space-kit/Models/GLTF format/satelliteDish.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.688,
+    0.616,
+    0.566
+   ],
+   "skinned": false,
+   "kb": 19
+  },
+  {
+   "id": "kenney/satellitedish-detailed",
+   "name": "satelliteDish_detailed",
+   "file": "kenney-space-kit/Models/GLTF format/satelliteDish_detailed.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.7,
+    0.616,
+    0.7
+   ],
+   "skinned": false,
+   "kb": 25
+  },
+  {
+   "id": "kenney/satellitedish-large",
+   "name": "satelliteDish_large",
+   "file": "kenney-space-kit/Models/GLTF format/satelliteDish_large.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.849,
+    0.814,
+    0.737
+   ],
+   "skinned": false,
+   "kb": 14
+  },
+  {
+   "id": "kenney/stairs",
+   "name": "stairs",
+   "file": "kenney-space-kit/Models/GLTF format/stairs.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.3,
+    0.5,
+    0.7
+   ],
+   "skinned": false,
+   "kb": 14
+  },
+  {
+   "id": "kenney/stairs-corner",
+   "name": "stairs_corner",
+   "file": "kenney-space-kit/Models/GLTF format/stairs_corner.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.6,
+    0.5,
+    0.6
+   ],
+   "skinned": false,
+   "kb": 19
+  },
+  {
+   "id": "kenney/stairs-short",
+   "name": "stairs_short",
+   "file": "kenney-space-kit/Models/GLTF format/stairs_short.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.3,
+    0.275,
+    0.4
+   ],
+   "skinned": false,
+   "kb": 10
+  },
+  {
+   "id": "kenney/structure",
+   "name": "structure",
+   "file": "kenney-space-kit/Models/GLTF format/structure.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "skinned": false,
+   "kb": 11
+  },
+  {
+   "id": "kenney/structure-closed",
+   "name": "structure_closed",
+   "file": "kenney-space-kit/Models/GLTF format/structure_closed.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "skinned": false,
+   "kb": 15
+  },
+  {
+   "id": "kenney/structure-detailed",
+   "name": "structure_detailed",
+   "file": "kenney-space-kit/Models/GLTF format/structure_detailed.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "skinned": false,
+   "kb": 14
+  },
+  {
+   "id": "kenney/structure-diagonal",
+   "name": "structure_diagonal",
+   "file": "kenney-space-kit/Models/GLTF format/structure_diagonal.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.0,
+    1,
+    1.0
+   ],
+   "skinned": false,
+   "kb": 19
+  },
+  {
+   "id": "kenney/supports-high",
+   "name": "supports_high",
+   "file": "kenney-space-kit/Models/GLTF format/supports_high.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.825,
+    1,
+    0.825
+   ],
+   "skinned": false,
+   "kb": 20
+  },
+  {
+   "id": "kenney/supports-low",
+   "name": "supports_low",
+   "file": "kenney-space-kit/Models/GLTF format/supports_low.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.825,
+    0.5,
+    0.825
+   ],
+   "skinned": false,
+   "kb": 14
+  },
+  {
+   "id": "kenney/terrain",
+   "name": "terrain",
+   "file": "kenney-space-kit/Models/GLTF format/terrain.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.0,
+    0,
+    1.0
+   ],
+   "skinned": false,
+   "kb": 2
+  },
+  {
+   "id": "kenney/terrain-ramp",
+   "name": "terrain_ramp",
+   "file": "kenney-space-kit/Models/GLTF format/terrain_ramp.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "skinned": false,
+   "kb": 2
+  },
+  {
+   "id": "kenney/terrain-ramplarge",
+   "name": "terrain_rampLarge",
+   "file": "kenney-space-kit/Models/GLTF format/terrain_rampLarge.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.0,
+    0.5,
+    2.0
+   ],
+   "skinned": false,
+   "kb": 2
+  },
+  {
+   "id": "kenney/terrain-ramplarge-detailed",
+   "name": "terrain_rampLarge_detailed",
+   "file": "kenney-space-kit/Models/GLTF format/terrain_rampLarge_detailed.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.0,
+    0.5,
+    2.0
+   ],
+   "skinned": false,
+   "kb": 3
+  },
+  {
+   "id": "kenney/terrain-roadcorner",
+   "name": "terrain_roadCorner",
+   "file": "kenney-space-kit/Models/GLTF format/terrain_roadCorner.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.0,
+    0,
+    1.0
+   ],
+   "skinned": false,
+   "kb": 5
+  },
+  {
+   "id": "kenney/terrain-roadcross",
+   "name": "terrain_roadCross",
+   "file": "kenney-space-kit/Models/GLTF format/terrain_roadCross.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.0,
+    0,
+    1.0
+   ],
+   "skinned": false,
+   "kb": 4
+  },
+  {
+   "id": "kenney/terrain-roadend",
+   "name": "terrain_roadEnd",
+   "file": "kenney-space-kit/Models/GLTF format/terrain_roadEnd.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.0,
+    0,
+    1.0
+   ],
+   "skinned": false,
+   "kb": 4
+  },
+  {
+   "id": "kenney/terrain-roadsplit",
+   "name": "terrain_roadSplit",
+   "file": "kenney-space-kit/Models/GLTF format/terrain_roadSplit.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.0,
+    0.0,
+    1.0
+   ],
+   "skinned": false,
+   "kb": 7
+  },
+  {
+   "id": "kenney/terrain-roadstraight",
+   "name": "terrain_roadStraight",
+   "file": "kenney-space-kit/Models/GLTF format/terrain_roadStraight.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.0,
+    0,
+    1.0
+   ],
+   "skinned": false,
+   "kb": 2
+  },
+  {
+   "id": "kenney/terrain-side",
+   "name": "terrain_side",
+   "file": "kenney-space-kit/Models/GLTF format/terrain_side.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "skinned": false,
+   "kb": 2
+  },
+  {
+   "id": "kenney/terrain-sidecliff",
+   "name": "terrain_sideCliff",
+   "file": "kenney-space-kit/Models/GLTF format/terrain_sideCliff.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.5,
+    0.5,
+    1.0
+   ],
+   "skinned": false,
+   "kb": 3
+  },
+  {
+   "id": "kenney/terrain-sidecorner",
+   "name": "terrain_sideCorner",
+   "file": "kenney-space-kit/Models/GLTF format/terrain_sideCorner.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1,
+    0.5,
+    1.0
+   ],
+   "skinned": false,
+   "kb": 3
+  },
+  {
+   "id": "kenney/terrain-sidecornerinner",
+   "name": "terrain_sideCornerInner",
+   "file": "kenney-space-kit/Models/GLTF format/terrain_sideCornerInner.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1,
+    0.5,
+    1
+   ],
+   "skinned": false,
+   "kb": 2
+  },
+  {
+   "id": "kenney/terrain-sideend",
+   "name": "terrain_sideEnd",
+   "file": "kenney-space-kit/Models/GLTF format/terrain_sideEnd.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.0,
+    0.5,
+    1.0
+   ],
+   "skinned": false,
+   "kb": 3
+  },
+  {
+   "id": "kenney/turret-double",
+   "name": "turret_double",
+   "file": "kenney-space-kit/Models/GLTF format/turret_double.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.9,
+    0.4,
+    0.6
+   ],
+   "skinned": false,
+   "kb": 49
+  },
+  {
+   "id": "kenney/turret-single",
+   "name": "turret_single",
+   "file": "kenney-space-kit/Models/GLTF format/turret_single.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.6,
+    0.55,
+    0.7
+   ],
+   "skinned": false,
+   "kb": 38
+  },
+  {
+   "id": "kenney/weapon-gun",
+   "name": "weapon_gun",
+   "file": "kenney-space-kit/Models/GLTF format/weapon_gun.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.2,
+    0.45,
+    0.7
+   ],
+   "skinned": false,
+   "kb": 7
+  },
+  {
+   "id": "kenney/weapon-rifle",
+   "name": "weapon_rifle",
+   "file": "kenney-space-kit/Models/GLTF format/weapon_rifle.glb",
+   "source": "Kenney Space Kit (kenney.nl/assets/space-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.2,
+    0.55,
+    1.0
+   ],
+   "skinned": false,
+   "kb": 9
+  },
+  {
+   "id": "kenney/balcony-floor-center",
+   "name": "balcony-floor-center",
+   "file": "kenney-space-station-kit/Models/GLB format/balcony-floor-center.glb",
+   "source": "Kenney Space Station Kit (kenney.nl/assets/space-station-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.0,
+    0.15,
+    0.7
+   ],
+   "skinned": false,
+   "kb": 3
+  },
+  {
+   "id": "kenney/balcony-floor-corner",
+   "name": "balcony-floor-corner",
+   "file": "kenney-space-station-kit/Models/GLB format/balcony-floor-corner.glb",
+   "source": "Kenney Space Station Kit (kenney.nl/assets/space-station-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.7,
+    0.15,
+    0.7
+   ],
+   "skinned": false,
+   "kb": 4
+  },
+  {
+   "id": "kenney/balcony-floor",
+   "name": "balcony-floor",
+   "file": "kenney-space-station-kit/Models/GLB format/balcony-floor.glb",
+   "source": "Kenney Space Station Kit (kenney.nl/assets/space-station-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.0,
+    0.15,
+    0.7
+   ],
+   "skinned": false,
+   "kb": 5
+  },
+  {
+   "id": "kenney/balcony-rail-center",
+   "name": "balcony-rail-center",
+   "file": "kenney-space-station-kit/Models/GLB format/balcony-rail-center.glb",
+   "source": "Kenney Space Station Kit (kenney.nl/assets/space-station-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.0,
+    0.4,
+    0.2
+   ],
+   "skinned": false,
+   "kb": 5
+  },
+  {
+   "id": "kenney/balcony-rail-corner",
+   "name": "balcony-rail-corner",
+   "file": "kenney-space-station-kit/Models/GLB format/balcony-rail-corner.glb",
+   "source": "Kenney Space Station Kit (kenney.nl/assets/space-station-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.7,
+    0.4,
+    0.7
+   ],
+   "skinned": false,
+   "kb": 13
+  },
+  {
+   "id": "kenney/balcony-rail",
+   "name": "balcony-rail",
+   "file": "kenney-space-station-kit/Models/GLB format/balcony-rail.glb",
+   "source": "Kenney Space Station Kit (kenney.nl/assets/space-station-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.0,
+    0.4,
+    0.7
+   ],
+   "skinned": false,
+   "kb": 21
+  },
+  {
+   "id": "kenney/bed-double-cover",
+   "name": "bed-double-cover",
+   "file": "kenney-space-station-kit/Models/GLB format/bed-double-cover.glb",
+   "source": "Kenney Space Station Kit (kenney.nl/assets/space-station-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.1,
+    0.15,
+    0.5
+   ],
+   "skinned": false,
+   "kb": 5
+  },
+  {
+   "id": "kenney/bed-double",
+   "name": "bed-double",
+   "file": "kenney-space-station-kit/Models/GLB format/bed-double.glb",
+   "source": "Kenney Space Station Kit (kenney.nl/assets/space-station-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.0,
+    0.35,
+    1.0
+   ],
+   "skinned": false,
+   "kb": 7
+  },
+  {
+   "id": "kenney/bed-single-cover",
+   "name": "bed-single-cover",
+   "file": "kenney-space-station-kit/Models/GLB format/bed-single-cover.glb",
+   "source": "Kenney Space Station Kit (kenney.nl/assets/space-station-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.6,
+    0.15,
+    0.5
+   ],
+   "skinned": false,
+   "kb": 5
+  },
+  {
+   "id": "kenney/bed-single",
+   "name": "bed-single",
+   "file": "kenney-space-station-kit/Models/GLB format/bed-single.glb",
+   "source": "Kenney Space Station Kit (kenney.nl/assets/space-station-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.5,
+    0.35,
+    1.0
+   ],
+   "skinned": false,
+   "kb": 6
+  },
+  {
+   "id": "kenney/chair-armrest-headrest",
+   "name": "chair-armrest-headrest",
+   "file": "kenney-space-station-kit/Models/GLB format/chair-armrest-headrest.glb",
+   "source": "Kenney Space Station Kit (kenney.nl/assets/space-station-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.5,
+    0.7,
+    0.35
+   ],
+   "skinned": false,
+   "kb": 14
+  },
+  {
+   "id": "kenney/chair-armrest",
+   "name": "chair-armrest",
+   "file": "kenney-space-station-kit/Models/GLB format/chair-armrest.glb",
+   "source": "Kenney Space Station Kit (kenney.nl/assets/space-station-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.5,
+    0.55,
+    0.35
+   ],
+   "skinned": false,
+   "kb": 10
+  },
+  {
+   "id": "kenney/chair-cushion-headrest",
+   "name": "chair-cushion-headrest",
+   "file": "kenney-space-station-kit/Models/GLB format/chair-cushion-headrest.glb",
+   "source": "Kenney Space Station Kit (kenney.nl/assets/space-station-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.3,
+    0.7,
+    0.35
+   ],
+   "skinned": false,
+   "kb": 11
+  },
+  {
+   "id": "kenney/chair-cushion",
+   "name": "chair-cushion",
+   "file": "kenney-space-station-kit/Models/GLB format/chair-cushion.glb",
+   "source": "Kenney Space Station Kit (kenney.nl/assets/space-station-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.3,
+    0.55,
+    0.35
+   ],
+   "skinned": false,
+   "kb": 8
+  },
+  {
+   "id": "kenney/chair-headrest",
+   "name": "chair-headrest",
+   "file": "kenney-space-station-kit/Models/GLB format/chair-headrest.glb",
+   "source": "Kenney Space Station Kit (kenney.nl/assets/space-station-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.3,
+    0.7,
+    0.35
+   ],
+   "skinned": false,
+   "kb": 11
+  },
+  {
+   "id": "kenney/chair",
+   "name": "chair",
+   "file": "kenney-space-station-kit/Models/GLB format/chair.glb",
+   "source": "Kenney Space Station Kit (kenney.nl/assets/space-station-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.3,
+    0.55,
+    0.35
+   ],
+   "skinned": false,
+   "kb": 7
+  },
+  {
+   "id": "kenney/computer-screen",
+   "name": "computer-screen",
+   "file": "kenney-space-station-kit/Models/GLB format/computer-screen.glb",
+   "source": "Kenney Space Station Kit (kenney.nl/assets/space-station-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.8,
+    0.661,
+    0.438
+   ],
+   "skinned": false,
+   "kb": 19
+  },
+  {
+   "id": "kenney/computer-system",
+   "name": "computer-system",
+   "file": "kenney-space-station-kit/Models/GLB format/computer-system.glb",
+   "source": "Kenney Space Station Kit (kenney.nl/assets/space-station-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.9,
+    0.6,
+    0.695
+   ],
+   "skinned": false,
+   "kb": 17
+  },
+  {
+   "id": "kenney/computer-wide",
+   "name": "computer-wide",
+   "file": "kenney-space-station-kit/Models/GLB format/computer-wide.glb",
+   "source": "Kenney Space Station Kit (kenney.nl/assets/space-station-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.8,
+    0.497,
+    0.533
+   ],
+   "skinned": false,
+   "kb": 17
+  },
+  {
+   "id": "kenney/computer",
+   "name": "computer",
+   "file": "kenney-space-station-kit/Models/GLB format/computer.glb",
+   "source": "Kenney Space Station Kit (kenney.nl/assets/space-station-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.4,
+    0.661,
+    0.438
+   ],
+   "skinned": false,
+   "kb": 13
+  },
+  {
+   "id": "kenney/container-flat-open",
+   "name": "container-flat-open",
+   "file": "kenney-space-station-kit/Models/GLB format/container-flat-open.glb",
+   "source": "Kenney Space Station Kit (kenney.nl/assets/space-station-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.659,
+    0.6,
+    0.991
+   ],
+   "skinned": false,
+   "kb": 13
+  },
+  {
+   "id": "kenney/container-flat",
+   "name": "container-flat",
+   "file": "kenney-space-station-kit/Models/GLB format/container-flat.glb",
+   "source": "Kenney Space Station Kit (kenney.nl/assets/space-station-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.659,
+    0.6,
+    1.091
+   ],
+   "skinned": false,
+   "kb": 12
+  },
+  {
+   "id": "kenney/container-tall",
+   "name": "container-tall",
+   "file": "kenney-space-station-kit/Models/GLB format/container-tall.glb",
+   "source": "Kenney Space Station Kit (kenney.nl/assets/space-station-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.8,
+    0.9,
+    0.8
+   ],
+   "skinned": false,
+   "kb": 13
+  },
+  {
+   "id": "kenney/container-wide",
+   "name": "container-wide",
+   "file": "kenney-space-station-kit/Models/GLB format/container-wide.glb",
+   "source": "Kenney Space Station Kit (kenney.nl/assets/space-station-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.6,
+    0.7,
+    0.6
+   ],
+   "skinned": false,
+   "kb": 12
+  },
+  {
+   "id": "kenney/container",
+   "name": "container",
+   "file": "kenney-space-station-kit/Models/GLB format/container.glb",
+   "source": "Kenney Space Station Kit (kenney.nl/assets/space-station-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.575,
+    0.6,
+    0.575
+   ],
+   "skinned": false,
+   "kb": 9
+  },
+  {
+   "id": "kenney/display-wall-wide",
+   "name": "display-wall-wide",
+   "file": "kenney-space-station-kit/Models/GLB format/display-wall-wide.glb",
+   "source": "Kenney Space Station Kit (kenney.nl/assets/space-station-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.6,
+    0.461,
+    0.384
+   ],
+   "skinned": false,
+   "kb": 10
+  },
+  {
+   "id": "kenney/display-wall",
+   "name": "display-wall",
+   "file": "kenney-space-station-kit/Models/GLB format/display-wall.glb",
+   "source": "Kenney Space Station Kit (kenney.nl/assets/space-station-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.4,
+    0.461,
+    0.384
+   ],
+   "skinned": false,
+   "kb": 9
+  },
+  {
+   "id": "kenney/door-double-closed",
+   "name": "door-double-closed",
+   "file": "kenney-space-station-kit/Models/GLB format/door-double-closed.glb",
+   "source": "Kenney Space Station Kit (kenney.nl/assets/space-station-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.6,
+    0.7,
+    0.1
+   ],
+   "skinned": false,
+   "kb": 7
+  },
+  {
+   "id": "kenney/door-double-half",
+   "name": "door-double-half",
+   "file": "kenney-space-station-kit/Models/GLB format/door-double-half.glb",
+   "source": "Kenney Space Station Kit (kenney.nl/assets/space-station-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.6,
+    0.7,
+    0.1
+   ],
+   "skinned": false,
+   "kb": 5
+  },
+  {
+   "id": "kenney/door-double",
+   "name": "door-double",
+   "file": "kenney-space-station-kit/Models/GLB format/door-double.glb",
+   "source": "Kenney Space Station Kit (kenney.nl/assets/space-station-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.6,
+    0.7,
+    0.1
+   ],
+   "skinned": false,
+   "kb": 5
+  },
+  {
+   "id": "kenney/door-single-closed",
+   "name": "door-single-closed",
+   "file": "kenney-space-station-kit/Models/GLB format/door-single-closed.glb",
+   "source": "Kenney Space Station Kit (kenney.nl/assets/space-station-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.4,
+    0.7,
+    0.1
+   ],
+   "skinned": false,
+   "kb": 7
+  },
+  {
+   "id": "kenney/door-single-half",
+   "name": "door-single-half",
+   "file": "kenney-space-station-kit/Models/GLB format/door-single-half.glb",
+   "source": "Kenney Space Station Kit (kenney.nl/assets/space-station-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.4,
+    0.7,
+    0.1
+   ],
+   "skinned": false,
+   "kb": 5
+  },
+  {
+   "id": "kenney/door-single",
+   "name": "door-single",
+   "file": "kenney-space-station-kit/Models/GLB format/door-single.glb",
+   "source": "Kenney Space Station Kit (kenney.nl/assets/space-station-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.4,
+    0.7,
+    0.1
+   ],
+   "skinned": false,
+   "kb": 5
+  },
+  {
+   "id": "kenney/floor-corner",
+   "name": "floor-corner",
+   "file": "kenney-space-station-kit/Models/GLB format/floor-corner.glb",
+   "source": "Kenney Space Station Kit (kenney.nl/assets/space-station-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.0,
+    0.3,
+    1.0
+   ],
+   "skinned": false,
+   "kb": 3
+  },
+  {
+   "id": "kenney/floor-detail",
+   "name": "floor-detail",
+   "file": "kenney-space-station-kit/Models/GLB format/floor-detail.glb",
+   "source": "Kenney Space Station Kit (kenney.nl/assets/space-station-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.0,
+    0.325,
+    1.0
+   ],
+   "skinned": false,
+   "kb": 5
+  },
+  {
+   "id": "kenney/floor-panel-corner",
+   "name": "floor-panel-corner",
+   "file": "kenney-space-station-kit/Models/GLB format/floor-panel-corner.glb",
+   "source": "Kenney Space Station Kit (kenney.nl/assets/space-station-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.0,
+    0.3,
+    1.0
+   ],
+   "skinned": false,
+   "kb": 6
+  },
+  {
+   "id": "kenney/floor-panel-end",
+   "name": "floor-panel-end",
+   "file": "kenney-space-station-kit/Models/GLB format/floor-panel-end.glb",
+   "source": "Kenney Space Station Kit (kenney.nl/assets/space-station-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.0,
+    0.3,
+    1.0
+   ],
+   "skinned": false,
+   "kb": 6
+  },
+  {
+   "id": "kenney/floor-panel-straight",
+   "name": "floor-panel-straight",
+   "file": "kenney-space-station-kit/Models/GLB format/floor-panel-straight.glb",
+   "source": "Kenney Space Station Kit (kenney.nl/assets/space-station-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.0,
+    0.3,
+    1.0
+   ],
+   "skinned": false,
+   "kb": 6
+  },
+  {
+   "id": "kenney/floor-panel",
+   "name": "floor-panel",
+   "file": "kenney-space-station-kit/Models/GLB format/floor-panel.glb",
+   "source": "Kenney Space Station Kit (kenney.nl/assets/space-station-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.0,
+    0.3,
+    1.0
+   ],
+   "skinned": false,
+   "kb": 9
+  },
+  {
+   "id": "kenney/floor",
+   "name": "floor",
+   "file": "kenney-space-station-kit/Models/GLB format/floor.glb",
+   "source": "Kenney Space Station Kit (kenney.nl/assets/space-station-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.0,
+    0.3,
+    1.0
+   ],
+   "skinned": false,
+   "kb": 3
+  },
+  {
+   "id": "kenney/pipe-bend-diagonal",
+   "name": "pipe-bend-diagonal",
+   "file": "kenney-space-station-kit/Models/GLB format/pipe-bend-diagonal.glb",
+   "source": "Kenney Space Station Kit (kenney.nl/assets/space-station-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.426,
+    0.607,
+    0.285
+   ],
+   "skinned": false,
+   "kb": 6
+  },
+  {
+   "id": "kenney/pipe-bend",
+   "name": "pipe-bend",
+   "file": "kenney-space-station-kit/Models/GLB format/pipe-bend.glb",
+   "source": "Kenney Space Station Kit (kenney.nl/assets/space-station-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.5,
+    0.5,
+    0.285
+   ],
+   "skinned": false,
+   "kb": 6
+  },
+  {
+   "id": "kenney/pipe-end-colored",
+   "name": "pipe-end-colored",
+   "file": "kenney-space-station-kit/Models/GLB format/pipe-end-colored.glb",
+   "source": "Kenney Space Station Kit (kenney.nl/assets/space-station-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.346,
+    0.5,
+    0.4
+   ],
+   "skinned": false,
+   "kb": 5
+  },
+  {
+   "id": "kenney/pipe-end",
+   "name": "pipe-end",
+   "file": "kenney-space-station-kit/Models/GLB format/pipe-end.glb",
+   "source": "Kenney Space Station Kit (kenney.nl/assets/space-station-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.346,
+    0.5,
+    0.4
+   ],
+   "skinned": false,
+   "kb": 5
+  },
+  {
+   "id": "kenney/pipe-ring-colored",
+   "name": "pipe-ring-colored",
+   "file": "kenney-space-station-kit/Models/GLB format/pipe-ring-colored.glb",
+   "source": "Kenney Space Station Kit (kenney.nl/assets/space-station-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.346,
+    0.5,
+    0.4
+   ],
+   "skinned": false,
+   "kb": 5
+  },
+  {
+   "id": "kenney/pipe-ring",
+   "name": "pipe-ring",
+   "file": "kenney-space-station-kit/Models/GLB format/pipe-ring.glb",
+   "source": "Kenney Space Station Kit (kenney.nl/assets/space-station-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.346,
+    0.5,
+    0.4
+   ],
+   "skinned": false,
+   "kb": 5
+  },
+  {
+   "id": "kenney/pipe",
+   "name": "pipe",
+   "file": "kenney-space-station-kit/Models/GLB format/pipe.glb",
+   "source": "Kenney Space Station Kit (kenney.nl/assets/space-station-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.246,
+    0.5,
+    0.285
+   ],
+   "skinned": false,
+   "kb": 3
+  },
+  {
+   "id": "kenney/rail-narrow",
+   "name": "rail-narrow",
+   "file": "kenney-space-station-kit/Models/GLB format/rail-narrow.glb",
+   "source": "Kenney Space Station Kit (kenney.nl/assets/space-station-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.5,
+    0.4,
+    0.1
+   ],
+   "skinned": false,
+   "kb": 9
+  },
+  {
+   "id": "kenney/rail",
+   "name": "rail",
+   "file": "kenney-space-station-kit/Models/GLB format/rail.glb",
+   "source": "Kenney Space Station Kit (kenney.nl/assets/space-station-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.0,
+    0.4,
+    0.1
+   ],
+   "skinned": false,
+   "kb": 9
+  },
+  {
+   "id": "kenney/rocks",
+   "name": "rocks",
+   "file": "kenney-space-station-kit/Models/GLB format/rocks.glb",
+   "source": "Kenney Space Station Kit (kenney.nl/assets/space-station-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.111,
+    0.353,
+    1.017
+   ],
+   "skinned": false,
+   "kb": 9
+  },
+  {
+   "id": "kenney/skip-rocks",
+   "name": "skip-rocks",
+   "file": "kenney-space-station-kit/Models/GLB format/skip-rocks.glb",
+   "source": "Kenney Space Station Kit (kenney.nl/assets/space-station-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.7,
+    0.7,
+    1.2
+   ],
+   "skinned": false,
+   "kb": 13
+  },
+  {
+   "id": "kenney/skip",
+   "name": "skip",
+   "file": "kenney-space-station-kit/Models/GLB format/skip.glb",
+   "source": "Kenney Space Station Kit (kenney.nl/assets/space-station-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.7,
+    0.5,
+    1.2
+   ],
+   "skinned": false,
+   "kb": 9
+  },
+  {
+   "id": "kenney/stairs-corner-inner",
+   "name": "stairs-corner-inner",
+   "file": "kenney-space-station-kit/Models/GLB format/stairs-corner-inner.glb",
+   "source": "Kenney Space Station Kit (kenney.nl/assets/space-station-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.0,
+    0.3,
+    1.0
+   ],
+   "skinned": false,
+   "kb": 7
+  },
+  {
+   "id": "kenney/stairs-corner",
+   "name": "stairs-corner",
+   "file": "kenney-space-station-kit/Models/GLB format/stairs-corner.glb",
+   "source": "Kenney Space Station Kit (kenney.nl/assets/space-station-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.0,
+    0.3,
+    1.0
+   ],
+   "skinned": false,
+   "kb": 9
+  },
+  {
+   "id": "kenney/stairs-handrail-single",
+   "name": "stairs-handrail-single",
+   "file": "kenney-space-station-kit/Models/GLB format/stairs-handrail-single.glb",
+   "source": "Kenney Space Station Kit (kenney.nl/assets/space-station-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.1,
+    0.562,
+    1.0
+   ],
+   "skinned": false,
+   "kb": 5
+  },
+  {
+   "id": "kenney/stairs-handrail",
+   "name": "stairs-handrail",
+   "file": "kenney-space-station-kit/Models/GLB format/stairs-handrail.glb",
+   "source": "Kenney Space Station Kit (kenney.nl/assets/space-station-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.0,
+    0.562,
+    1.0
+   ],
+   "skinned": false,
+   "kb": 8
+  },
+  {
+   "id": "kenney/stairs-ramp",
+   "name": "stairs-ramp",
+   "file": "kenney-space-station-kit/Models/GLB format/stairs-ramp.glb",
+   "source": "Kenney Space Station Kit (kenney.nl/assets/space-station-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.0,
+    0.3,
+    1.0
+   ],
+   "skinned": false,
+   "kb": 7
+  },
+  {
+   "id": "kenney/stairs-small-center",
+   "name": "stairs-small-center",
+   "file": "kenney-space-station-kit/Models/GLB format/stairs-small-center.glb",
+   "source": "Kenney Space Station Kit (kenney.nl/assets/space-station-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.0,
+    0.3,
+    0.3
+   ],
+   "skinned": false,
+   "kb": 4
+  },
+  {
+   "id": "kenney/stairs-small-corner-inner",
+   "name": "stairs-small-corner-inner",
+   "file": "kenney-space-station-kit/Models/GLB format/stairs-small-corner-inner.glb",
+   "source": "Kenney Space Station Kit (kenney.nl/assets/space-station-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.3,
+    0.3,
+    0.3
+   ],
+   "skinned": false,
+   "kb": 5
+  },
+  {
+   "id": "kenney/stairs-small-corner",
+   "name": "stairs-small-corner",
+   "file": "kenney-space-station-kit/Models/GLB format/stairs-small-corner.glb",
+   "source": "Kenney Space Station Kit (kenney.nl/assets/space-station-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.3,
+    0.3,
+    0.3
+   ],
+   "skinned": false,
+   "kb": 6
+  },
+  {
+   "id": "kenney/stairs-small-edge-handrail",
+   "name": "stairs-small-edge-handrail",
+   "file": "kenney-space-station-kit/Models/GLB format/stairs-small-edge-handrail.glb",
+   "source": "Kenney Space Station Kit (kenney.nl/assets/space-station-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.0,
+    0.7,
+    0.4
+   ],
+   "skinned": false,
+   "kb": 9
+  },
+  {
+   "id": "kenney/stairs-small-edge",
+   "name": "stairs-small-edge",
+   "file": "kenney-space-station-kit/Models/GLB format/stairs-small-edge.glb",
+   "source": "Kenney Space Station Kit (kenney.nl/assets/space-station-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.0,
+    0.4,
+    0.4
+   ],
+   "skinned": false,
+   "kb": 5
+  },
+  {
+   "id": "kenney/stairs-small-edges-handrail",
+   "name": "stairs-small-edges-handrail",
+   "file": "kenney-space-station-kit/Models/GLB format/stairs-small-edges-handrail.glb",
+   "source": "Kenney Space Station Kit (kenney.nl/assets/space-station-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.0,
+    0.7,
+    0.4
+   ],
+   "skinned": false,
+   "kb": 14
+  },
+  {
+   "id": "kenney/stairs-small-edges",
+   "name": "stairs-small-edges",
+   "file": "kenney-space-station-kit/Models/GLB format/stairs-small-edges.glb",
+   "source": "Kenney Space Station Kit (kenney.nl/assets/space-station-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.0,
+    0.4,
+    0.4
+   ],
+   "skinned": false,
+   "kb": 6
+  },
+  {
+   "id": "kenney/stairs",
+   "name": "stairs",
+   "file": "kenney-space-station-kit/Models/GLB format/stairs.glb",
+   "source": "Kenney Space Station Kit (kenney.nl/assets/space-station-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.0,
+    0.3,
+    1.0
+   ],
+   "skinned": false,
+   "kb": 6
+  },
+  {
+   "id": "kenney/structure-barrier-high",
+   "name": "structure-barrier-high",
+   "file": "kenney-space-station-kit/Models/GLB format/structure-barrier-high.glb",
+   "source": "Kenney Space Station Kit (kenney.nl/assets/space-station-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.0,
+    0.9,
+    1.0
+   ],
+   "skinned": false,
+   "kb": 43
+  },
+  {
+   "id": "kenney/structure-barrier",
+   "name": "structure-barrier",
+   "file": "kenney-space-station-kit/Models/GLB format/structure-barrier.glb",
+   "source": "Kenney Space Station Kit (kenney.nl/assets/space-station-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.0,
+    0.9,
+    1.0
+   ],
+   "skinned": false,
+   "kb": 43
+  },
+  {
+   "id": "kenney/structure-panel",
+   "name": "structure-panel",
+   "file": "kenney-space-station-kit/Models/GLB format/structure-panel.glb",
+   "source": "Kenney Space Station Kit (kenney.nl/assets/space-station-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.85,
+    0.125,
+    0.85
+   ],
+   "skinned": false,
+   "kb": 12
+  },
+  {
+   "id": "kenney/structure",
+   "name": "structure",
+   "file": "kenney-space-station-kit/Models/GLB format/structure.glb",
+   "source": "Kenney Space Station Kit (kenney.nl/assets/space-station-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.0,
+    0.9,
+    1.0
+   ],
+   "skinned": false,
+   "kb": 29
+  },
+  {
+   "id": "kenney/table-display-planet",
+   "name": "table-display-planet",
+   "file": "kenney-space-station-kit/Models/GLB format/table-display-planet.glb",
+   "source": "Kenney Space Station Kit (kenney.nl/assets/space-station-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.693,
+    0.2,
+    0.7
+   ],
+   "skinned": false,
+   "kb": 16
+  },
+  {
+   "id": "kenney/table-display-small",
+   "name": "table-display-small",
+   "file": "kenney-space-station-kit/Models/GLB format/table-display-small.glb",
+   "source": "Kenney Space Station Kit (kenney.nl/assets/space-station-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.841,
+    0.411,
+    0.816
+   ],
+   "skinned": false,
+   "kb": 28
+  },
+  {
+   "id": "kenney/table-display",
+   "name": "table-display",
+   "file": "kenney-space-station-kit/Models/GLB format/table-display.glb",
+   "source": "Kenney Space Station Kit (kenney.nl/assets/space-station-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.241,
+    0.45,
+    0.816
+   ],
+   "skinned": false,
+   "kb": 24
+  },
+  {
+   "id": "kenney/table-inset-small",
+   "name": "table-inset-small",
+   "file": "kenney-space-station-kit/Models/GLB format/table-inset-small.glb",
+   "source": "Kenney Space Station Kit (kenney.nl/assets/space-station-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.841,
+    0.4,
+    0.741
+   ],
+   "skinned": false,
+   "kb": 12
+  },
+  {
+   "id": "kenney/table-inset",
+   "name": "table-inset",
+   "file": "kenney-space-station-kit/Models/GLB format/table-inset.glb",
+   "source": "Kenney Space Station Kit (kenney.nl/assets/space-station-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.241,
+    0.4,
+    0.741
+   ],
+   "skinned": false,
+   "kb": 12
+  },
+  {
+   "id": "kenney/table-large",
+   "name": "table-large",
+   "file": "kenney-space-station-kit/Models/GLB format/table-large.glb",
+   "source": "Kenney Space Station Kit (kenney.nl/assets/space-station-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.4,
+    0.4,
+    0.9
+   ],
+   "skinned": false,
+   "kb": 10
+  },
+  {
+   "id": "kenney/table",
+   "name": "table",
+   "file": "kenney-space-station-kit/Models/GLB format/table.glb",
+   "source": "Kenney Space Station Kit (kenney.nl/assets/space-station-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.1,
+    0.4,
+    0.6
+   ],
+   "skinned": false,
+   "kb": 10
+  },
+  {
+   "id": "kenney/wall-banner",
+   "name": "wall-banner",
+   "file": "kenney-space-station-kit/Models/GLB format/wall-banner.glb",
+   "source": "Kenney Space Station Kit (kenney.nl/assets/space-station-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.0,
+    1.0,
+    0.3
+   ],
+   "skinned": false,
+   "kb": 6
+  },
+  {
+   "id": "kenney/wall-corner-banner",
+   "name": "wall-corner-banner",
+   "file": "kenney-space-station-kit/Models/GLB format/wall-corner-banner.glb",
+   "source": "Kenney Space Station Kit (kenney.nl/assets/space-station-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.8,
+    1.0,
+    0.8
+   ],
+   "skinned": false,
+   "kb": 10
+  },
+  {
+   "id": "kenney/wall-corner-round-banner",
+   "name": "wall-corner-round-banner",
+   "file": "kenney-space-station-kit/Models/GLB format/wall-corner-round-banner.glb",
+   "source": "Kenney Space Station Kit (kenney.nl/assets/space-station-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.8,
+    1.0,
+    0.8
+   ],
+   "skinned": false,
+   "kb": 18
+  },
+  {
+   "id": "kenney/wall-corner-round",
+   "name": "wall-corner-round",
+   "file": "kenney-space-station-kit/Models/GLB format/wall-corner-round.glb",
+   "source": "Kenney Space Station Kit (kenney.nl/assets/space-station-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.8,
+    1.0,
+    0.8
+   ],
+   "skinned": false,
+   "kb": 16
+  },
+  {
+   "id": "kenney/wall-corner",
+   "name": "wall-corner",
+   "file": "kenney-space-station-kit/Models/GLB format/wall-corner.glb",
+   "source": "Kenney Space Station Kit (kenney.nl/assets/space-station-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.8,
+    1.0,
+    0.8
+   ],
+   "skinned": false,
+   "kb": 9
+  },
+  {
+   "id": "kenney/wall-detail",
+   "name": "wall-detail",
+   "file": "kenney-space-station-kit/Models/GLB format/wall-detail.glb",
+   "source": "Kenney Space Station Kit (kenney.nl/assets/space-station-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.4,
+    0.7,
+    0.26
+   ],
+   "skinned": false,
+   "kb": 15
+  },
+  {
+   "id": "kenney/wall-door-banner",
+   "name": "wall-door-banner",
+   "file": "kenney-space-station-kit/Models/GLB format/wall-door-banner.glb",
+   "source": "Kenney Space Station Kit (kenney.nl/assets/space-station-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.0,
+    1.0,
+    0.3
+   ],
+   "skinned": false,
+   "kb": 11
+  },
+  {
+   "id": "kenney/wall-door-center",
+   "name": "wall-door-center",
+   "file": "kenney-space-station-kit/Models/GLB format/wall-door-center.glb",
+   "source": "Kenney Space Station Kit (kenney.nl/assets/space-station-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.0,
+    0.3,
+    0.3
+   ],
+   "skinned": false,
+   "kb": 4
+  },
+  {
+   "id": "kenney/wall-door-edge-banner",
+   "name": "wall-door-edge-banner",
+   "file": "kenney-space-station-kit/Models/GLB format/wall-door-edge-banner.glb",
+   "source": "Kenney Space Station Kit (kenney.nl/assets/space-station-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.0,
+    1.0,
+    0.3
+   ],
+   "skinned": false,
+   "kb": 7
+  },
+  {
+   "id": "kenney/wall-door-edge",
+   "name": "wall-door-edge",
+   "file": "kenney-space-station-kit/Models/GLB format/wall-door-edge.glb",
+   "source": "Kenney Space Station Kit (kenney.nl/assets/space-station-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.0,
+    1.0,
+    0.3
+   ],
+   "skinned": false,
+   "kb": 7
+  },
+  {
+   "id": "kenney/wall-door-wide-banner",
+   "name": "wall-door-wide-banner",
+   "file": "kenney-space-station-kit/Models/GLB format/wall-door-wide-banner.glb",
+   "source": "Kenney Space Station Kit (kenney.nl/assets/space-station-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.0,
+    1.0,
+    0.3
+   ],
+   "skinned": false,
+   "kb": 11
+  },
+  {
+   "id": "kenney/wall-door-wide",
+   "name": "wall-door-wide",
+   "file": "kenney-space-station-kit/Models/GLB format/wall-door-wide.glb",
+   "source": "Kenney Space Station Kit (kenney.nl/assets/space-station-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.0,
+    1.0,
+    0.3
+   ],
+   "skinned": false,
+   "kb": 10
+  },
+  {
+   "id": "kenney/wall-door",
+   "name": "wall-door",
+   "file": "kenney-space-station-kit/Models/GLB format/wall-door.glb",
+   "source": "Kenney Space Station Kit (kenney.nl/assets/space-station-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.0,
+    1.0,
+    0.3
+   ],
+   "skinned": false,
+   "kb": 10
+  },
+  {
+   "id": "kenney/wall-pillar-banner",
+   "name": "wall-pillar-banner",
+   "file": "kenney-space-station-kit/Models/GLB format/wall-pillar-banner.glb",
+   "source": "Kenney Space Station Kit (kenney.nl/assets/space-station-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.0,
+    1.0,
+    0.5
+   ],
+   "skinned": false,
+   "kb": 16
+  },
+  {
+   "id": "kenney/wall-pillar",
+   "name": "wall-pillar",
+   "file": "kenney-space-station-kit/Models/GLB format/wall-pillar.glb",
+   "source": "Kenney Space Station Kit (kenney.nl/assets/space-station-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.0,
+    1.0,
+    0.5
+   ],
+   "skinned": false,
+   "kb": 9
+  },
+  {
+   "id": "kenney/wall-switch",
+   "name": "wall-switch",
+   "file": "kenney-space-station-kit/Models/GLB format/wall-switch.glb",
+   "source": "Kenney Space Station Kit (kenney.nl/assets/space-station-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.1,
+    0.2,
+    0.025
+   ],
+   "skinned": false,
+   "kb": 3
+  },
+  {
+   "id": "kenney/wall-window-banner",
+   "name": "wall-window-banner",
+   "file": "kenney-space-station-kit/Models/GLB format/wall-window-banner.glb",
+   "source": "Kenney Space Station Kit (kenney.nl/assets/space-station-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.0,
+    1.0,
+    0.3
+   ],
+   "skinned": false,
+   "kb": 10
+  },
+  {
+   "id": "kenney/wall-window-frame",
+   "name": "wall-window-frame",
+   "file": "kenney-space-station-kit/Models/GLB format/wall-window-frame.glb",
+   "source": "Kenney Space Station Kit (kenney.nl/assets/space-station-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.6,
+    0.4,
+    0.1
+   ],
+   "skinned": false,
+   "kb": 4
+  },
+  {
+   "id": "kenney/wall-window-shutters",
+   "name": "wall-window-shutters",
+   "file": "kenney-space-station-kit/Models/GLB format/wall-window-shutters.glb",
+   "source": "Kenney Space Station Kit (kenney.nl/assets/space-station-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.6,
+    0.4,
+    0.1
+   ],
+   "skinned": false,
+   "kb": 5
+  },
+  {
+   "id": "kenney/wall-window",
+   "name": "wall-window",
+   "file": "kenney-space-station-kit/Models/GLB format/wall-window.glb",
+   "source": "Kenney Space Station Kit (kenney.nl/assets/space-station-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.0,
+    1.0,
+    0.3
+   ],
+   "skinned": false,
+   "kb": 9
+  },
+  {
+   "id": "kenney/wall",
+   "name": "wall",
+   "file": "kenney-space-station-kit/Models/GLB format/wall.glb",
+   "source": "Kenney Space Station Kit (kenney.nl/assets/space-station-kit)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    1.0,
+    1.0,
+    0.3
+   ],
+   "skinned": false,
+   "kb": 5
+  },
+  {
+   "id": "quaternius/astronaut-0d54w8yfra",
+   "name": "Astronaut-0D54W8yfrA",
+   "file": "quaternius-ultimate-space-kit/Astronaut-0D54W8yfrA.glb",
+   "source": "Quaternius Ultimate Space Kit (quaternius.com/packs/ultimatespacekit.html; file from opengameart.org)",
+   "license": "cc0",
+   "animations": [
+    "CharacterArmature|Death",
+    "CharacterArmature|Duck",
+    "CharacterArmature|HitReact",
+    "CharacterArmature|Idle",
+    "CharacterArmature|Idle_Gun",
+    "CharacterArmature|Jump",
+    "CharacterArmature|Jump_Idle",
+    "CharacterArmature|Jump_Land",
+    "CharacterArmature|No",
+    "CharacterArmature|Punch",
+    "CharacterArmature|Run",
+    "CharacterArmature|Run_Gun",
+    "CharacterArmature|Run_Gun_Shoot",
+    "CharacterArmature|Walk",
+    "CharacterArmature|Walk_Gun",
+    "CharacterArmature|Wave",
+    "CharacterArmature|Weapon",
+    "CharacterArmature|Yes"
+   ],
+   "draco": false,
+   "mesh_size": [
+    0.046,
+    0.017,
+    0.029
+   ],
+   "skinned": true,
+   "kb": 716
+  },
+  {
+   "id": "quaternius/astronaut-ogesh89nmx",
+   "name": "Astronaut-OgeSH89Nmx",
+   "file": "quaternius-ultimate-space-kit/Astronaut-OgeSH89Nmx.glb",
+   "source": "Quaternius Ultimate Space Kit (quaternius.com/packs/ultimatespacekit.html; file from opengameart.org)",
+   "license": "cc0",
+   "animations": [
+    "CharacterArmature|Death",
+    "CharacterArmature|Duck",
+    "CharacterArmature|HitReact",
+    "CharacterArmature|Idle",
+    "CharacterArmature|Idle_Gun",
+    "CharacterArmature|Jump",
+    "CharacterArmature|Jump_Idle",
+    "CharacterArmature|Jump_Land",
+    "CharacterArmature|No",
+    "CharacterArmature|Punch",
+    "CharacterArmature|Run",
+    "CharacterArmature|Run_Gun",
+    "CharacterArmature|Run_Gun_Shoot",
+    "CharacterArmature|Walk",
+    "CharacterArmature|Walk_Gun",
+    "CharacterArmature|Wave",
+    "CharacterArmature|Weapon",
+    "CharacterArmature|Yes"
+   ],
+   "draco": false,
+   "mesh_size": [
+    0.046,
+    0.017,
+    0.03
+   ],
+   "skinned": true,
+   "kb": 738
+  },
+  {
+   "id": "quaternius/astronaut",
+   "name": "Astronaut",
+   "file": "quaternius-ultimate-space-kit/Astronaut.glb",
+   "source": "Quaternius Ultimate Space Kit (quaternius.com/packs/ultimatespacekit.html; file from opengameart.org)",
+   "license": "cc0",
+   "animations": [
+    "CharacterArmature|Death",
+    "CharacterArmature|Duck",
+    "CharacterArmature|HitReact",
+    "CharacterArmature|Idle",
+    "CharacterArmature|Idle_Gun",
+    "CharacterArmature|Jump",
+    "CharacterArmature|Jump_Idle",
+    "CharacterArmature|Jump_Land",
+    "CharacterArmature|No",
+    "CharacterArmature|Punch",
+    "CharacterArmature|Run",
+    "CharacterArmature|Run_Gun",
+    "CharacterArmature|Run_Gun_Shoot",
+    "CharacterArmature|Walk",
+    "CharacterArmature|Walk_Gun",
+    "CharacterArmature|Wave",
+    "CharacterArmature|Weapon",
+    "CharacterArmature|Yes"
+   ],
+   "draco": false,
+   "mesh_size": [
+    0.046,
+    0.017,
+    0.03
+   ],
+   "skinned": true,
+   "kb": 685
+  },
+  {
+   "id": "quaternius/base-large",
+   "name": "Base Large",
+   "file": "quaternius-ultimate-space-kit/Base Large.glb",
+   "source": "Quaternius Ultimate Space Kit (quaternius.com/packs/ultimatespacekit.html; file from opengameart.org)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.085,
+    0.05,
+    0.085
+   ],
+   "skinned": false,
+   "kb": 122
+  },
+  {
+   "id": "quaternius/building-l",
+   "name": "Building L",
+   "file": "quaternius-ultimate-space-kit/Building L.glb",
+   "source": "Quaternius Ultimate Space Kit (quaternius.com/packs/ultimatespacekit.html; file from opengameart.org)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.078,
+    0.043,
+    0.078
+   ],
+   "skinned": false,
+   "kb": 107
+  },
+  {
+   "id": "quaternius/bullets-pickup",
+   "name": "Bullets Pickup",
+   "file": "quaternius-ultimate-space-kit/Bullets Pickup.glb",
+   "source": "Quaternius Ultimate Space Kit (quaternius.com/packs/ultimatespacekit.html; file from opengameart.org)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.008,
+    0.008,
+    0.003
+   ],
+   "skinned": false,
+   "kb": 31
+  },
+  {
+   "id": "quaternius/bush-rfup3gxj69",
+   "name": "Bush-RfUP3gXj69",
+   "file": "quaternius-ultimate-space-kit/Bush-RfUP3gXj69.glb",
+   "source": "Quaternius Ultimate Space Kit (quaternius.com/packs/ultimatespacekit.html; file from opengameart.org)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.033,
+    0.025,
+    0.01
+   ],
+   "skinned": false,
+   "kb": 80
+  },
+  {
+   "id": "quaternius/bush-tx1at9ib1p",
+   "name": "Bush-tX1aT9IB1P",
+   "file": "quaternius-ultimate-space-kit/Bush-tX1aT9IB1P.glb",
+   "source": "Quaternius Ultimate Space Kit (quaternius.com/packs/ultimatespacekit.html; file from opengameart.org)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.018,
+    0.016,
+    0.006
+   ],
+   "skinned": false,
+   "kb": 57
+  },
+  {
+   "id": "quaternius/bush",
+   "name": "Bush",
+   "file": "quaternius-ultimate-space-kit/Bush.glb",
+   "source": "Quaternius Ultimate Space Kit (quaternius.com/packs/ultimatespacekit.html; file from opengameart.org)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.019,
+    0.016,
+    0.006
+   ],
+   "skinned": false,
+   "kb": 28
+  },
+  {
+   "id": "quaternius/connector",
+   "name": "Connector",
+   "file": "quaternius-ultimate-space-kit/Connector.glb",
+   "source": "Quaternius Ultimate Space Kit (quaternius.com/packs/ultimatespacekit.html; file from opengameart.org)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.034,
+    0.022,
+    0.022
+   ],
+   "skinned": false,
+   "kb": 27
+  },
+  {
+   "id": "quaternius/enemy-flying",
+   "name": "Enemy Flying",
+   "file": "quaternius-ultimate-space-kit/Enemy Flying.glb",
+   "source": "Quaternius Ultimate Space Kit (quaternius.com/packs/ultimatespacekit.html; file from opengameart.org)",
+   "license": "cc0",
+   "animations": [
+    "CharacterArmature|Death",
+    "CharacterArmature|Fast_Flying",
+    "CharacterArmature|Flying_Idle",
+    "CharacterArmature|Headbutt",
+    "CharacterArmature|HitReact",
+    "CharacterArmature|No",
+    "CharacterArmature|Punch",
+    "CharacterArmature|Yes"
+   ],
+   "draco": false,
+   "mesh_size": [
+    0.013,
+    0.012,
+    0.037
+   ],
+   "skinned": true,
+   "kb": 200
+  },
+  {
+   "id": "quaternius/enemy-large",
+   "name": "Enemy Large",
+   "file": "quaternius-ultimate-space-kit/Enemy Large.glb",
+   "source": "Quaternius Ultimate Space Kit (quaternius.com/packs/ultimatespacekit.html; file from opengameart.org)",
+   "license": "cc0",
+   "animations": [
+    "CharacterArmature|Death",
+    "CharacterArmature|Duck",
+    "CharacterArmature|HitReact",
+    "CharacterArmature|Idle",
+    "CharacterArmature|Jump",
+    "CharacterArmature|Jump_Idle",
+    "CharacterArmature|Jump_Land",
+    "CharacterArmature|No",
+    "CharacterArmature|Punch",
+    "CharacterArmature|Run",
+    "CharacterArmature|Walk",
+    "CharacterArmature|Wave",
+    "CharacterArmature|Weapon",
+    "CharacterArmature|Yes"
+   ],
+   "draco": false,
+   "mesh_size": [
+    0.046,
+    0.013,
+    0.038
+   ],
+   "skinned": true,
+   "kb": 429
+  },
+  {
+   "id": "quaternius/enemy-small",
+   "name": "Enemy Small",
+   "file": "quaternius-ultimate-space-kit/Enemy Small.glb",
+   "source": "Quaternius Ultimate Space Kit (quaternius.com/packs/ultimatespacekit.html; file from opengameart.org)",
+   "license": "cc0",
+   "animations": [
+    "CharacterArmature|Death",
+    "CharacterArmature|Fast_Flying",
+    "CharacterArmature|Flying_Idle",
+    "CharacterArmature|Headbutt",
+    "CharacterArmature|HitReact",
+    "CharacterArmature|No",
+    "CharacterArmature|Punch",
+    "CharacterArmature|Yes"
+   ],
+   "draco": false,
+   "mesh_size": [
+    0.009,
+    0.009,
+    0.017
+   ],
+   "skinned": true,
+   "kb": 100
+  },
+  {
+   "id": "quaternius/geodesic-dome",
+   "name": "Geodesic Dome",
+   "file": "quaternius-ultimate-space-kit/Geodesic Dome.glb",
+   "source": "Quaternius Ultimate Space Kit (quaternius.com/packs/ultimatespacekit.html; file from opengameart.org)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.085,
+    0.053,
+    0.085
+   ],
+   "skinned": false,
+   "kb": 79
+  },
+  {
+   "id": "quaternius/grass-db4uvcnwnf",
+   "name": "Grass-Db4UVcNWnF",
+   "file": "quaternius-ultimate-space-kit/Grass-Db4UVcNWnF.glb",
+   "source": "Quaternius Ultimate Space Kit (quaternius.com/packs/ultimatespacekit.html; file from opengameart.org)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.017,
+    0.014,
+    0.012
+   ],
+   "skinned": false,
+   "kb": 14
+  },
+  {
+   "id": "quaternius/grass-iw6l7gqcdq",
+   "name": "Grass-iw6l7gqcdQ",
+   "file": "quaternius-ultimate-space-kit/Grass-iw6l7gqcdQ.glb",
+   "source": "Quaternius Ultimate Space Kit (quaternius.com/packs/ultimatespacekit.html; file from opengameart.org)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.022,
+    0.024,
+    0.015
+   ],
+   "skinned": false,
+   "kb": 25
+  },
+  {
+   "id": "quaternius/grass",
+   "name": "Grass",
+   "file": "quaternius-ultimate-space-kit/Grass.glb",
+   "source": "Quaternius Ultimate Space Kit (quaternius.com/packs/ultimatespacekit.html; file from opengameart.org)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.013,
+    0.01,
+    0.009
+   ],
+   "skinned": false,
+   "kb": 20
+  },
+  {
+   "id": "quaternius/house-cylinder",
+   "name": "House Cylinder",
+   "file": "quaternius-ultimate-space-kit/House Cylinder.glb",
+   "source": "Quaternius Ultimate Space Kit (quaternius.com/packs/ultimatespacekit.html; file from opengameart.org)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.056,
+    0.043,
+    0.056
+   ],
+   "skinned": false,
+   "kb": 52
+  },
+  {
+   "id": "quaternius/house-long",
+   "name": "House Long",
+   "file": "quaternius-ultimate-space-kit/House Long.glb",
+   "source": "Quaternius Ultimate Space Kit (quaternius.com/packs/ultimatespacekit.html; file from opengameart.org)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.04,
+    0.043,
+    0.078
+   ],
+   "skinned": false,
+   "kb": 84
+  },
+  {
+   "id": "quaternius/house-open",
+   "name": "House Open",
+   "file": "quaternius-ultimate-space-kit/House Open.glb",
+   "source": "Quaternius Ultimate Space Kit (quaternius.com/packs/ultimatespacekit.html; file from opengameart.org)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.04,
+    0.04,
+    0.036
+   ],
+   "skinned": false,
+   "kb": 45
+  },
+  {
+   "id": "quaternius/house-pod",
+   "name": "House Pod",
+   "file": "quaternius-ultimate-space-kit/House Pod.glb",
+   "source": "Quaternius Ultimate Space Kit (quaternius.com/packs/ultimatespacekit.html; file from opengameart.org)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.056,
+    0.043,
+    0.088
+   ],
+   "skinned": false,
+   "kb": 187
+  },
+  {
+   "id": "quaternius/house-single-support",
+   "name": "House Single Support",
+   "file": "quaternius-ultimate-space-kit/House Single Support.glb",
+   "source": "Quaternius Ultimate Space Kit (quaternius.com/packs/ultimatespacekit.html; file from opengameart.org)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.036,
+    0.009,
+    0.036
+   ],
+   "skinned": false,
+   "kb": 30
+  },
+  {
+   "id": "quaternius/house-single",
+   "name": "House Single",
+   "file": "quaternius-ultimate-space-kit/House Single.glb",
+   "source": "Quaternius Ultimate Space Kit (quaternius.com/packs/ultimatespacekit.html; file from opengameart.org)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.04,
+    0.04,
+    0.038
+   ],
+   "skinned": false,
+   "kb": 40
+  },
+  {
+   "id": "quaternius/mech-4uvihxnosr",
+   "name": "Mech-4UvIHxnoSR",
+   "file": "quaternius-ultimate-space-kit/Mech-4UvIHxnoSR.glb",
+   "source": "Quaternius Ultimate Space Kit (quaternius.com/packs/ultimatespacekit.html; file from opengameart.org)",
+   "license": "cc0",
+   "animations": [
+    "RobotArmature|Dance",
+    "RobotArmature|Death",
+    "RobotArmature|Hello",
+    "RobotArmature|HitRecieve_1",
+    "RobotArmature|HitRecieve_2",
+    "RobotArmature|Idle",
+    "RobotArmature|Jump",
+    "RobotArmature|Jump_Landing",
+    "RobotArmature|Jump_NoHeight",
+    "RobotArmature|Kick",
+    "RobotArmature|No",
+    "RobotArmature|Pickup",
+    "RobotArmature|Run",
+    "RobotArmature|Shoot_Big",
+    "RobotArmature|Shoot_Small",
+    "RobotArmature|Walk",
+    "RobotArmature|Yes"
+   ],
+   "draco": false,
+   "mesh_size": [
+    0.029,
+    0.021,
+    0.03
+   ],
+   "skinned": true,
+   "kb": 489
+  },
+  {
+   "id": "quaternius/mech-d5ww2jdo42",
+   "name": "Mech-D5wW2jDO42",
+   "file": "quaternius-ultimate-space-kit/Mech-D5wW2jDO42.glb",
+   "source": "Quaternius Ultimate Space Kit (quaternius.com/packs/ultimatespacekit.html; file from opengameart.org)",
+   "license": "cc0",
+   "animations": [
+    "RobotArmature|Dance",
+    "RobotArmature|Death",
+    "RobotArmature|Hello",
+    "RobotArmature|HitRecieve_1",
+    "RobotArmature|HitRecieve_2",
+    "RobotArmature|Idle",
+    "RobotArmature|Jump",
+    "RobotArmature|Jump_Landing",
+    "RobotArmature|Jump_NoHeight",
+    "RobotArmature|Kick",
+    "RobotArmature|No",
+    "RobotArmature|Pickup",
+    "RobotArmature|Run",
+    "RobotArmature|Shoot_Big",
+    "RobotArmature|Shoot_Small",
+    "RobotArmature|Walk",
+    "RobotArmature|Yes"
+   ],
+   "draco": false,
+   "mesh_size": [
+    0.033,
+    0.023,
+    0.038
+   ],
+   "skinned": true,
+   "kb": 410
+  },
+  {
+   "id": "quaternius/mech-o3ps8z8byp",
+   "name": "Mech-o3Ps8z8ByP",
+   "file": "quaternius-ultimate-space-kit/Mech-o3Ps8z8ByP.glb",
+   "source": "Quaternius Ultimate Space Kit (quaternius.com/packs/ultimatespacekit.html; file from opengameart.org)",
+   "license": "cc0",
+   "animations": [
+    "RobotArmature|Dance",
+    "RobotArmature|Death",
+    "RobotArmature|Hello",
+    "RobotArmature|HitRecieve_1",
+    "RobotArmature|HitRecieve_2",
+    "RobotArmature|Idle",
+    "RobotArmature|Jump",
+    "RobotArmature|Jump_Landing",
+    "RobotArmature|Jump_NoHeight",
+    "RobotArmature|Kick",
+    "RobotArmature|No",
+    "RobotArmature|Pickup",
+    "RobotArmature|Run",
+    "RobotArmature|Shoot_Big",
+    "RobotArmature|Shoot_Small",
+    "RobotArmature|Walk",
+    "RobotArmature|Yes"
+   ],
+   "draco": false,
+   "mesh_size": [
+    0.034,
+    0.02,
+    0.031
+   ],
+   "skinned": true,
+   "kb": 657
+  },
+  {
+   "id": "quaternius/mech",
+   "name": "Mech",
+   "file": "quaternius-ultimate-space-kit/Mech.glb",
+   "source": "Quaternius Ultimate Space Kit (quaternius.com/packs/ultimatespacekit.html; file from opengameart.org)",
+   "license": "cc0",
+   "animations": [
+    "RobotArmature|Dance",
+    "RobotArmature|Death",
+    "RobotArmature|Hello",
+    "RobotArmature|HitRecieve_1",
+    "RobotArmature|HitRecieve_2",
+    "RobotArmature|Idle",
+    "RobotArmature|Jump",
+    "RobotArmature|Jump_Landing",
+    "RobotArmature|Jump_NoHeight",
+    "RobotArmature|Kick",
+    "RobotArmature|No",
+    "RobotArmature|Pickup",
+    "RobotArmature|Run",
+    "RobotArmature|Shoot_Big",
+    "RobotArmature|Shoot_Small",
+    "RobotArmature|Walk",
+    "RobotArmature|Yes"
+   ],
+   "draco": false,
+   "mesh_size": [
+    0.04,
+    0.03,
+    0.052
+   ],
+   "skinned": true,
+   "kb": 417
+  },
+  {
+   "id": "quaternius/metal-support",
+   "name": "Metal Support",
+   "file": "quaternius-ultimate-space-kit/Metal Support.glb",
+   "source": "Quaternius Ultimate Space Kit (quaternius.com/packs/ultimatespacekit.html; file from opengameart.org)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.001,
+    0.012,
+    0.06
+   ],
+   "skinned": false,
+   "kb": 28
+  },
+  {
+   "id": "quaternius/pickup-crate",
+   "name": "Pickup Crate",
+   "file": "quaternius-ultimate-space-kit/Pickup Crate.glb",
+   "source": "Quaternius Ultimate Space Kit (quaternius.com/packs/ultimatespacekit.html; file from opengameart.org)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.009,
+    0.009,
+    0.009
+   ],
+   "skinned": false,
+   "kb": 74
+  },
+  {
+   "id": "quaternius/pickup-health",
+   "name": "Pickup Health",
+   "file": "quaternius-ultimate-space-kit/Pickup Health.glb",
+   "source": "Quaternius Ultimate Space Kit (quaternius.com/packs/ultimatespacekit.html; file from opengameart.org)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.01,
+    0.01,
+    0.004
+   ],
+   "skinned": false,
+   "kb": 42
+  },
+  {
+   "id": "quaternius/pickup-jar",
+   "name": "Pickup Jar",
+   "file": "quaternius-ultimate-space-kit/Pickup Jar.glb",
+   "source": "Quaternius Ultimate Space Kit (quaternius.com/packs/ultimatespacekit.html; file from opengameart.org)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.007,
+    0.01,
+    0.007
+   ],
+   "skinned": false,
+   "kb": 21
+  },
+  {
+   "id": "quaternius/pickup-key-card",
+   "name": "Pickup Key Card",
+   "file": "quaternius-ultimate-space-kit/Pickup Key Card.glb",
+   "source": "Quaternius Ultimate Space Kit (quaternius.com/packs/ultimatespacekit.html; file from opengameart.org)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.01,
+    0.007,
+    0.001
+   ],
+   "skinned": false,
+   "kb": 19
+  },
+  {
+   "id": "quaternius/pickup-sphere",
+   "name": "Pickup Sphere",
+   "file": "quaternius-ultimate-space-kit/Pickup Sphere.glb",
+   "source": "Quaternius Ultimate Space Kit (quaternius.com/packs/ultimatespacekit.html; file from opengameart.org)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.009,
+    0.009,
+    0.009
+   ],
+   "skinned": false,
+   "kb": 72
+  },
+  {
+   "id": "quaternius/pickup-thunder",
+   "name": "Pickup Thunder",
+   "file": "quaternius-ultimate-space-kit/Pickup Thunder.glb",
+   "source": "Quaternius Ultimate Space Kit (quaternius.com/packs/ultimatespacekit.html; file from opengameart.org)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.01,
+    0.009,
+    0.009
+   ],
+   "skinned": false,
+   "kb": 16
+  },
+  {
+   "id": "quaternius/planet-18uxrb2dic",
+   "name": "Planet-18Uxrb2dIc",
+   "file": "quaternius-ultimate-space-kit/Planet-18Uxrb2dIc.glb",
+   "source": "Quaternius Ultimate Space Kit (quaternius.com/packs/ultimatespacekit.html; file from opengameart.org)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.056,
+    0.057,
+    0.057
+   ],
+   "skinned": false,
+   "kb": 84
+  },
+  {
+   "id": "quaternius/planet-4nxxeyympj",
+   "name": "Planet-4NxxeyYMPJ",
+   "file": "quaternius-ultimate-space-kit/Planet-4NxxeyYMPJ.glb",
+   "source": "Quaternius Ultimate Space Kit (quaternius.com/packs/ultimatespacekit.html; file from opengameart.org)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.037,
+    0.037,
+    0.034
+   ],
+   "skinned": false,
+   "kb": 71
+  },
+  {
+   "id": "quaternius/planet-5zzi8wumxj",
+   "name": "Planet-5zzi8WUMXj",
+   "file": "quaternius-ultimate-space-kit/Planet-5zzi8WUMXj.glb",
+   "source": "Quaternius Ultimate Space Kit (quaternius.com/packs/ultimatespacekit.html; file from opengameart.org)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.034,
+    0.038,
+    0.037
+   ],
+   "skinned": false,
+   "kb": 44
+  },
+  {
+   "id": "quaternius/planet-9g1aibfr9y",
+   "name": "Planet-9g1aIbfR9Y",
+   "file": "quaternius-ultimate-space-kit/Planet-9g1aIbfR9Y.glb",
+   "source": "Quaternius Ultimate Space Kit (quaternius.com/packs/ultimatespacekit.html; file from opengameart.org)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.048,
+    0.029,
+    0.045
+   ],
+   "skinned": false,
+   "kb": 72
+  },
+  {
+   "id": "quaternius/planet-b7xd3szq0z",
+   "name": "Planet-B7xd3SZq0z",
+   "file": "quaternius-ultimate-space-kit/Planet-B7xd3SZq0z.glb",
+   "source": "Quaternius Ultimate Space Kit (quaternius.com/packs/ultimatespacekit.html; file from opengameart.org)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.038,
+    0.039,
+    0.038
+   ],
+   "skinned": false,
+   "kb": 276
+  },
+  {
+   "id": "quaternius/planet-ec1lk2iami",
+   "name": "Planet-EC1Lk2IamI",
+   "file": "quaternius-ultimate-space-kit/Planet-EC1Lk2IamI.glb",
+   "source": "Quaternius Ultimate Space Kit (quaternius.com/packs/ultimatespacekit.html; file from opengameart.org)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.045,
+    0.041,
+    0.04
+   ],
+   "skinned": false,
+   "kb": 261
+  },
+  {
+   "id": "quaternius/planet-ivnmauigwx",
+   "name": "Planet-IVnmauIgWX",
+   "file": "quaternius-ultimate-space-kit/Planet-IVnmauIgWX.glb",
+   "source": "Quaternius Ultimate Space Kit (quaternius.com/packs/ultimatespacekit.html; file from opengameart.org)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.038,
+    0.037,
+    0.038
+   ],
+   "skinned": false,
+   "kb": 57
+  },
+  {
+   "id": "quaternius/planet-hkztoomadh",
+   "name": "Planet-hKZtOOMadH",
+   "file": "quaternius-ultimate-space-kit/Planet-hKZtOOMadH.glb",
+   "source": "Quaternius Ultimate Space Kit (quaternius.com/packs/ultimatespacekit.html; file from opengameart.org)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.057,
+    0.047,
+    0.057
+   ],
+   "skinned": false,
+   "kb": 87
+  },
+  {
+   "id": "quaternius/planet-phzz4emvvm",
+   "name": "Planet-pHZz4EMvVM",
+   "file": "quaternius-ultimate-space-kit/Planet-pHZz4EMvVM.glb",
+   "source": "Quaternius Ultimate Space Kit (quaternius.com/packs/ultimatespacekit.html; file from opengameart.org)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.038,
+    0.037,
+    0.038
+   ],
+   "skinned": false,
+   "kb": 64
+  },
+  {
+   "id": "quaternius/planet-ryguwnnpva",
+   "name": "Planet-rYguWNNPvA",
+   "file": "quaternius-ultimate-space-kit/Planet-rYguWNNPvA.glb",
+   "source": "Quaternius Ultimate Space Kit (quaternius.com/packs/ultimatespacekit.html; file from opengameart.org)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.038,
+    0.038,
+    0.038
+   ],
+   "skinned": false,
+   "kb": 276
+  },
+  {
+   "id": "quaternius/planet",
+   "name": "Planet",
+   "file": "quaternius-ultimate-space-kit/Planet.glb",
+   "source": "Quaternius Ultimate Space Kit (quaternius.com/packs/ultimatespacekit.html; file from opengameart.org)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.042,
+    0.045,
+    0.04
+   ],
+   "skinned": false,
+   "kb": 49
+  },
+  {
+   "id": "quaternius/plant-vwxvoipchp",
+   "name": "Plant-VwXvoIpCHP",
+   "file": "quaternius-ultimate-space-kit/Plant-VwXvoIpCHP.glb",
+   "source": "Quaternius Ultimate Space Kit (quaternius.com/packs/ultimatespacekit.html; file from opengameart.org)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.021,
+    0.03,
+    0.014
+   ],
+   "skinned": false,
+   "kb": 72
+  },
+  {
+   "id": "quaternius/plant-s0joffrqoy",
+   "name": "Plant-s0joFFrQoy",
+   "file": "quaternius-ultimate-space-kit/Plant-s0joFFrQoy.glb",
+   "source": "Quaternius Ultimate Space Kit (quaternius.com/packs/ultimatespacekit.html; file from opengameart.org)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.018,
+    0.022,
+    0.006
+   ],
+   "skinned": false,
+   "kb": 27
+  },
+  {
+   "id": "quaternius/plant",
+   "name": "Plant",
+   "file": "quaternius-ultimate-space-kit/Plant.glb",
+   "source": "Quaternius Ultimate Space Kit (quaternius.com/packs/ultimatespacekit.html; file from opengameart.org)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.011,
+    0.02,
+    0.01
+   ],
+   "skinned": false,
+   "kb": 17
+  },
+  {
+   "id": "quaternius/ramp",
+   "name": "Ramp",
+   "file": "quaternius-ultimate-space-kit/Ramp.glb",
+   "source": "Quaternius Ultimate Space Kit (quaternius.com/packs/ultimatespacekit.html; file from opengameart.org)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.019,
+    0.014,
+    0.031
+   ],
+   "skinned": false,
+   "kb": 18
+  },
+  {
+   "id": "quaternius/rock-large-d2vwodthtr",
+   "name": "Rock Large-d2VWOdthtR",
+   "file": "quaternius-ultimate-space-kit/Rock Large-d2VWOdthtR.glb",
+   "source": "Quaternius Ultimate Space Kit (quaternius.com/packs/ultimatespacekit.html; file from opengameart.org)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.053,
+    0.074,
+    0.052
+   ],
+   "skinned": false,
+   "kb": 29
+  },
+  {
+   "id": "quaternius/rock-large-li0yblbemz",
+   "name": "Rock Large-li0YBlBEMz",
+   "file": "quaternius-ultimate-space-kit/Rock Large-li0YBlBEMz.glb",
+   "source": "Quaternius Ultimate Space Kit (quaternius.com/packs/ultimatespacekit.html; file from opengameart.org)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.085,
+    0.082,
+    0.076
+   ],
+   "skinned": false,
+   "kb": 29
+  },
+  {
+   "id": "quaternius/rock-large",
+   "name": "Rock Large",
+   "file": "quaternius-ultimate-space-kit/Rock Large.glb",
+   "source": "Quaternius Ultimate Space Kit (quaternius.com/packs/ultimatespacekit.html; file from opengameart.org)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.077,
+    0.033,
+    0.073
+   ],
+   "skinned": false,
+   "kb": 18
+  },
+  {
+   "id": "quaternius/rock-34w5ymeepk",
+   "name": "Rock-34W5ymEePk",
+   "file": "quaternius-ultimate-space-kit/Rock-34W5ymEePk.glb",
+   "source": "Quaternius Ultimate Space Kit (quaternius.com/packs/ultimatespacekit.html; file from opengameart.org)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.033,
+    0.038,
+    0.03
+   ],
+   "skinned": false,
+   "kb": 18
+  },
+  {
+   "id": "quaternius/rock-r2ujzax3by",
+   "name": "Rock-R2UjZAX3By",
+   "file": "quaternius-ultimate-space-kit/Rock-R2UjZAX3By.glb",
+   "source": "Quaternius Ultimate Space Kit (quaternius.com/packs/ultimatespacekit.html; file from opengameart.org)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.022,
+    0.035,
+    0.017
+   ],
+   "skinned": false,
+   "kb": 28
+  },
+  {
+   "id": "quaternius/rock-b7grkv0cea",
+   "name": "Rock-b7gRkv0cEa",
+   "file": "quaternius-ultimate-space-kit/Rock-b7gRkv0cEa.glb",
+   "source": "Quaternius Ultimate Space Kit (quaternius.com/packs/ultimatespacekit.html; file from opengameart.org)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.031,
+    0.036,
+    0.028
+   ],
+   "skinned": false,
+   "kb": 18
+  },
+  {
+   "id": "quaternius/rock",
+   "name": "Rock",
+   "file": "quaternius-ultimate-space-kit/Rock.glb",
+   "source": "Quaternius Ultimate Space Kit (quaternius.com/packs/ultimatespacekit.html; file from opengameart.org)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.027,
+    0.027,
+    0.025
+   ],
+   "skinned": false,
+   "kb": 18
+  },
+  {
+   "id": "quaternius/roof-antenna",
+   "name": "Roof Antenna",
+   "file": "quaternius-ultimate-space-kit/Roof Antenna.glb",
+   "source": "Quaternius Ultimate Space Kit (quaternius.com/packs/ultimatespacekit.html; file from opengameart.org)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.014,
+    0.035,
+    0.014
+   ],
+   "skinned": false,
+   "kb": 29
+  },
+  {
+   "id": "quaternius/roof-radar",
+   "name": "Roof Radar",
+   "file": "quaternius-ultimate-space-kit/Roof Radar.glb",
+   "source": "Quaternius Ultimate Space Kit (quaternius.com/packs/ultimatespacekit.html; file from opengameart.org)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.016,
+    0.027,
+    0.016
+   ],
+   "skinned": false,
+   "kb": 43
+  },
+  {
+   "id": "quaternius/round-rover",
+   "name": "Round Rover",
+   "file": "quaternius-ultimate-space-kit/Round Rover.glb",
+   "source": "Quaternius Ultimate Space Kit (quaternius.com/packs/ultimatespacekit.html; file from opengameart.org)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.04,
+    0.035,
+    0.057
+   ],
+   "skinned": false,
+   "kb": 300
+  },
+  {
+   "id": "quaternius/rover-wrd1pijofh",
+   "name": "Rover-WRd1piJOfh",
+   "file": "quaternius-ultimate-space-kit/Rover-WRd1piJOfh.glb",
+   "source": "Quaternius Ultimate Space Kit (quaternius.com/packs/ultimatespacekit.html; file from opengameart.org)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.027,
+    0.062,
+    0.054
+   ],
+   "skinned": false,
+   "kb": 353
+  },
+  {
+   "id": "quaternius/rover",
+   "name": "Rover",
+   "file": "quaternius-ultimate-space-kit/Rover.glb",
+   "source": "Quaternius Ultimate Space Kit (quaternius.com/packs/ultimatespacekit.html; file from opengameart.org)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.031,
+    0.048,
+    0.054
+   ],
+   "skinned": false,
+   "kb": 324
+  },
+  {
+   "id": "quaternius/solar-panel-ground",
+   "name": "Solar Panel Ground",
+   "file": "quaternius-ultimate-space-kit/Solar Panel Ground.glb",
+   "source": "Quaternius Ultimate Space Kit (quaternius.com/packs/ultimatespacekit.html; file from opengameart.org)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.013,
+    0.011,
+    0.017
+   ],
+   "skinned": false,
+   "kb": 23
+  },
+  {
+   "id": "quaternius/solar-panel-structure",
+   "name": "Solar Panel Structure",
+   "file": "quaternius-ultimate-space-kit/Solar Panel Structure.glb",
+   "source": "Quaternius Ultimate Space Kit (quaternius.com/packs/ultimatespacekit.html; file from opengameart.org)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.04,
+    0.031,
+    0.04
+   ],
+   "skinned": false,
+   "kb": 65
+  },
+  {
+   "id": "quaternius/solar-panel",
+   "name": "Solar Panel",
+   "file": "quaternius-ultimate-space-kit/Solar Panel.glb",
+   "source": "Quaternius Ultimate Space Kit (quaternius.com/packs/ultimatespacekit.html; file from opengameart.org)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.027,
+    0.017,
+    0.017
+   ],
+   "skinned": false,
+   "kb": 43
+  },
+  {
+   "id": "quaternius/spaceship-jqfed124pq",
+   "name": "Spaceship-Jqfed124pQ",
+   "file": "quaternius-ultimate-space-kit/Spaceship-Jqfed124pQ.glb",
+   "source": "Quaternius Ultimate Space Kit (quaternius.com/packs/ultimatespacekit.html; file from opengameart.org)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.111,
+    0.025,
+    0.087
+   ],
+   "skinned": false,
+   "kb": 158
+  },
+  {
+   "id": "quaternius/spaceship-vsxuafhzba",
+   "name": "Spaceship-VSxUAFhzbA",
+   "file": "quaternius-ultimate-space-kit/Spaceship-VSxUAFhzbA.glb",
+   "source": "Quaternius Ultimate Space Kit (quaternius.com/packs/ultimatespacekit.html; file from opengameart.org)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.116,
+    0.031,
+    0.041
+   ],
+   "skinned": false,
+   "kb": 184
+  },
+  {
+   "id": "quaternius/spaceship-u105myhlhu",
+   "name": "Spaceship-u105mYHLHU",
+   "file": "quaternius-ultimate-space-kit/Spaceship-u105mYHLHU.glb",
+   "source": "Quaternius Ultimate Space Kit (quaternius.com/packs/ultimatespacekit.html; file from opengameart.org)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.073,
+    0.057,
+    0.05
+   ],
+   "skinned": false,
+   "kb": 259
+  },
+  {
+   "id": "quaternius/spaceship",
+   "name": "Spaceship",
+   "file": "quaternius-ultimate-space-kit/Spaceship.glb",
+   "source": "Quaternius Ultimate Space Kit (quaternius.com/packs/ultimatespacekit.html; file from opengameart.org)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.099,
+    0.024,
+    0.112
+   ],
+   "skinned": false,
+   "kb": 105
+  },
+  {
+   "id": "quaternius/stairs",
+   "name": "Stairs",
+   "file": "quaternius-ultimate-space-kit/Stairs.glb",
+   "source": "Quaternius Ultimate Space Kit (quaternius.com/packs/ultimatespacekit.html; file from opengameart.org)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.019,
+    0.014,
+    0.031
+   ],
+   "skinned": false,
+   "kb": 21
+  },
+  {
+   "id": "quaternius/tree-blob-qhyrrankzw",
+   "name": "Tree Blob-QHYRrAnKzW",
+   "file": "quaternius-ultimate-space-kit/Tree Blob-QHYRrAnKzW.glb",
+   "source": "Quaternius Ultimate Space Kit (quaternius.com/packs/ultimatespacekit.html; file from opengameart.org)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.039,
+    0.059,
+    0.039
+   ],
+   "skinned": false,
+   "kb": 171
+  },
+  {
+   "id": "quaternius/tree-blob-j0byyoigov",
+   "name": "Tree Blob-j0byyoIGOv",
+   "file": "quaternius-ultimate-space-kit/Tree Blob-j0byyoIGOv.glb",
+   "source": "Quaternius Ultimate Space Kit (quaternius.com/packs/ultimatespacekit.html; file from opengameart.org)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.037,
+    0.046,
+    0.039
+   ],
+   "skinned": false,
+   "kb": 161
+  },
+  {
+   "id": "quaternius/tree-blob",
+   "name": "Tree Blob",
+   "file": "quaternius-ultimate-space-kit/Tree Blob.glb",
+   "source": "Quaternius Ultimate Space Kit (quaternius.com/packs/ultimatespacekit.html; file from opengameart.org)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.028,
+    0.034,
+    0.028
+   ],
+   "skinned": false,
+   "kb": 65
+  },
+  {
+   "id": "quaternius/tree-floating-sdtju7iczl",
+   "name": "Tree Floating-sdtjU7iczl",
+   "file": "quaternius-ultimate-space-kit/Tree Floating-sdtjU7iczl.glb",
+   "source": "Quaternius Ultimate Space Kit (quaternius.com/packs/ultimatespacekit.html; file from opengameart.org)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.026,
+    0.059,
+    0.008
+   ],
+   "skinned": false,
+   "kb": 138
+  },
+  {
+   "id": "quaternius/tree-floating-tj2fepl8eu",
+   "name": "Tree Floating-tj2fePl8Eu",
+   "file": "quaternius-ultimate-space-kit/Tree Floating-tj2fePl8Eu.glb",
+   "source": "Quaternius Ultimate Space Kit (quaternius.com/packs/ultimatespacekit.html; file from opengameart.org)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.039,
+    0.052,
+    0.008
+   ],
+   "skinned": false,
+   "kb": 138
+  },
+  {
+   "id": "quaternius/tree-floating",
+   "name": "Tree Floating",
+   "file": "quaternius-ultimate-space-kit/Tree Floating.glb",
+   "source": "Quaternius Ultimate Space Kit (quaternius.com/packs/ultimatespacekit.html; file from opengameart.org)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.021,
+    0.046,
+    0.008
+   ],
+   "skinned": false,
+   "kb": 85
+  },
+  {
+   "id": "quaternius/tree-lava-9grfmvkx9w",
+   "name": "Tree Lava-9gRfmVKx9W",
+   "file": "quaternius-ultimate-space-kit/Tree Lava-9gRfmVKx9W.glb",
+   "source": "Quaternius Ultimate Space Kit (quaternius.com/packs/ultimatespacekit.html; file from opengameart.org)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.012,
+    0.032,
+    0.012
+   ],
+   "skinned": false,
+   "kb": 48
+  },
+  {
+   "id": "quaternius/tree-lava-styjmqobr1",
+   "name": "Tree Lava-sTYjmQObr1",
+   "file": "quaternius-ultimate-space-kit/Tree Lava-sTYjmQObr1.glb",
+   "source": "Quaternius Ultimate Space Kit (quaternius.com/packs/ultimatespacekit.html; file from opengameart.org)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.012,
+    0.031,
+    0.012
+   ],
+   "skinned": false,
+   "kb": 44
+  },
+  {
+   "id": "quaternius/tree-lava",
+   "name": "Tree Lava",
+   "file": "quaternius-ultimate-space-kit/Tree Lava.glb",
+   "source": "Quaternius Ultimate Space Kit (quaternius.com/packs/ultimatespacekit.html; file from opengameart.org)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.011,
+    0.021,
+    0.011
+   ],
+   "skinned": false,
+   "kb": 43
+  },
+  {
+   "id": "quaternius/tree-light-om4bjal82t",
+   "name": "Tree Light-om4BJAL82T",
+   "file": "quaternius-ultimate-space-kit/Tree Light-om4BJAL82T.glb",
+   "source": "Quaternius Ultimate Space Kit (quaternius.com/packs/ultimatespacekit.html; file from opengameart.org)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.026,
+    0.038,
+    0.02
+   ],
+   "skinned": false,
+   "kb": 76
+  },
+  {
+   "id": "quaternius/tree-light",
+   "name": "Tree Light",
+   "file": "quaternius-ultimate-space-kit/Tree Light.glb",
+   "source": "Quaternius Ultimate Space Kit (quaternius.com/packs/ultimatespacekit.html; file from opengameart.org)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.014,
+    0.025,
+    0.015
+   ],
+   "skinned": false,
+   "kb": 40
+  },
+  {
+   "id": "quaternius/tree-spikes-a6vo1sejw9",
+   "name": "Tree Spikes-a6Vo1seJw9",
+   "file": "quaternius-ultimate-space-kit/Tree Spikes-a6Vo1seJw9.glb",
+   "source": "Quaternius Ultimate Space Kit (quaternius.com/packs/ultimatespacekit.html; file from opengameart.org)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.041,
+    0.052,
+    0.041
+   ],
+   "skinned": false,
+   "kb": 81
+  },
+  {
+   "id": "quaternius/tree-spikes",
+   "name": "Tree Spikes",
+   "file": "quaternius-ultimate-space-kit/Tree Spikes.glb",
+   "source": "Quaternius Ultimate Space Kit (quaternius.com/packs/ultimatespacekit.html; file from opengameart.org)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.024,
+    0.045,
+    0.021
+   ],
+   "skinned": false,
+   "kb": 60
+  },
+  {
+   "id": "quaternius/tree-spiral-gi3kqnqg80",
+   "name": "Tree Spiral-gI3kqnqg80",
+   "file": "quaternius-ultimate-space-kit/Tree Spiral-gI3kqnqg80.glb",
+   "source": "Quaternius Ultimate Space Kit (quaternius.com/packs/ultimatespacekit.html; file from opengameart.org)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.042,
+    0.041,
+    0.025
+   ],
+   "skinned": false,
+   "kb": 55
+  },
+  {
+   "id": "quaternius/tree-spiral-kbomlgz5xu",
+   "name": "Tree Spiral-kBomlgZ5xu",
+   "file": "quaternius-ultimate-space-kit/Tree Spiral-kBomlgZ5xu.glb",
+   "source": "Quaternius Ultimate Space Kit (quaternius.com/packs/ultimatespacekit.html; file from opengameart.org)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.038,
+    0.062,
+    0.022
+   ],
+   "skinned": false,
+   "kb": 62
+  },
+  {
+   "id": "quaternius/tree-spiral",
+   "name": "Tree Spiral",
+   "file": "quaternius-ultimate-space-kit/Tree Spiral.glb",
+   "source": "Quaternius Ultimate Space Kit (quaternius.com/packs/ultimatespacekit.html; file from opengameart.org)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.024,
+    0.045,
+    0.022
+   ],
+   "skinned": false,
+   "kb": 35
+  },
+  {
+   "id": "quaternius/tree-swirl-ilxxsxix2t",
+   "name": "Tree Swirl-iLxXSXIx2t",
+   "file": "quaternius-ultimate-space-kit/Tree Swirl-iLxXSXIx2t.glb",
+   "source": "Quaternius Ultimate Space Kit (quaternius.com/packs/ultimatespacekit.html; file from opengameart.org)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.046,
+    0.073,
+    0.017
+   ],
+   "skinned": false,
+   "kb": 72
+  },
+  {
+   "id": "quaternius/tree-swirl",
+   "name": "Tree Swirl",
+   "file": "quaternius-ultimate-space-kit/Tree Swirl.glb",
+   "source": "Quaternius Ultimate Space Kit (quaternius.com/packs/ultimatespacekit.html; file from opengameart.org)",
+   "license": "cc0",
+   "animations": [],
+   "draco": false,
+   "mesh_size": [
+    0.031,
+    0.052,
+    0.011
+   ],
+   "skinned": false,
+   "kb": 42
+  }
+ ]
+}

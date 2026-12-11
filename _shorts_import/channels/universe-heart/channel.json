@@ -1,0 +1,20 @@
+{
+  "name": "Universe Heart",
+  "tagline": "Universe Heart: the cosmos, one heartbeat at a time. Subscribe for a new short every day.",
+  "voice": "Algieba",
+  "tts_model": "gemini-3.8-flash-tts",
+  "voice_style": "calm, warm documentary narrator with quiet awe; unhurried but never slow",
+  "hashtags": [
+    "#UniverseHeart",
+    "#Space",
+    "#Shorts"
+  ],
+  "accent": "#a593ff",
+  "music": "off",
+  "category": "28",
+  "upload_privacy": "private",
+  "length": [
+    60,
+    75
+  ]
+}
